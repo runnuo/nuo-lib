@@ -1,0 +1,33 @@
+[package]
+name = "nuo-model-wire"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+nuo-protocol.workspace = true
+nuo-tool-sdk = { path = "../nuo-tool-sdk" }
+netune.workspace = true
+netune-trace = { git = "https://github.com/ming2k/netune.git", tag = "v0.1.4" }
+bytes.workspace = true
+httpdate = "1"
+http = "1.2"
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+thiserror.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+mockito = "1"
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+[package]
+name = "nuo-tool-sdk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Canonical tool specification, context-aware execution, and capability registry for Nuo"
+
+[dependencies]
+nuo-protocol = { workspace = true }
+nuo-tool-macros = { workspace = true }
+inventory = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+jsonschema = { version = "0.61", default-features = false }
+tokio-util = { workspace = true, features = ["codec", "rt"] }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+futures = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "io-std", "io-util"], optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+toml = { workspace = true }
+
+[features]
+plugin-runtime = ["dep:futures", "dep:tokio"]
+
+[lints]
+workspace = true

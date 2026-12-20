@@ -1,0 +1,30 @@
+# Architecture Decision Records (`nuo-lib`)
+
+Current boundaries are recorded in [ADR-0024](0024-library-boundary.md). Earlier records preserve the context of past decisions.
+
+| ID | Title | Status | Date |
+| :--- | :--- | :--- | :--- |
+| [ADR-0001](0001-provider-semantics-live-in-provider-plugins.md) | Provider semantics live in provider plugins | Accepted | 2026-12-03 |
+| [ADR-0002](0002-systemd-socket-activation.md) | The local control plane is supervisor-owned: systemd and launchd socket activation | Accepted | 2026-12-04 |
+| [ADR-0003](0003-role-cognition-is-declared-not-implemented.md) | Role cognition is declared, not implemented | Accepted | 2026-12-05 |
+| [ADR-0004](0004-server-owned-provider-catalog-and-usage-abi.md) | Server-owned provider catalog and usage ABI | Accepted | 2026-12-05 |
+| [ADR-0005](0005-wire-adapters-are-one-crate.md) | Wire adapters are one crate (amended by ADR-0014 → `nuo-model-adapters`) | Accepted | 2026-12-05 |
+| [ADR-0006](0006-plain-kernel-external-tools-and-declarative-roles.md) | Plain kernel, external tools, and declarative roles | Accepted | 2026-12-05 |
+| [ADR-0007](0007-two-code-carrying-plugin-kinds-roles-are-data-mcp-is-user-config.md) | Two plugin kinds carry code, a role is data, and MCP is the user's configuration | Accepted | 2026-12-06 |
+| [ADR-0008](0008-the-plugin-abi-is-one-compiled-crate.md) | The plugin ABI is one compiled crate: typed hooks, one guest SDK, verified inventory | Accepted | 2026-12-06 |
+| [ADR-0009](0009-sandbox-budgets-scale-with-the-calls-input.md) | Sandbox budgets scale with the call's input and are calibrated by measurement | Accepted | 2026-12-06 |
+| [ADR-0010](0010-plugin-changes-apply-by-explicit-reload-and-the-plugins-scene-is-a-reading.md) | Plugin changes apply by explicit reload and the plugins scene is a reading | Accepted | 2026-12-07 |
+| [ADR-0011](0011-session-free-control-plane-plugin-lifecycle.md) | Session-free control-plane plugin lifecycle | Accepted | 2026-12-07 |
+| [ADR-0012](0012-pure-library-workspace-and-runtime-client-boundaries.md) | Pure library workspace and runtime/client boundaries (`nuo-lib`) | Accepted | 2026-12-08 (updated 2026-12-13) |
+| [ADR-0013](0013-package-release-boundaries.md) | Package release boundaries in the shared Rust workspace | Accepted | 2026-12-08 |
+| [ADR-0014](0014-client-wire-and-model-adapter-ownership.md) | Ownership of the client wire contract (`nuo-wire`) and model adapters (`nuo-model-adapters`) | Accepted | 2026-12-08 (updated 2026-12-13) |
+| [ADR-0015](0015-provider-owned-rate-cards.md) | Provider-owned rate cards and dispatch-time accounting | Accepted | 2026-12-08 |
+| [ADR-0016](0016-native-tool-execution-and-admission.md) | Native tool execution and admission | Accepted | 2026-12-10 |
+| [ADR-0017](0017-host-lifecycle-and-client-diagnostics.md) | Host lifecycle and client diagnostics (Wire 48) | Accepted | 2026-12-12 |
+| [ADR-0018](0018-plugin-host-is-the-single-library-boundary.md) | `nuo-plugin-host` is the single library boundary for plugin loading, lifecycle, and authoring | Accepted | 2026-12-17 |
+| [ADR-0019](0019-plugin-and-tool-crate-consolidation.md) | Two plugin crates and one tool contract crate (plus its proc-macro) | Accepted | 2026-12-18 |
+| [ADR-0020](0020-public-surface-and-protocol-tool-inversion.md) | Public library surface vs internal crates, `nuo-protocol` as the sole bottom layer, and wire/ACP consolidation | Accepted | 2026-12-17 |
+| [ADR-0021](0021-declarative-plugin-ui-view-protocol.md) | Declarative plugin UI view protocol (`UiView`) and client-agnostic tool presentation | Accepted | 2026-12-18 |
+| [ADR-0022](0022-wire-consumers.md) | Application-owned Wire consumers and host primitives | Accepted | 2026-12-20 |
+| [ADR-0023](0023-wire-routing.md) | Explicit Wire routing and subscription ownership | Accepted | 2026-12-20 |
+| [ADR-0024](0024-library-boundary.md) | Contracts, SDKs and host primitives | Accepted | 2026-12-20 |

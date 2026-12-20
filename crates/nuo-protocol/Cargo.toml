@@ -1,0 +1,37 @@
+[package]
+name = "nuo-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Domain types and session communication for Nuo"
+repository = "https://github.com/ming2k/nuo"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true, features = ["v4"] }
+futures = { workspace = true }
+async-trait = { workspace = true }
+jiff = { workspace = true }
+inventory = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+hex = { workspace = true }
+url = "2"
+glob = { workspace = true }
+thiserror = { workspace = true }
+bytes = { workspace = true, optional = true }
+tokio-util = { workspace = true, optional = true }
+
+[features]
+default = []
+wire = ["dep:bytes", "dep:tokio-util"]
+
+[dev-dependencies]
+toml = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

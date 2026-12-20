@@ -1,0 +1,104 @@
+[workspace]
+members = ["crates/*"]
+default-members = ["crates/nuo-protocol", "crates/nuo-host"]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1"
+futures = "0.3"
+async-trait = "0.1"
+tokio = { version = "1", default-features = false }
+tokio-util = { version = "0.7", features = ["codec"] }
+bytes = "1"
+libc = "0.2"
+glob = "0.3"
+directories = "6.0"
+arboard = { version = "3.6", default-features = false }
+uuid = { version = "1", features = ["v4", "serde"] }
+jiff = { version = "1.0", features = ["serde"] }
+sha2 = "0.10"
+tracing = "0.1"
+inventory = "0.3"
+syn = { version = "2", features = ["full", "derive"] }
+quote = "1"
+proc-macro2 = "1"
+base64 = "0.22"
+hex = "0.4"
+thiserror = "2.0"
+netune = { git = "https://github.com/ming2k/netune.git", tag = "v0.1.4" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+windows-sys = "0.61"
+notify = "8"
+tempfile = "3"
+nuo-protocol = { version = "0.0.1", path = "crates/nuo-protocol" }
+nuo-tool-macros = { version = "0.0.1", path = "crates/nuo-tool-macros" }
+
+[workspace.lints.rust]
+# Shipped crates deny `unsafe` by default. OS-boundary crates (`host`) and
+# explicitly audited Unix process-group / pre-exec / dev-startup sites opt in
+# locally with a `// SAFETY:` contract.
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# Shipped code must not abort the process or silently short-circuit: fallible
+# work returns an error, and startup paths surface a typed failure. Unit-test and
+# integration-test targets opt out explicitly (`cfg_attr(test, allow(..))` at the
+# crate root / `#![allow(..)]` in test targets) because there a panic *is* the
+# report. Denied rather than warned so the exemption cannot rot silently.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
+print_stdout = "allow"
+print_stderr = "allow"
+
+# rustdoc is a hard gate alongside clippy: a citation that does not resolve, a
+# public doc that reaches a private item, or a stray HTML tag fails `cargo doc`
+# (CI `docs` step). The workspace cites hundreds of items and 250+ ADRs, so this
+# drift has to be caught mechanically rather than by review.
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+invalid_html_tags = "deny"
+
+[profile.dev]
+# 1 = line-tables-only: retains source file and line information in panic backtraces
+# without inflating DWARF tables with variable and type scopes.
+debug = 1
+split-debuginfo = "unpacked"
+
+# Optimize external dependencies for responsive tests, but not at `opt-level = 2`
+# across the whole graph: that multiplies cold-build time for ~300 crates and,
+# measured on this workspace, only shaves a few percent off test execution.
+# `1` keeps the hot paths (serde, tokio, image, rustls) reasonable while cutting
+# total dependency codegen materially. See the `libsqlite3-sys` override below.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.test]
+debug = 1
+split-debuginfo = "unpacked"
+
+[profile.test.package."*"]
+opt-level = 1
+debug = false
+
+# Release artifacts are shipped and compressed for download. Thin LTO plus one
+# codegen unit is a deliberate size/quality tradeoff: it costs ~30s of cold
+# release build time here, but removes cross-crate duplication and drops the
+# stripped binary by a further ~15%. `panic = "abort"` is intentionally absent:
+# the persistence actor and task supervisor rely on `catch_unwind`.
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 1
