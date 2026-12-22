@@ -83,8 +83,7 @@ impl ToolDisplaySpec {
         workspace_root: Option<&Path>,
     ) -> String {
         if let Some(template) = self.summary_template.as_deref()
-            && let Some(rendered) =
-                interpolate_template(template, &lookup, workspace_root)
+            && let Some(rendered) = interpolate_template(template, &lookup, workspace_root)
         {
             return rendered;
         }
@@ -157,10 +156,7 @@ pub fn prettify_tool_name(name: &str) -> String {
             return parts.join(" / ");
         }
     }
-    let base = trimmed
-        .split_once(':')
-        .map(|(_, b)| b)
-        .unwrap_or(trimmed);
+    let base = trimmed.split_once(':').map(|(_, b)| b).unwrap_or(trimmed);
     sanitize_single_line(base)
 }
 

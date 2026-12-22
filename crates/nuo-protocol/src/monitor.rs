@@ -499,10 +499,7 @@ impl ThreadActivity {
     /// manual suspension, or owe a `Terminated` interrupt record on kill.
     /// Terminal outcomes (`Interrupted`, `Failed`) are **not** in flight.
     pub fn is_in_flight(self) -> bool {
-        matches!(
-            self,
-            Self::Running | Self::NeedsApproval | Self::NeedsInput
-        )
+        matches!(self, Self::Running | Self::NeedsApproval | Self::NeedsInput)
     }
 
     /// Whether a panel row in this status is non-idle — the default

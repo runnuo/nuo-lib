@@ -44,6 +44,7 @@ uuid = { workspace = true }
 [features]
 default = []
 websocket = ["dep:netune"]
+update = ["dep:netune"]
 clipboard = ["dep:arboard"]
 image = ["dep:image"]
 fs-watcher = ["dep:notify"]

@@ -179,7 +179,10 @@ fn tool_display_spec_formats_templates_and_fallbacks() {
         "Run cargo test"
     );
 
-    assert_eq!(prettify_tool_name("mcp__github__list_issues"), "⚡ github list_issues");
+    assert_eq!(
+        prettify_tool_name("mcp__github__list_issues"),
+        "⚡ github list_issues"
+    );
     assert_eq!(prettify_tool_name("default_api:read"), "read");
 }
 
@@ -201,12 +204,9 @@ fn image_progress_and_intent_roundtrip_and_validate() {
                 UiNode::progress("p", "Scanning", Some(2), Some(5)),
                 UiNode::list(
                     "l",
-                    vec![
-                        UiListItem::new("Result")
-                            .with_intent(UiIntent::OpenUrl {
-                                url: "https://example.com".into(),
-                            }),
-                    ],
+                    vec![UiListItem::new("Result").with_intent(UiIntent::OpenUrl {
+                        url: "https://example.com".into(),
+                    })],
                 ),
             ],
         ),
@@ -256,7 +256,10 @@ fn tree_text_visiting_is_depth_bounded_and_strip_image_data_clears_pixels() {
             saw_deep = true;
         }
     });
-    assert!(!saw_deep, "tree nodes past UI_VIEW_MAX_DEPTH must not be visited");
+    assert!(
+        !saw_deep,
+        "tree nodes past UI_VIEW_MAX_DEPTH must not be visited"
+    );
 
     let mut img_view = UiView::new(
         UiNode::column(

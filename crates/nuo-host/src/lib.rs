@@ -30,6 +30,8 @@ pub mod process;
 pub mod secure_file;
 pub mod shell;
 pub mod supervised;
+#[cfg(feature = "update")]
+pub mod update;
 #[cfg(feature = "websocket")]
 pub mod websocket;
 pub mod workspace_sandbox;
