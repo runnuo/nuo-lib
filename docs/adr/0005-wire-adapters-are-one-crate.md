@@ -35,7 +35,7 @@ privileged built-in path inside the server.
    table and no native OAuth vendor registration. It resolves installed
    Provider Plugins and user-declared `model_providers.toml` definitions only.
 4. **No provider bytes in the server binary.** Production hosts load installed
-   packages from `$XDG_CONFIG_HOME/nuo/providers/`. The `nuo-provider-fixtures`
+   packages from `$XDG_CONFIG_HOME/nuo-server/providers/`. The `nuo-provider-fixtures`
    crate is test-only; its fixture catalog is never embedded in a production
    server.
 

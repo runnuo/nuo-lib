@@ -31,27 +31,33 @@ pub enum ToolScopeRule {
 }
 
 /// Declarative readiness rule evaluated by the host against runtime config.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+///
+/// The default representation is kept on purpose: `always` is the plain string
+/// every package built before configuration schemas existed already declares,
+/// so adding the configuration-driven rule does not invalidate them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ToolAvailabilityRule {
     /// Always available while the package is admitted.
     #[default]
     Always,
-    /// Available when the configured web search backend is ready.
-    WebSearch,
-    /// Available when the configured web reader backend is ready.
-    WebReader,
+    /// Available when every required, currently visible field of the named
+    /// configuration group holds a usable value.
+    ConfigReady { group: String },
 }
 
 /// Declarative timeout rule evaluated by the host.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ToolTimeoutRule {
     /// Use `timeout_ms` as a fixed wall-clock budget.
     #[default]
     Fixed,
-    /// Derive the call budget from the live `[web] timeout_secs` plus grace.
-    WebRequest {
+    /// Derive the call budget from a bounded `number` config field (seconds)
+    /// plus a fixed grace. Falls back to `timeout_ms` when the field is absent
+    /// or holds no number.
+    ConfigTimeout {
+        field: String,
         #[serde(default)]
         grace_ms: u64,
     },
@@ -103,6 +109,10 @@ pub struct ToolDescriptor {
     pub availability: ToolAvailabilityRule,
     #[serde(default)]
     pub timeout_rule: ToolTimeoutRule,
+    /// Declarative client presentation metadata (summary template, category,
+    /// default expansion). Forwarded to clients in `ThreadSnapshot::tool_display`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<nuo_ui_view::ToolDisplaySpec>,
     #[serde(flatten)]
     pub extensions: std::collections::BTreeMap<String, Value>,
 }
@@ -167,9 +177,11 @@ pub struct ToolInvocationMeta {
     pub workspace_roots: Vec<PathBuf>,
     #[serde(default = "default_confined")]
     pub confined: bool,
-    /// Optional serialized `WebRuntimeConfig` JSON for web-capable tool plugins.
+    /// Resolved configuration of this plugin (field id -> value, secrets
+    /// included), forwarded only when the package manifest grants the
+    /// `config` permission.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub web_config: Option<Value>,
+    pub plugin_config: Option<Value>,
     /// Whether the host supports `ResolveVirtual` callbacks for `@vfs/...` handles.
     #[serde(default)]
     pub has_vfs_host: bool,
@@ -300,7 +312,7 @@ impl Default for ToolInvocationMeta {
             session_id: None,
             workspace_roots: vec![],
             confined: true,
-            web_config: None,
+            plugin_config: None,
             has_vfs_host: false,
         }
     }

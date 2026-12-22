@@ -769,9 +769,9 @@ impl ToolPool {
 ///   which `$build` may then reference. Use `?` / early `return None` to
 ///   decline (the tool then won't appear in the assembled set):
 ///   ```ignore
-///   nuo_tool_sdk::register_tool!(WebReaderFactory => |ctx| {
-///       let cfg = ctx.get::<nuo_protocol::WebConfig>()?.clone();
-///       WebReaderTool::with_config(cfg)
+///   nuo_tool_sdk::register_tool!(RecallMemoryFactory => |ctx| {
+///       let service = ctx.get::<RecallMemoryService>()?;
+///       RecallMemoryTool::new(service.clone())
 ///   });
 ///   ```
 ///

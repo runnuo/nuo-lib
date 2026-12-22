@@ -206,10 +206,7 @@ impl OpenAiChatCompletionsProvider {
     }
 
     /// Declare the model's catalog provenance: the `source` the provider names
-    /// (`system` / `custom`) and the presentation label. Both are wire-optional
-    /// — only a dialect whose surface declares a matching
-    /// [`ModelCarrier`](nuo_protocol::wire_surface::ModelCarrier) binding
-    /// stamps them. The wire id remains the identity.
+    /// and the presentation label. The wire id remains the identity.
     pub fn with_catalog_provenance(
         mut self,
         catalog_source: impl Into<String>,
@@ -248,11 +245,7 @@ impl OpenAiChatCompletionsProvider {
         let mut req = RequestBuilder::new(http::Method::POST, self.endpoint.base_url())
             .header(http::header::USER_AGENT, self.endpoint.user_agent())
             .json(body);
-        for (name, value) in request::headers_with_lane(
-            auth.token.expose_secret(),
-            self.dialect,
-            request::CodeBuddyAuthLane::Bearer,
-        ) {
+        for (name, value) in request::headers(auth.token.expose_secret(), self.dialect) {
             req = req.header(name, value);
         }
         for (name, value) in self.endpoint.headers() {
@@ -831,10 +824,6 @@ mod tests {
         let body_forced_off = high_provider.build_body(&override_off, false).unwrap();
         assert_eq!(body_forced_off["reasoning_effort"], "none");
     }
-
-    // Golden-wire tests live in nuo-providers (`registry::qoder::wire_golden`)
-    // — the only crate that can reference both the executor and the Qoder wire
-    // implementation without inverting the dependency graph.
 
     /// A relay may forward the Responses-style `"error": null` on a successful
     /// chat-completions body (transcoding gateways do exactly that). Reading the

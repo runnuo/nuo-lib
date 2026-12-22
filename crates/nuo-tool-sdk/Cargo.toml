@@ -9,6 +9,7 @@ description = "Canonical tool specification, context-aware execution, and capabi
 
 [dependencies]
 nuo-protocol = { workspace = true }
+nuo-ui-view = { workspace = true }
 nuo-tool-macros = { workspace = true }
 inventory = { workspace = true }
 serde = { workspace = true }

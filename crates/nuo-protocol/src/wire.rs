@@ -1,4 +1,4 @@
-//! Wire 49 transport envelopes, frame limits and native codec.
+//! Wire 50 transport envelopes, frame limits and native codec.
 mod rules;
 use crate::{
     AgentRequest, AgentResponse, MonitorAction, MonitorEvent, MonitorSnapshot, PersistenceHealth,
@@ -480,6 +480,7 @@ mod readiness_protocol_tests {
             commands: Vec::new(),
             round_interrupts: Vec::new(),
             command_catalog: Some(CommandCatalog::default()),
+            tool_display: Default::default(),
             watermark_seq: 0,
         };
         let back: ThreadSnapshot =

@@ -1,6 +1,6 @@
 # Architecture Decision Records (`nuo-lib`)
 
-Current boundaries are recorded in [ADR-0024](0024-library-boundary.md). Earlier records preserve the context of past decisions.
+Current boundaries are recorded in [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md). Earlier records preserve the context of past decisions.
 
 | ID | Title | Status | Date |
 | :--- | :--- | :--- | :--- |
@@ -20,7 +20,7 @@ Current boundaries are recorded in [ADR-0024](0024-library-boundary.md). Earlier
 | [ADR-0014](0014-client-wire-and-model-adapter-ownership.md) | Ownership of the client wire contract (`nuo-wire`) and model adapters (`nuo-model-adapters`) | Accepted | 2026-12-08 (updated 2026-12-13) |
 | [ADR-0015](0015-provider-owned-rate-cards.md) | Provider-owned rate cards and dispatch-time accounting | Accepted | 2026-12-08 |
 | [ADR-0016](0016-native-tool-execution-and-admission.md) | Native tool execution and admission | Accepted | 2026-12-10 |
-| [ADR-0017](0017-host-lifecycle-and-client-diagnostics.md) | Host lifecycle and client diagnostics (Wire 48) | Accepted | 2026-12-12 |
+| [ADR-0017](0017-host-lifecycle-and-client-diagnostics.md) | Host lifecycle and client diagnostics (Wire 48; amended by ADR-0025) | Accepted | 2026-12-12 |
 | [ADR-0018](0018-plugin-host-is-the-single-library-boundary.md) | `nuo-plugin-host` is the single library boundary for plugin loading, lifecycle, and authoring | Accepted | 2026-12-17 |
 | [ADR-0019](0019-plugin-and-tool-crate-consolidation.md) | Two plugin crates and one tool contract crate (plus its proc-macro) | Accepted | 2026-12-18 |
 | [ADR-0020](0020-public-surface-and-protocol-tool-inversion.md) | Public library surface vs internal crates, `nuo-protocol` as the sole bottom layer, and wire/ACP consolidation | Accepted | 2026-12-17 |
@@ -28,3 +28,7 @@ Current boundaries are recorded in [ADR-0024](0024-library-boundary.md). Earlier
 | [ADR-0022](0022-wire-consumers.md) | Application-owned Wire consumers and host primitives | Accepted | 2026-12-20 |
 | [ADR-0023](0023-wire-routing.md) | Explicit Wire routing and subscription ownership | Accepted | 2026-12-20 |
 | [ADR-0024](0024-library-boundary.md) | Contracts, SDKs and host primitives | Accepted | 2026-12-20 |
+| [ADR-0025](0025-deployment-lifecycle-belongs-to-installation-scripts.md) | Deployment lifecycle belongs to installation scripts and the OS supervisor | Accepted | 2026-12-20 |
+| [ADR-0026](0026-plugin-owned-configuration.md) | Plugin-owned configuration: schema-driven settings, platform-owned storage | Accepted | 2026-12-27 |
+| [ADR-0027](0027-flow-control-is-backpressure.md) | A slow consumer is backpressure, never a link failure | Accepted | 2026-12-21 |
+| [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md) | Bounded UiView contract, presentation crate separation, and cross-client conformance | Accepted | 2026-12-28 |

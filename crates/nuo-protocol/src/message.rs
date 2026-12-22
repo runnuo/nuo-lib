@@ -230,7 +230,7 @@ pub struct Message {
     /// identically without depending on installed plugins; stripped by
     /// [`Message::to_wire`] because models never consume UI views.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ui_view: Option<crate::ui_view::UiView>,
+    pub ui_view: Option<nuo_ui_view::UiView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_content: Option<String>,
     /// Provider-opaque sidecar for **wire-protocol detail that does not map to
@@ -451,8 +451,10 @@ impl Message {
         self
     }
 
-    pub fn with_ui_view(mut self, ui_view: Option<crate::ui_view::UiView>) -> Self {
-        self.ui_view = ui_view;
+    pub fn with_ui_view(mut self, ui_view: Option<nuo_ui_view::UiView>) -> Self {
+        // Persisted views obey the bounded contract; an over-limit plugin view
+        // is dropped and clients degrade to the plain-text observation.
+        self.ui_view = ui_view.map(nuo_ui_view::UiView::into_bounded);
         self
     }
 

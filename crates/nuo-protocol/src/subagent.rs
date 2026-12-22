@@ -256,7 +256,7 @@ Run at most a handful of focused turns, then answer.",
         system_prompt: "\
 You are a skill-discovery subagent. Your role is to locate, \
 inspect, and synthesize specialized instructions and procedures from available \
-skills (project-local `.agents/skills/`, user-global `~/.local/share/nuo/skills/`, \
+skills (project-local `.nuo/skills/`, user-global `~/.local/share/nuo-server/skills/`, \
 and role-scoped skills) to guide the delegated task. Read the \
 relevant `SKILL.md` documents and associated reference files, extract the concrete \
 rules, tool sequences, edge cases, and best practices, and return an actionable, \

@@ -194,10 +194,11 @@ pub enum AgentResponse {
         name: String,
         custom: serde_json::Value,
     },
-    /// Authoritative singleton web configuration; never contains secret text.
-    WebSearchConfigSnapshot(WebConfigView),
-    /// Validated, persisted and hot-applied authoritative state.
-    WebSearchConfigUpdated(WebConfigView),
+    /// Authoritative configuration of every installed plugin that declares a
+    /// schema; never contains secret text.
+    PluginConfigSnapshot(Vec<crate::PluginConfigView>),
+    /// Validated, persisted and hot-applied authoritative state of one plugin.
+    PluginConfigUpdated(crate::PluginConfigView),
     /// Full authoritative declarative thread snapshot upon attachment.
     ThreadSnapshot(Box<ThreadSnapshot>),
     /// Readiness transition for the attached thread (

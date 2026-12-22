@@ -1,4 +1,4 @@
-//! Declarative Provider Plugin schemas (`$XDG_CONFIG_HOME/nuo/providers/<id>/provider.toml`).
+//! Declarative Provider Plugin schemas (`$XDG_CONFIG_HOME/nuo-server/providers/<id>/provider.toml`).
 //!
 //! A Provider Plugin packages a third-party or relay LLM surface as a
 //! self-contained directory containing:

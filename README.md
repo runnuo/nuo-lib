@@ -4,7 +4,7 @@ Runnuo 生态的纯共享 Rust 库工作区：没有二进制、没有 UI、没�
 
 Rust 版本由 `rust-toolchain.toml` 指定。架构决策记录位于 `docs/adr/`。
 
-[分层测试与本地验证](docs/dev/testing.md)
+[分层测试与本地验证](docs/dev/local-verification.md)
 
 ## 分层与 crate
 
@@ -14,14 +14,14 @@ Rust 版本由 `rust-toolchain.toml` 指定。架构决策记录位于 `docs/adr
 
 | 层 | crate | 职责 |
 | --- | --- | --- |
-| 领域与线协议 | `nuo-protocol` | 不依赖其他 `nuo-*` 包的底层领域模型、事件、策略词汇、模型 wire 词汇（`::inference`）与可选 Wire 49 编解码（`wire` feature） |
+| 领域与线协议 | `nuo-protocol` | 不依赖其他 `nuo-*` 包的底层领域模型、事件、策略词汇、模型 wire 词汇（`::inference`）与可选 Wire 50 编解码（`wire` feature） |
 | 工具 SDK | `nuo-tool-sdk` | `Tool` trait、参数派生宏（`#[derive(ToolArgs)]`，由伴生 `nuo-tool-macros` 提供）、JSON Schema 校验、stdio v2 协议与可选 `plugin-runtime`、工具注册表 |
 | 模型协议 | `nuo-model-wire` | OpenAI、Anthropic、Google 请求编码、响应解析及 HTTP 流式传输 |
 | Provider SDK | `nuo-provider-sdk` | Provider WASM ABI（`::abi`）、guest 调用约定与导出宏（`no_std` 友好） |
 | 文件遍历 | `nuo-file-walk` | 目录遍历、忽略规则及路径模式匹配 |
 | OS 原语 | `nuo-host` | 路径、进程、IPC、锁、安全文件等轻量 OS 原语、只读实例发现与可选 WebSocket 拨号（`websocket` / `clipboard` / `image` / `fs-watcher` 按 feature 按需启用） |
 
-新前端接入见 [Wire 49](docs/wire-49.md)。客户端的连接与调度由各应用维护，见 [ADR-0022](docs/adr/0022-wire-consumers.md) 和 [ADR-0023](docs/adr/0023-wire-routing.md)。
+新前端接入见 [Wire 50](docs/wire-50.md)。客户端的连接与调度由各应用维护，见 [ADR-0022](docs/adr/0022-wire-consumers.md) 和 [ADR-0023](docs/adr/0023-wire-routing.md)。
 
 ### 编译期支持
 

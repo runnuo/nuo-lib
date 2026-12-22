@@ -9,6 +9,7 @@ description = "Domain types and session communication for Nuo"
 repository = "https://github.com/ming2k/nuo"
 
 [dependencies]
+nuo-ui-view = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }

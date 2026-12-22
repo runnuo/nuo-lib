@@ -169,7 +169,7 @@ pub struct MessagePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_content: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ui_view: Option<crate::ui_view::UiView>,
+    pub ui_view: Option<nuo_ui_view::UiView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_content: Option<String>,
     /// Rich provenance classifier for harness-injected entries (the envelope
@@ -294,7 +294,10 @@ impl TranscriptEntry {
                 content_blob: message.content_blob.clone(),
                 image_blobs: Vec::new(),
                 display_content: message.display_content.clone(),
-                ui_view: message.ui_view.clone(),
+                ui_view: message
+                    .ui_view
+                    .clone()
+                    .map(nuo_ui_view::UiView::into_bounded),
                 reasoning_content: message.reasoning_content.clone(),
                 injection,
                 sent_at_ms: message.sent_at_ms,
@@ -329,7 +332,10 @@ impl TranscriptEntry {
                 content: self.content.clone().unwrap_or_default(),
                 content_blob: payload.content_blob.clone(),
                 display_content: payload.display_content.clone(),
-                ui_view: payload.ui_view.clone(),
+                ui_view: payload
+                    .ui_view
+                    .clone()
+                    .map(nuo_ui_view::UiView::into_bounded),
                 reasoning_content: payload.reasoning_content.clone(),
                 provider_meta: payload.provider_meta.clone(),
                 tool_calls: payload.tool_calls.clone(),

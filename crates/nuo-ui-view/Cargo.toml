@@ -1,0 +1,18 @@
+[package]
+name = "nuo-ui-view"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Declarative, client-agnostic UI view schema for Nuo tool presentation"
+repository = "https://github.com/ming2k/nuo"
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -89,6 +89,36 @@ fn parses_raw_reasoning_text_delta() {
 }
 
 #[test]
+fn commandcode_reasoning_streams_once_before_parallel_calls() {
+    let mut stream = ResponsesStream::new();
+    for fragment in ["检查", "两个文件"] {
+        let events = stream
+            .parse_value(&serde_json::json!({
+                "type": "response.reasoning.delta", "item_id": "rs_1",
+                "output_index": 0, "content_index": 0, "delta": fragment
+            }))
+            .unwrap();
+        assert!(matches!(events.as_slice(),
+            [ProviderStreamEvent::ReasoningDelta(text)] if text == fragment));
+    }
+    let done = stream
+        .parse(r#"{"type":"response.reasoning.done","item_id":"rs_1","text":"检查两个文件"}"#)
+        .unwrap();
+    assert!(done.is_empty());
+    for index in 0..2 {
+        let events = stream
+            .parse_value(&serde_json::json!({
+                "type": "response.output_item.added", "output_index": index + 1,
+                "item": {"type":"function_call", "id":format!("fc_{index}"),
+                         "call_id":format!("call_{index}"), "name":"lookup"}
+            }))
+            .unwrap();
+        assert!(matches!(events.as_slice(),
+            [ProviderStreamEvent::ToolCallDelta { index: actual, .. }] if *actual == index));
+    }
+}
+
+#[test]
 fn non_streaming_message_reads_reasoning_content_parts() {
     // DeepSeek's reasoning item carries plain-text `content` parts rather
     // than ChatGPT's `summary` parts.

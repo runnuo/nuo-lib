@@ -598,3 +598,171 @@ fn truncate_utf8_never_splits_a_multibyte_character() {
     assert_eq!(truncate_utf8("┌┌┌", 3), "┌");
     assert_eq!(truncate_utf8("┌┌┌", 5), "┌");
 }
+
+#[test]
+fn message_to_wire_strips_ui_view_while_transcript_preserves_it() {
+    use crate::message::{Message, ToolCall};
+    use crate::transcript::TranscriptEntry;
+    use nuo_ui_view::{UiNode, UiView};
+
+    let call = ToolCall::new("c1", "custom_tool", "{}");
+    let view = UiView::new(UiNode::text("t", "hello"), "hello")
+        .with_summary("custom summary")
+        .with_default_expanded(true);
+    let msg = Message::tool_result(&call, "hello").with_ui_view(Some(view.clone()));
+
+    assert!(
+        msg.to_wire().ui_view.is_none(),
+        "models must never see persisted UiView payloads"
+    );
+
+    let entry = TranscriptEntry::from_message(1, &msg);
+    let restored = entry.to_message().expect("message entry");
+    assert_eq!(restored.ui_view, Some(view));
+}
+
+#[test]
+fn tool_output_to_ui_view_projects_structured_variants_and_omits_plain_text() {
+    use nuo_ui_view::{UiNode, UiView};
+
+    assert!(ToolOutput::text("plain").to_ui_view().is_none());
+
+    let patch = ToolOutput::Patch {
+        path: "src/lib.rs".into(),
+        op: PatchOp::Edit,
+        old: "a\n".into(),
+        new: "b\n".into(),
+        start_line: 1,
+        warnings: Vec::new(),
+    };
+    let patch_view = patch.to_ui_view().expect("patch should project to UiView");
+    assert!(patch_view.default_expanded);
+    assert!(matches!(patch_view.root, UiNode::Diff { .. }));
+
+    let custom = ToolOutput::view(
+        "model text",
+        UiView::new(UiNode::text("n", "human text"), "model text").with_summary("ok"),
+    );
+    assert_eq!(custom.to_text(), "model text");
+    assert_eq!(
+        custom.to_ui_view().and_then(|v| v.summary),
+        Some("ok".to_string())
+    );
+}
+
+#[test]
+fn persisted_ui_view_is_bounded_and_degrades_over_limit() {
+    use crate::message::{Message, ToolCall};
+    use crate::transcript::TranscriptEntry;
+    use nuo_ui_view::{UI_VIEW_DEGRADED_BYTES, UI_VIEW_MAX_TEXT_BYTES, UiNode, UiView};
+
+    let huge = UiView::new(
+        UiNode::text("t", "x".repeat(UI_VIEW_MAX_TEXT_BYTES + 10)),
+        "y".repeat(UI_VIEW_MAX_TEXT_BYTES + 10),
+    )
+    .with_failed(true);
+    let call = ToolCall::new("c1", "plugin_tool", "{}");
+    let msg = Message::tool_result(&call, "observe").with_ui_view(Some(huge));
+    let stored = msg
+        .ui_view
+        .as_ref()
+        .expect("a degraded view is still persisted");
+    assert!(stored.is_valid());
+    assert!(
+        stored.failed,
+        "degradation preserves failure classification"
+    );
+    assert!(
+        stored.fallback.len() <= UI_VIEW_DEGRADED_BYTES,
+        "fallback must be size-capped"
+    );
+    assert!(matches!(stored.root, UiNode::Text { .. }));
+
+    let entry = TranscriptEntry::from_message(1, &msg);
+    let restored = entry.to_message().expect("message entry");
+    let restored_view = restored.ui_view.expect("bounded view restores");
+    assert!(restored_view.is_valid());
+    assert!(matches!(restored_view.root, UiNode::Text { .. }));
+}
+
+#[test]
+fn oversized_typed_output_projection_degrades_to_bounded_view() {
+    use nuo_ui_view::{UI_VIEW_DEGRADED_BYTES, UI_VIEW_MAX_TEXT_BYTES, UiNode};
+
+    let shell = ToolOutput::Shell {
+        command: "yes".into(),
+        stdout: "x".repeat(UI_VIEW_MAX_TEXT_BYTES + 10),
+        stderr: String::new(),
+        lines: Vec::new(),
+        exit: Some(1),
+        truncated: true,
+        truncated_note: None,
+        termination: Default::default(),
+        detached_job_id: None,
+    };
+    let view = shell.to_ui_view().expect("view projection");
+    assert!(view.is_valid());
+    assert!(view.failed);
+    assert!(view.fallback.len() <= UI_VIEW_DEGRADED_BYTES);
+    assert!(matches!(view.root, UiNode::Text { .. }));
+}
+
+#[test]
+fn image_and_list_outputs_project_to_ui_view_with_intents() {
+    use nuo_ui_view::{UiIntent, UiNode};
+
+    let img = ToolOutput::Image {
+        mime: "image/png".into(),
+        data: "AAAA".into(),
+    };
+    let img_view = img.to_ui_view().expect("image projects to UiView");
+    assert!(matches!(
+        img_view.root,
+        UiNode::Image {
+            ref mime,
+            bytes_len: Some(3),
+            data: Some(_),
+            ..
+        } if mime == "image/png"
+    ));
+
+    let matches = ToolOutput::Matches {
+        pattern: "UiView".into(),
+        lines: vec!["src/lib.rs:42:pub struct UiView".into()],
+    };
+    let matches_view = matches.to_ui_view().expect("matches project to UiView");
+    if let UiNode::List { items, .. } = matches_view.root {
+        assert_eq!(
+            items[0].intent,
+            Some(UiIntent::OpenFile {
+                path: "src/lib.rs".into(),
+                line: Some(42),
+            })
+        );
+    } else {
+        panic!("expected List");
+    }
+
+    let search = ToolOutput::WebSearch {
+        query: "rust".into(),
+        provider: "brave".into(),
+        results: vec![crate::WebSearchHit {
+            title: "Rust".into(),
+            url: "https://www.rust-lang.org".into(),
+            domain: "rust-lang.org".into(),
+            snippet: "Systems language".into(),
+        }],
+        truncated: false,
+    };
+    let search_view = search.to_ui_view().expect("web search projects to UiView");
+    if let UiNode::List { items, .. } = search_view.root {
+        assert_eq!(
+            items[0].intent,
+            Some(UiIntent::OpenUrl {
+                url: "https://www.rust-lang.org".into(),
+            })
+        );
+    } else {
+        panic!("expected List");
+    }
+}

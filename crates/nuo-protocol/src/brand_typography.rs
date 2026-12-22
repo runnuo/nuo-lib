@@ -42,7 +42,6 @@ pub const BRAND_LEXICON: &[(&str, &str)] = &[
     ("step", "Step"),
     ("longcat", "LongCat"),
     ("omen", "Omen"),
-    ("qoder", "Qoder"),
     ("bocha", "Bocha"),
 ];
 

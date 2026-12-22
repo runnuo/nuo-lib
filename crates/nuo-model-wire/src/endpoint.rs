@@ -51,18 +51,14 @@ pub struct Endpoint {
     /// Optional session identifier for sticky routing / session affinity.
     pub session_id: Option<String>,
     pub(crate) fallback_session_id: Arc<std::sync::OnceLock<String>>,
-    /// The catalog the model came from, as the provider names it (Qoder's
-    /// `source`: `"system"` / `"custom"`). Carried on the wire by dialects
-    /// whose surface declares a `CatalogSource` model carrier. Empty when the
-    /// catalog advertises no provenance.
+    /// The catalog the model came from, as the provider names it. Empty when
+    /// the catalog advertises no provenance.
     pub catalog_source: String,
     /// The model's display label from the catalog, when it publishes one.
-    /// Presentation only — it never becomes the wire identity, but
-    /// a dialect whose surface declares a `DisplayName` carrier stamps it into
-    /// the request envelope's `model_config.display_name`.
+    /// Presentation only — it never becomes the wire identity.
     pub display_name: String,
     /// Lazily derived ingress host (`base_url`'s authority, ports stripped).
-    /// Feeds the CodeBuddy `X-Domain` realm header.
+    /// Feeds `[realm_headers]` templates and backend-scoped token validation.
     ingress_host: std::sync::OnceLock<String>,
 }
 
@@ -303,14 +299,9 @@ impl Endpoint {
         &self.user_agent
     }
 
-    /// Return the headers to attach to every request.
-    ///
-    /// For the CodeBuddy dialect this additionally stamps `X-Domain` from
-    /// **this endpoint's own ingress host** ([INV-PROV-REALM-01] by
-    /// construction): the header names the account realm the request rides,
-    /// and it cannot disagree with the host the connection was built for,
-    /// because it *is* that host. A channel crate that pinned a different
-    /// origin would produce a different `X-Domain` with zero coordination.
+    /// Return the headers to attach to every request, including any
+    /// `[realm_headers]` templates expanded against **this endpoint's own
+    /// ingress host** ([INV-PROV-REALM-01] by construction).
     pub fn headers(&self) -> Vec<(&str, String)> {
         let mut headers: Vec<(&str, String)> = self
             .headers
@@ -330,13 +321,12 @@ impl Endpoint {
         headers
     }
 
-    /// The host component of this endpoint's ingress URL (scheme stripped).
     /// The bare host of this endpoint's base URL (ports and path stripped,
     /// lower-cased) — the ingress authority that actually serves this route.
     ///
-    /// Feeds the CodeBuddy `X-Domain` realm header, and identifies the backend
-    /// that minted a provider-opaque token (a Google thought signature only
-    /// validates on the backend that issued it, so replay is gated on this).
+    /// Feeds `[realm_headers]` templates and identifies the backend that minted
+    /// a provider-opaque token (a Google thought signature only validates on
+    /// the backend that issued it, so replay is gated on this).
     pub fn ingress_host(&self) -> &str {
         // Base URLs are API roots (`https://host[:port]/prefix`); the domain
         // header carries the bare host.

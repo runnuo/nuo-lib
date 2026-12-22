@@ -539,10 +539,11 @@ pub enum AgentRequest {
         name: String,
         custom: serde_json::Value,
     },
-    /// Query the effective singleton `[web]` configuration, readiness, and
-    /// provider capability catalog. Secrets never cross the wire. Replied with
-    /// [`AgentResponse::WebSearchConfigSnapshot`].
-    QueryWebSearchConfig,
+    /// Query the effective configuration of every installed plugin that
+    /// declares a configuration schema. Secrets never cross the wire; each
+    /// secret field reports only whether a value resolves. Replied with
+    /// [`AgentResponse::PluginConfigSnapshot`].
+    QueryPluginConfig,
     /// Cross-project session history search: BM25 FTS over all
     /// persisted transcript entries in the shared `nuo.db`, optionally
     /// narrowed to one workspace root. The server is the source of truth; the
@@ -556,54 +557,40 @@ pub enum AgentRequest {
         /// Maximum hits (default 20, engine-clamped).
         limit: Option<usize>,
     },
-    /// Update the `[web]` configuration live. Every field is optional:
-    /// absent fields keep their current value, so a frontend can PATCH one
-    /// setting at a time. API keys are optional and follow the credentials
-    /// store discipline (persisted to `credentials.toml`, never to
-    /// `config.toml`); an empty-string key **clears** it. The harness
-    /// validates, persists, hot-applies the new config to the web tools, and
-    /// replies with [`AgentResponse::WebSearchConfigUpdated`] carrying the
-    /// effective post-update view (key presence only).
-    UpdateWebSearchConfig(Box<WebConfigUpdate>),
+    /// Update one plugin's configuration live. Non-secret values are stored in
+    /// `agent.toml` under `[plugins.<id>]`; secrets follow the credential
+    /// store discipline (`credentials.toml`, never `agent.toml`). Both
+    /// channels may be applied in one revisioned update. The harness
+    /// validates, persists, hot-applies the new configuration to the plugin
+    /// process, and replies with [`AgentResponse::PluginConfigUpdated`]
+    /// carrying the effective post-update view.
+    UpdatePluginConfig(Box<PluginConfigUpdate>),
 }
 
-/// Optimistic, partial mutation of the singleton web configuration.
+/// Optimistic, partial mutation of one plugin's configuration.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct WebConfigUpdate {
+pub struct PluginConfigUpdate {
+    pub plugin_id: String,
     /// Required compare-and-swap precondition. Callers must query the current
     /// view before mutating it; stale writers are rejected rather than merged.
     pub expected_revision: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<crate::WebSearchProvider>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reader: Option<crate::WebReaderProvider>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout_secs: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub searxng_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub credential: Option<WebCredentialUpdate>,
+    /// Non-secret field values keyed by field id. `null` clears a stored
+    /// override so the schema default applies again; absent fields keep their
+    /// current value.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, serde_json::Value>,
+    /// Secret field updates. An empty value **clears** the stored secret.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<PluginSecretUpdate>,
 }
 
+/// One secret field mutation inside [`PluginConfigUpdate`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WebCredentialUpdate {
-    pub axis: crate::WebProviderAxis,
-    pub provider_id: String,
+pub struct PluginSecretUpdate {
+    /// Secret field id, as declared by the plugin schema.
+    pub field: String,
     /// Empty clears the stored value. Secrets are never echoed in responses.
     pub value: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WebConfigView {
-    pub revision: u64,
-    pub provider: crate::WebSearchProvider,
-    pub reader: crate::WebReaderProvider,
-    pub timeout_secs: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub searxng_url: Option<String>,
-    pub search_credential: crate::WebCredentialStatus,
-    pub reader_credential: crate::WebCredentialStatus,
-    pub capabilities: Vec<crate::WebProviderCapability>,
 }
 
 /// Controls how many queued messages are injected when the agent reaches a queue drain point.

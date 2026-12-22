@@ -8,6 +8,10 @@
 //! base, a patch, a listing, a subagent transcript, or structured MCP output.
 use serde::{Deserialize, Serialize};
 
+pub use nuo_ui_view::PatchOp;
+
+mod projection;
+
 /// Typed result of a tool invocation.
 ///
 /// Neither `PartialEq` nor `Eq` is derived: the [`ToolOutput::Subagent`]
@@ -229,7 +233,7 @@ pub enum ToolOutput {
     /// ([ADR-0021]). Clients render `view` natively without tool-name hardcoding.
     View {
         text: String,
-        view: crate::ui_view::UiView,
+        view: nuo_ui_view::UiView,
         #[serde(default)]
         failed: bool,
     },
@@ -277,17 +281,6 @@ pub struct WebSearchHit {
     pub url: String,
     pub domain: String,
     pub snippet: String,
-}
-
-/// Kind of file change in a [`ToolOutput::Patch`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum PatchOp {
-    /// A new file was created (`old` is empty).
-    Create,
-    /// An existing file was edited.
-    Edit,
-    /// A file was deleted (`new` is empty).
-    Delete,
 }
 
 /// How the harness provisions a spawned command's input channels, and whether
@@ -618,8 +611,8 @@ impl ToolOutput {
         }
     }
 
-    /// Construct a tool result carrying an explicit declarative [`crate::ui_view::UiView`].
-    pub fn view(text: impl Into<String>, view: crate::ui_view::UiView) -> Self {
+    /// Construct a tool result carrying an explicit declarative [`nuo_ui_view::UiView`].
+    pub fn view(text: impl Into<String>, view: nuo_ui_view::UiView) -> Self {
         ToolOutput::View {
             text: text.into(),
             view,
@@ -627,281 +620,17 @@ impl ToolOutput {
         }
     }
 
-    /// Project this output into a client-agnostic declarative [`crate::ui_view::UiView`].
-    ///
-    /// Returns `None` for plain text / generic structured outputs so clients
-    /// automatically render their universal fallback template.
-    pub fn to_ui_view(&self) -> Option<crate::ui_view::UiView> {
-        use crate::ui_view::{UiKeyValue, UiListItem, UiNode, UiTerminalLine, UiTone, UiView};
-
+    /// Bound any embedded declarative view to the contract limits.
+    #[must_use]
+    pub fn into_bounded(self) -> Self {
         match self {
-            ToolOutput::View { view, .. } => Some(view.clone()),
-            ToolOutput::Patch {
-                path,
-                op,
-                old,
-                new,
-                start_line,
-                warnings,
-            } => {
-                let verb = match op {
-                    PatchOp::Create => "created",
-                    PatchOp::Edit => "edited",
-                    PatchOp::Delete => "deleted",
-                };
-                Some(
-                    UiView::new(
-                        UiNode::Diff {
-                            id: "diff".into(),
-                            path: path.clone(),
-                            op: op.clone(),
-                            old: old.clone(),
-                            new: new.clone(),
-                            start_line: *start_line,
-                            warnings: warnings.clone(),
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(format!("{path} ({verb})"))
-                    .with_default_expanded(true),
-                )
-            }
-            ToolOutput::Shell {
-                command,
-                stdout,
-                stderr,
-                lines,
-                exit,
-                truncated,
-                truncated_note,
-                ..
-            } => {
-                let term_lines: Vec<UiTerminalLine> = if !lines.is_empty() {
-                    lines
-                        .iter()
-                        .map(|l| UiTerminalLine {
-                            stream: l.stream,
-                            text: l.text.clone(),
-                        })
-                        .collect()
-                } else {
-                    let mut fallback_lines = Vec::new();
-                    for line in stdout.lines() {
-                        fallback_lines.push(UiTerminalLine {
-                            stream: ShellStream::Out,
-                            text: line.to_string(),
-                        });
-                    }
-                    for line in stderr.lines() {
-                        fallback_lines.push(UiTerminalLine {
-                            stream: ShellStream::Err,
-                            text: line.to_string(),
-                        });
-                    }
-                    fallback_lines
-                };
-                let summary = match exit {
-                    Some(0) => format!("exit 0 · {} lines", term_lines.len()),
-                    Some(code) => format!("exit {code} · {} lines", term_lines.len()),
-                    None => format!("{} lines", term_lines.len()),
-                };
-                Some(
-                    UiView::new(
-                        UiNode::Terminal {
-                            id: "terminal".into(),
-                            command: command.clone(),
-                            lines: term_lines,
-                            exit: *exit,
-                            truncated: *truncated,
-                            note: truncated_note.clone(),
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(summary),
-                )
-            }
-            ToolOutput::Code {
-                lang,
+            ToolOutput::View { text, view, failed } => ToolOutput::View {
                 text,
-                start_line,
-                prefix,
-                ..
-            } => {
-                let line_count = text.lines().count();
-                let summary = match lang {
-                    Some(l) if !l.is_empty() => format!("{l} · {line_count} lines"),
-                    _ => format!("{line_count} lines"),
-                };
-                let code_node = UiNode::Code {
-                    id: "code".into(),
-                    lang: lang.clone(),
-                    content: text.clone(),
-                    start_line: Some((*start_line).max(1)),
-                    truncated: false,
-                };
-                let root = match prefix {
-                    Some(pre) if !pre.trim().is_empty() => UiNode::column(
-                        "code_root",
-                        vec![
-                            UiNode::Text {
-                                id: "prefix".into(),
-                                content: pre.clone(),
-                                tone: UiTone::Muted,
-                                mono: false,
-                            },
-                            code_node,
-                        ],
-                    ),
-                    _ => code_node,
-                };
-                Some(UiView::new(root, self.to_text()).with_summary(summary))
-            }
-            ToolOutput::Listing {
-                entries,
-                total,
-                truncated,
-                hint,
-            } => {
-                let count = total.unwrap_or(entries.len());
-                let items = entries.iter().map(UiListItem::new).collect();
-                Some(
-                    UiView::new(
-                        UiNode::List {
-                            id: "listing".into(),
-                            items,
-                            caption: hint.clone(),
-                            truncated: *truncated,
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(format!("{count} entries")),
-                )
-            }
-            ToolOutput::Matches { pattern, lines } => {
-                let items = lines.iter().map(UiListItem::new).collect();
-                Some(
-                    UiView::new(
-                        UiNode::List {
-                            id: "matches".into(),
-                            items,
-                            caption: Some(format!("Pattern: {pattern}")),
-                            truncated: false,
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(format!("{} matches", lines.len())),
-                )
-            }
-            ToolOutput::WebSearch {
-                query,
-                provider,
-                results,
-                truncated,
-            } => {
-                let items = results
-                    .iter()
-                    .map(|hit| {
-                        UiListItem::new(&hit.title)
-                            .with_badge(&hit.domain)
-                            .with_detail(format!("{}\n{}", hit.url, hit.snippet))
-                    })
-                    .collect();
-                Some(
-                    UiView::new(
-                        UiNode::List {
-                            id: "web_search".into(),
-                            items,
-                            caption: Some(format!("Query: {query} ({provider})")),
-                            truncated: *truncated,
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(format!("{} results · {provider}", results.len())),
-                )
-            }
-            ToolOutput::WebArticle {
-                url,
-                title,
-                domain,
-                markdown,
-                reader,
-                tokens,
-                truncated,
-            } => {
-                let heading = title.as_deref().unwrap_or(domain.as_str());
-                let mut meta = vec![
-                    UiKeyValue::new("URL", url).mono(),
-                    UiKeyValue::new("Reader", reader),
-                    UiKeyValue::new("Tokens", tokens.to_string()),
-                ];
-                if *truncated {
-                    meta.push(UiKeyValue::new("Status", "Truncated").with_tone(UiTone::Warning));
-                }
-                let root = UiNode::column(
-                    "web_article",
-                    vec![
-                        UiNode::key_value("meta", meta),
-                        UiNode::markdown("body", markdown),
-                    ],
-                );
-                Some(
-                    UiView::new(root, self.to_text())
-                        .with_summary(format!("{heading} ({tokens} tok)")),
-                )
-            }
-            ToolOutput::Error { message, detail } => {
-                let mut children = vec![UiNode::Text {
-                    id: "err_msg".into(),
-                    content: message.clone(),
-                    tone: UiTone::Danger,
-                    mono: false,
-                }];
-                if let Some(d) = detail
-                    && !d.is_empty()
-                {
-                    children.push(UiNode::Text {
-                        id: "err_detail".into(),
-                        content: d.clone(),
-                        tone: UiTone::Muted,
-                        mono: true,
-                    });
-                }
-                Some(
-                    UiView::new(UiNode::column("error", children), self.to_text())
-                        .with_summary(message.clone()),
-                )
-            }
-            ToolOutput::PermissionDenied { tool } => Some(
-                UiView::new(
-                    UiNode::row(
-                        "denied",
-                        vec![
-                            UiNode::badge("denied_badge", "Denied", UiTone::Warning),
-                            UiNode::Text {
-                                id: "denied_msg".into(),
-                                content: format!("Permission denied for '{tool}'"),
-                                tone: UiTone::Warning,
-                                mono: false,
-                            },
-                        ],
-                    ),
-                    self.to_text(),
-                )
-                .with_summary("permission denied"),
-            ),
-            ToolOutput::Text(_)
-            | ToolOutput::Structured { .. }
-            | ToolOutput::Media { .. }
-            | ToolOutput::Image { .. }
-            | ToolOutput::Subagent { .. } => None,
+                view: view.into_bounded(),
+                failed,
+            },
+            other => other,
         }
-    }
-
-    /// The primary textual content of this result, mirroring the former flat
-    /// `ToolOutput.content` field ( unification). For structured
-    /// variants this is the model-facing text.
-    pub fn content(&self) -> String {
-        self.to_text()
     }
 
     /// Flatten to the legacy display string. This is the bridge that lets the

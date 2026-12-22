@@ -51,6 +51,11 @@ pub struct ThreadSnapshot {
     /// Server-owned slash-command vocabulary for completion.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command_catalog: Option<crate::CommandCatalog>,
+    /// Declarative presentation metadata for installed tools (keyed by tool
+    /// name and aliases), used by clients for pre-result summaries, collapsed
+    /// headers, and Settings disclosure defaults without hardcoding tool names.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub tool_display: std::collections::BTreeMap<String, nuo_ui_view::ToolDisplaySpec>,
     #[serde(default)]
     pub watermark_seq: u64,
 }

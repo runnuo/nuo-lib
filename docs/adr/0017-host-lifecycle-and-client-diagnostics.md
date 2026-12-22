@@ -6,6 +6,7 @@ date: 2026-12-12
 scope: [nuo-server, nuo-wire, nuo-runtime, nuo-client, nuo-cli, nuo-desktop]
 superseded_by: null
 negative_knowledge: true
+amended_by: ADR-0025
 ---
 
 # 0017. Host lifecycle and client diagnostics
@@ -16,7 +17,7 @@ A developer needs to know which image is serving requests and whether a particul
 
 ## Decision
 
-- The host operator runs `nuo-server service install|uninstall|start|stop|restart|status`. The OS supervisor owns process lifetime and the activation sockets. Foreground and embedded hosts manage their own instance directly.
+- The host operator installs, upgrades and removes the per-user service with the server repository deployment scripts, and uses the OS supervisor for `start|stop|restart|status`. The `nuo-server` binary exposes no service-management subcommand. The OS supervisor owns process lifetime and the activation sockets. Foreground and embedded hosts manage their own instance directly. Amended by [ADR-0025](0025-deployment-lifecycle-belongs-to-installation-scripts.md).
 - Wire 48 removes process shutdown, runtime reload, listener changes and endpoint disclosure. No administrative transport variant, token grant or compatibility handler exists for those operations. The host sets listener policy at launch. Server-owned shutdown still drains work on a supervisor signal.
 - `nuo status [--ping|--info|--check]` observes an already discovered local instance or exactly the supplied remote. An explicit network connection can itself trigger a socket-activating supervisor. An active local session may request activation by connecting to the supervisor's socket. A passive local probe never does that deliberately.
 - Inventory is readable. Plugin installation, removal, digest approval, revocation and rescan require owner-only local IPC. WebSocket clients, including authenticated loopback clients, receive `owner_ipc_required`. Thread slash commands can inspect plugins and select roles. They cannot grant admission.

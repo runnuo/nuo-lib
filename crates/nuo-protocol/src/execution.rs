@@ -342,23 +342,55 @@ pub fn admits_temp_path(path: &Path) -> bool {
         .any(|root| normalized.starts_with(lexical_normalize(root)))
 }
 
-/// Global skills roots that are admitted for progressive disclosure skill reading.
+/// Server-owned global skills roots admitted for progressive disclosure skill
+/// reading. The server's XDG namespace is `nuo-server`; CLI presentation state
+/// lives in `nuo-cli` and is never a skill source.
 pub fn global_skills_roots() -> Vec<PathBuf> {
+    const SERVER_APP: &str = "nuo-server";
     let mut roots = Vec::new();
+    let data_root = std::env::var_os("NUO_SERVER_DATA_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .map(|root| {
+            if root.file_name().and_then(|name| name.to_str()) == Some(SERVER_APP) {
+                root
+            } else {
+                root.join(SERVER_APP)
+            }
+        });
+    let cache_root = std::env::var_os("NUO_SERVER_CACHE_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .map(|root| {
+            if root.file_name().and_then(|name| name.to_str()) == Some(SERVER_APP) {
+                root
+            } else {
+                root.join(SERVER_APP)
+            }
+        });
     if let Ok(nuo_home) = std::env::var("NUO_HOME") {
-        let base = PathBuf::from(nuo_home);
+        let base = PathBuf::from(nuo_home).join(SERVER_APP);
         roots.push(base.join("data").join("skills"));
         roots.push(base.join("cache").join("skills"));
     }
-    if let Ok(xdg_data) = std::env::var("XDG_DATA_HOME") {
-        roots.push(PathBuf::from(xdg_data).join("nuo").join("skills"));
+    if let Some(root) = data_root {
+        roots.push(root.join("skills"));
+    } else if let Ok(xdg_data) = std::env::var("XDG_DATA_HOME") {
+        roots.push(PathBuf::from(xdg_data).join(SERVER_APP).join("skills"));
     }
-    if let Ok(xdg_cache) = std::env::var("XDG_CACHE_HOME") {
-        roots.push(PathBuf::from(xdg_cache).join("nuo").join("skills"));
+    if let Some(root) = cache_root {
+        roots.push(root.join("skills"));
+    } else if let Ok(xdg_cache) = std::env::var("XDG_CACHE_HOME") {
+        roots.push(PathBuf::from(xdg_cache).join(SERVER_APP).join("skills"));
     }
     if let Some(home) = home_dir() {
-        roots.push(home.join(".local").join("share").join("nuo").join("skills"));
-        roots.push(home.join(".cache").join("nuo").join("skills"));
+        roots.push(
+            home.join(".local")
+                .join("share")
+                .join(SERVER_APP)
+                .join("skills"),
+        );
+        roots.push(home.join(".cache").join(SERVER_APP).join("skills"));
     }
     let raw_roots = roots.clone();
     for raw in raw_roots {
@@ -1022,8 +1054,8 @@ mod tests {
         if let Some(home) = home_dir() {
             assert_eq!(expand_tilde(Path::new("~")), home);
             assert_eq!(
-                expand_tilde(Path::new("~/.local/state/nuo/auth.toml")),
-                home.join(".local/state/nuo/auth.toml")
+                expand_tilde(Path::new("~/.local/state/nuo-server/auth.toml")),
+                home.join(".local/state/nuo-server/auth.toml")
             );
         }
         assert_eq!(

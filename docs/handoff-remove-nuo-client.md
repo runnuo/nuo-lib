@@ -1,6 +1,6 @@
 # 方案 2 交接｜删除 nuo-client，按职责回迁
 
-2026-12-20 · 已实施，以下为历史交接任务。当前职责、兼容性与测试入口见 [ADR-0022](adr/0022-wire-consumers.md)、[ADR-0023](adr/0023-wire-routing.md) 和 [Wire 49](wire-49.md)。旧包已删除，以下旧命令仅供理解迁移基线。
+2026-12-20 · 已实施，以下为历史交接任务。当前职责、兼容性与测试入口见 [ADR-0022](adr/0022-wire-consumers.md)、[ADR-0023](adr/0023-wire-routing.md) 和 [Wire 50](wire-50.md)。旧包已删除，以下旧命令仅供理解迁移基线。
 
 ## 给接手 AI 的任务
 

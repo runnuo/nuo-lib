@@ -79,7 +79,7 @@ pub enum RoleWorkspace {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RoleDependencies {
-    /// Tool Plugin package ids (`$XDG_CONFIG_HOME/nuo/tools/<id>/`).
+    /// Tool Plugin package ids (`$XDG_CONFIG_HOME/nuo-server/tools/<id>/`).
     pub tools: Vec<String>,
 }
 

@@ -16,7 +16,7 @@ The first-party filesystem, execution, web and syntax tools use native libraries
 
 ## Decision
 
-Admitting a native tool grants trust to the package manifest and the exact executable bytes for the target platform. A session owns one subprocess for each mounted native package. Its initialization reply must match the tool names declared in the manifest. Each virtual-file callback names its in-flight call, whose resolver supplies the result. Forwarding web service configuration requires an explicit manifest grant.
+Admitting a native tool grants trust to the package manifest and the exact executable bytes for the target platform. A session owns one subprocess for each mounted native package. Its initialization reply must match the tool names declared in the manifest. Each virtual-file callback names its in-flight call, whose resolver supplies the result. Forwarding the plugin's resolved configuration requires an explicit manifest grant (`permissions.config`); see [ADR-0026](0026-plugin-owned-configuration.md).
 
 The native stdio protocol is version 2. Native tool authors must rebuild for this protocol. The Provider Plugin WASM ABI retains version 1. Tool Plugins ship as native stdio v2 packages; the former role-private tool WASM sandbox is removed (ADR-0007), so no tool WASM ABI is hosted. Host releases execute frozen binaries to check compatibility with previously built guests.
 

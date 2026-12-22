@@ -9,6 +9,27 @@ use std::fmt;
 
 use crate::ToolPolicy;
 
+/// Per-root-session concurrency. Turn budgets are controlled separately.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ExecutionLimits {
+    /// Zero disables delegation. The root itself occupies no slot.
+    pub max_concurrent_agents: u16,
+    /// A zero-capacity gate would park every tool forever.
+    pub max_concurrent_tools: std::num::NonZeroU16,
+}
+
+impl Default for ExecutionLimits {
+    fn default() -> Self {
+        Self {
+            max_concurrent_agents: 32,
+            max_concurrent_tools: const {
+                std::num::NonZeroU16::new(128).expect("positive tool capacity")
+            },
+        }
+    }
+}
+
 /// Error when an execution policy invariant is violated.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PolicyViolation {
@@ -75,14 +96,6 @@ pub struct ExecutionPolicy {
     /// settles, so a batch of parallel `spawn_agent` calls runs at most this
     /// many at a time and the rest wait. `0` means "may not spawn at
     /// all", which [`can_spawn_subagent`](Self::can_spawn_subagent) also reads.
-    ///
-    /// This was previously named `max_children_budget` and documented as
-    /// "concurrently or in total" — a phrase that named two different limits
-    /// and therefore specified neither. Nothing read the field at all, so the
-    /// declared numbers (`16`, `32`) bounded nothing; a model could fan out an
-    /// unbounded number of children from one turn. The rename is part of the
-    /// fix: the unit is now unambiguous and the enforcement point is named by
-    /// the doc comment that travels with it.
     pub max_concurrent_children: usize,
 }
 
@@ -101,7 +114,7 @@ impl ExecutionPolicy {
             allow_human_interaction: true,
             lifecycle: ContextLifecycle::DurableSession,
             tool_policy: None,
-            max_concurrent_children: 16,
+            max_concurrent_children: usize::from(ExecutionLimits::default().max_concurrent_agents),
         }
     }
 
@@ -113,7 +126,7 @@ impl ExecutionPolicy {
             allow_human_interaction: true,
             lifecycle: ContextLifecycle::DurableSession,
             tool_policy: None,
-            max_concurrent_children: 32,
+            max_concurrent_children: usize::from(ExecutionLimits::default().max_concurrent_agents),
         }
     }
 

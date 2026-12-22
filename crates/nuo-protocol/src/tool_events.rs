@@ -339,6 +339,64 @@ pub struct UserQuestionRequest {
     pub origin: Option<String>,
 }
 
+/// Declarative view for a resolved `ask_user` step: one section per question
+/// with the recorded answer(s), or a muted cancellation line.
+pub fn user_question_view(
+    questions: &[UserQuestion],
+    answers: Option<&[Vec<String>]>,
+    fallback: impl Into<String>,
+) -> nuo_ui_view::UiView {
+    use nuo_ui_view::{UiListItem, UiNode, UiTone, UiView};
+
+    let mut children = Vec::with_capacity(questions.len());
+    for (i, q) in questions.iter().enumerate() {
+        let selected = answers.and_then(|all| all.get(i));
+        let mut body = Vec::new();
+        match selected {
+            Some(labels) if !labels.is_empty() => {
+                let items = labels
+                    .iter()
+                    .map(|label| UiListItem::new(label).with_tone(UiTone::Accent))
+                    .collect();
+                body.push(UiNode::list(format!("answer_{i}"), items));
+            }
+            _ => {
+                body.push(UiNode::Text {
+                    id: format!("answer_{i}"),
+                    content: "cancelled — no answer".to_string(),
+                    tone: UiTone::Muted,
+                    mono: false,
+                });
+            }
+        }
+        children.push(UiNode::Section {
+            id: format!("question_{i}"),
+            title: q.question.clone(),
+            subtitle: q.header.clone(),
+            collapsible: false,
+            default_open: true,
+            children: body,
+        });
+    }
+
+    let noun = if questions.len() == 1 {
+        "question"
+    } else {
+        "questions"
+    };
+    let mut summary = format!("Ask {} {noun}", questions.len());
+    let headers: Vec<&str> = questions
+        .iter()
+        .filter_map(|q| q.header.as_deref())
+        .filter(|h| !h.trim().is_empty())
+        .collect();
+    if !headers.is_empty() {
+        summary.push_str("  ");
+        summary.push_str(&headers.join("  "));
+    }
+    UiView::new(UiNode::column("questions", children), fallback).with_summary(summary)
+}
+
 /// Request sent from the agent to the TUI when a `bash` command is classified
 /// interactive and needs a line of stdin the agent cannot supply itself.
 /// The TUI shows an inline input panel; the operator's reply is sent back as a `StdinReply`.

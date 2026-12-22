@@ -124,10 +124,10 @@ impl TrustDomain {
     /// from naming the same asset three different ways.
     pub fn label(self) -> &'static str {
         match self {
-            Self::UserAssets => "~/.config/nuo/config.toml",
+            Self::UserAssets => "~/.config/nuo-server/agent.toml",
             Self::ExWorkspace => ".nuo/config.toml",
             Self::Mcp => ".nuo/mcp.json",
-            Self::Skills => ".agents/skills/",
+            Self::Skills => ".nuo/skills/",
             Self::Hooks => ".nuo/hooks/",
             Self::Instructions => "Project instructions",
         }

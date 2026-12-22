@@ -13,6 +13,7 @@ negative_knowledge: true
 - Status: Accepted
 - Date: 2026-12-04
 - Amends: the retired client-spawn / detached-daemon launch path
+- Amended by: [ADR-0025](0025-deployment-lifecycle-belongs-to-installation-scripts.md) (unit rendering and installation belong to deployment scripts)
 
 ---
 
@@ -38,7 +39,7 @@ local posture is systemd socket activation.**
 
 - `deploy/systemd/nuo-server.socket` owns two listeners:
   `127.0.0.1:9800` (the activation trigger clients can find without a discovery
-  record) and `%t/nuo/server.sock` (`0600`, owner-only local IPC).
+  record) and `%t/nuo-server/server.sock` (`0600`, owner-only local IPC).
 - `deploy/systemd/nuo-server.service` is `Type=notify`, `Restart=on-failure`,
   `TimeoutStopSec=30`, `Requires=nuo-server.socket`.
 - The server adopts `LISTEN_FDS` when `LISTEN_PID` matches its own pid. Activation
@@ -59,7 +60,8 @@ local posture is systemd socket activation.**
 - Socket activation and `--port`, `--public`, or a TCP descriptor combined with
   `--zero-tcp` are refused: those flags describe a bind the supervisor has
   already made.
-- `nuo-server --print-systemd-unit <socket|service>` renders the shipped unit
-  with the binary's absolute `ExecStart`, so clients can install without
-  duplicating unit text.
+- The server repository's deployment scripts render the shipped templates under
+  `deploy/systemd/` with the installed executable's absolute `ExecStart` and
+  install them under the user's systemd unit directory. The server binary does
+  not render or install units. See [ADR-0025](0025-deployment-lifecycle-belongs-to-installation-scripts.md).
 - `[server] idle_exit_minutes` is honored by default; `--idle-exit` overrides it.

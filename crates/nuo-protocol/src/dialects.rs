@@ -557,17 +557,6 @@ impl OpenAiChatDialect {
     pub const fn replays_reasoning_content(self) -> bool {
         matches!(self, OpenAiChatDialect::ReplayedReasoning)
     }
-
-    /// The declarative wire surface for this chat dialect, when it has one.
-    ///
-    /// A surface is the *data* form of a dialect: inference path, envelope,
-    /// model carriers, emulated identity, and live catalog. Plain,
-    /// self-describing dialects (Standard, Copilot, OpenRouter, DeepSeek) have
-    /// `None` here; a dialect with a bespoke signed surface returns its table.
-    /// The executor reads the table, never the enum key ( [INV-PROV-10]).
-    pub fn surface(self) -> Option<&'static crate::wire_surface::DialectSurface> {
-        None
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

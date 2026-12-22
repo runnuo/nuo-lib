@@ -1,4 +1,4 @@
-# Testing `nuo-lib`
+# Local Verification (`nuo-lib`)
 
 Use the smallest test that reproduces the behavior. Keep implementation checks beside the code under `#[cfg(test)]`. Use one `tests/integration/main.rs` entry per package for public API interactions. Put real process scenarios under `tests/e2e/main.rs` in packages that ship binaries. Keep helpers local until multiple suites actually share them.
 

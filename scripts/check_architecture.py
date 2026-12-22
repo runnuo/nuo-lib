@@ -8,10 +8,11 @@ ALLOWED = {
     "nuo-file-walk": [],
     "nuo-host": ["nuo-protocol"],
     "nuo-model-wire": ["nuo-protocol", "nuo-tool-sdk"],
-    "nuo-protocol": [],
+    "nuo-protocol": ["nuo-ui-view"],
     "nuo-provider-sdk": [],
     "nuo-tool-macros": [],
-    "nuo-tool-sdk": ["nuo-protocol", "nuo-tool-macros"],
+    "nuo-ui-view": [],
+    "nuo-tool-sdk": ["nuo-protocol", "nuo-tool-macros", "nuo-ui-view"],
 }
 
 

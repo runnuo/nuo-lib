@@ -1,5 +1,5 @@
 //! Pure bottom-layer domain types, session events, model wire vocabulary,
-//! and optional Wire 49 transport framing (`wire` feature) for Nuo.
+//! and optional Wire 50 transport framing (`wire` feature) for Nuo.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,6 @@ pub mod hazard;
 pub mod media;
 pub mod mention;
 pub mod message;
-pub mod output;
 pub mod preview;
 pub mod residency;
 pub mod risk;
@@ -37,7 +36,6 @@ pub mod tokenizer;
 pub mod tool_events;
 pub mod tool_output;
 pub mod tool_result;
-pub mod ui_view;
 pub mod untrusted;
 pub mod usage;
 pub mod vfs;
@@ -67,7 +65,6 @@ pub use message::{
     HookEventKind, ImagePart, InjectionKind, InjectionOrigin, Message, Role, SubagentMeta,
     ToolCall, ToolResult,
 };
-pub use output::ToolOutput;
 pub use preview::{PREVIEW_TIMEOUT, PreviewResult};
 pub use residency::{CaptureEligibility, classify as classify_capture_eligibility};
 pub use risk::RiskProfile;
@@ -78,18 +75,16 @@ pub use stream::{
 };
 pub use todos::{MAX_TODOS, TodoId, TodoItem, TodoList, TodoStatus, unix_now};
 pub use tokenizer::{StreamingCounter, Tokenizer, count_tokens, truncate_to_tokens};
-pub use tool_events::NoticeKind;
+pub use tool_events::{NoticeKind, user_question_view};
 pub use workspace_effects::{JournalOp, WorkspaceEffect, WorkspaceEffectReversal};
 pub mod tool_selection;
 pub use tool_selection::{CapabilityScope, ToolSelection};
 pub mod subagent;
 pub use subagent::{SubAgentProfile, ToolPolicy};
-pub use tool_output::{PatchOp, WebSearchHit, normalize_carriage_returns, truncate_utf8};
-pub use tool_result as tool_result_header;
-pub use ui_view::{
-    StackDirection, UI_VIEW_SCHEMA_VERSION, UiKeyValue, UiListItem, UiNode, UiTab, UiTerminalLine,
-    UiTone, UiTreeNode, UiView,
+pub use tool_output::{
+    PatchOp, ToolOutput, WebSearchHit, normalize_carriage_returns, truncate_utf8,
 };
+pub use tool_result as tool_result_header;
 pub use untrusted as untrusted_content;
 pub use usage::TokenUsage;
 pub use vfs::{
@@ -187,7 +182,6 @@ pub mod dialects;
 pub mod model_providers;
 pub mod provider_state;
 pub mod wire_cascade;
-pub mod wire_surface;
 pub use wire_cascade::WireCascadeState;
 /// Default user agent this project sends to providers.
 pub const NUO_USER_AGENT: &str = concat!("nuo/", env!("CARGO_PKG_VERSION"));
@@ -203,13 +197,13 @@ pub use events::{
     AgentEvent, AgentNotice, AgentOp, AgentRequest, AgentResponse, CatalogSyncFailure,
     ConnectStatus, ConnectionTemplateSpec, ContextTokenSnapshot, ContextTokenSource, EventClass,
     HarnessSnapshot, ImagePause, LoopStatus, McpServerInfo, ModelInfo, NoticeSeverity,
-    NoticeSource, PermissionDecision, PermissionRequest, PermissionRuleInfo, PrepareStage,
-    ProviderModelInfo, ProviderPickerRow, ProviderPickerSnapshot, QueueMode, QueuedMessage,
-    RetryPoint, RoundEvent, RoundInterrupt, RoundInterruptReason, RoundScope, RoundSummary,
-    SkillInfo, StateDelta, StdinReply, StdinRequest, SubagentEvent, ThreadContextSnapshot,
-    ThreadDetail, ThreadOrigin, ThreadOverview, ThreadPhase, ThreadPhaseUpdate, ThreadSnapshot,
-    ToolInfo, TrustDecision, TurnContext, UserQuestion, UserQuestionOption, UserQuestionReply,
-    UserQuestionRequest, WebConfigUpdate, WebConfigView, WebCredentialUpdate,
+    NoticeSource, PermissionDecision, PermissionRequest, PermissionRuleInfo, PluginConfigUpdate,
+    PluginSecretUpdate, PrepareStage, ProviderModelInfo, ProviderPickerRow, ProviderPickerSnapshot,
+    QueueMode, QueuedMessage, RetryPoint, RoundEvent, RoundInterrupt, RoundInterruptReason,
+    RoundScope, RoundSummary, SkillInfo, StateDelta, StdinReply, StdinRequest, SubagentEvent,
+    ThreadContextSnapshot, ThreadDetail, ThreadOrigin, ThreadOverview, ThreadPhase,
+    ThreadPhaseUpdate, ThreadSnapshot, ToolInfo, TrustDecision, TurnContext, UserQuestion,
+    UserQuestionOption, UserQuestionReply, UserQuestionRequest,
 };
 pub mod agent_kind;
 pub mod agent_role;
@@ -229,7 +223,7 @@ pub use cognitive::{
     ThreadDigest, ThreadTitleInput, ThreadTitleTask, TrajectoryLoopReviewInput,
     TrajectoryLoopReviewerTask, TrajectoryLoopVerdict,
 };
-pub use execution_policy::{ContextLifecycle, ExecutionPolicy, PolicyViolation};
+pub use execution_policy::{ContextLifecycle, ExecutionLimits, ExecutionPolicy, PolicyViolation};
 pub mod history;
 pub use history::{HISTORY_CAP, HistoryEntry, HistorySearchHit, merge_history};
 pub mod human_request;
@@ -272,7 +266,7 @@ pub use session_tree::{
     CompactionPayload, ThreadEntry, ThreadEntryId, ThreadEntryKind, ThreadTree,
 };
 pub use shared_roots::{SharedAdditionalRoots, SharedConfinement};
-pub mod web_config;
+pub mod plugin_config;
 pub use capability::{
     ModelRequest, Provider, ProviderEventStream, ProviderPromptHints, ProviderStreamEvent,
     ProviderTextStream, ProviderTurnContext, ToolSpec, VariantSelection, empty_variant_selection,
@@ -288,6 +282,11 @@ pub use dialects::{
     OpenAiChatDialect, OpenAiResponsesDialect, ProviderDialect, ProviderEntry, Transport,
 };
 pub use dynamic::DynamicCatalog;
+pub use plugin_config::{
+    PluginConfigCondition, PluginConfigField, PluginConfigFieldKind, PluginConfigGroup,
+    PluginConfigOption, PluginConfigSchema, PluginConfigView, PluginRuntimeConfig,
+    PluginSecretState, SharedPluginConfig,
+};
 pub use provider_state::{
     CONTINUATION_ARTIFACT_KEY, ContextRelation, ContextRevision, ContinuationCursor,
     ContinuationMode, CursorInvalidationReason, EnvelopeRevision, OPENAI_RESPONSE_ID_ARTIFACT_KEY,
@@ -334,16 +333,6 @@ pub use secret::SecretString;
 pub use session_title::{
     TITLE_EXCERPT_BUDGET_CHARS, TITLE_MAX_LEN, ThreadTitle, clean_title, transcript_excerpt,
 };
-pub use web_config::{
-    BOCHA_SEARCH_ENDPOINT, BRAVE_SEARCH_ENDPOINT, DEEPSEEK_FETCH_ENDPOINT,
-    DEEPSEEK_SEARCH_ENDPOINT, DUCKDUCKGO_HTML_ENDPOINT, DUCKDUCKGO_LITE_ENDPOINT,
-    EXA_SEARCH_ENDPOINT, FIRECRAWL_SCRAPE_ENDPOINT, JINA_READER_ENDPOINT,
-    MAX_WEB_REQUEST_TIMEOUT_SECS, PARALLEL_SEARCH_ENDPOINT, SERPER_SEARCH_ENDPOINT,
-    SharedWebConfig, TAVILY_SEARCH_ENDPOINT, WebConfig, WebCredentialRequirement,
-    WebCredentialStatus, WebEndpointRequirement, WebProviderAxis, WebProviderCapability,
-    WebReaderProvider, WebRuntimeConfig, WebSearchProvider, web_provider_capabilities,
-};
-
 pub mod surface;
 pub use surface::{
     ApiRoot, CatalogShape, HttpVersion, ProviderTransportSpec, RemoteCatalogSource,
@@ -480,7 +469,9 @@ pub use role_plugin::{
 /// the global `ProviderPickerSnapshot`. Clean break.
 /// 48: Plugin inventory and owner-only plugin lifecycle controls.
 /// 49: Explicit thread routing in both directions, required posture and positive generations.
-pub const PROTOCOL_VERSION: u32 = 49;
+/// 50: Monitor rows carry `round_started_at_ms` (the cause) instead of the
+/// self-changing `elapsed_ms` (the effect), so a row is a diffable fact.
+pub const PROTOCOL_VERSION: u32 = 50;
 
 /// Initial options and postures when creating a thread.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -589,7 +580,10 @@ pub enum ControlRequest {
         kind: PluginKind,
     },
     CreateThread {
-        project: String,
+        /// Optional server-local workspace path. `None` creates an unbound
+        /// thread rather than guessing the server daemon's working directory.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        project: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         prompt: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -1596,6 +1596,7 @@ dependencies = [
  "hex",
  "inventory",
  "jiff",
+ "nuo-ui-view",
  "serde",
  "serde_json",
  "sha2",
@@ -1635,6 +1636,7 @@ dependencies = [
  "jsonschema",
  "nuo-protocol",
  "nuo-tool-macros",
+ "nuo-ui-view",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -1642,6 +1644,14 @@ dependencies = [
  "tokio-util",
  "toml",
  "uuid",
+]
+
+[[package]]
+name = "nuo-ui-view"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

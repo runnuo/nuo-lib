@@ -270,14 +270,14 @@ mod tests {
 //  honours the XDG Base Directory Specification and layers overrides in this
 //  precedence order (highest first):
 //
-//  1. `NUO_CONFIG_DIR` / `NUO_DATA_DIR` / `NUO_STATE_DIR` /
-//     `NUO_CACHE_DIR` environment variables (app-specific
-//     per-category overrides; more specific than the root, so one
-//     category can still be carved out of a sandbox).
-//  2. `NUO_HOME` — the instance selector: one variable
-//     moves the entire footprint (`<home>/nuo/{config,data,state,
-//     cache}` plus the server's runtime files under `instance/`), so a
-//     dev or test build can never touch the host installation's state.
+//  1. `NUO_SERVER_*_DIR` / `NUO_CLI_*_DIR` / `NUO_DESKTOP_*_DIR`
+//     environment variables (app-specific per-category overrides; more
+//     specific than the root, so one category can still be carved out of
+//     a sandbox).
+//  2. `NUO_HOME` — the instance selector: one variable moves each
+//     application's entire footprint (`<home>/<app>/{config,data,state,
+//     cache}` plus its runtime files under `instance/`), so a dev or test
+//     build can never touch the host installation's state.
 //  3. `XDG_CONFIG_HOME` / `XDG_DATA_HOME` / `XDG_STATE_HOME` /
 //     `XDG_CACHE_HOME` / `XDG_RUNTIME_DIR` environment variables
 //     (standard XDG overrides; relative values are ignored per spec).
@@ -297,15 +297,15 @@ use std::sync::RwLock;
 
 use directories::ProjectDirs;
 
-/// Canonical XDG / platform application name for Nuo.
+/// Canonical XDG / platform application names for Nuo.
 ///
-/// Server, CLI, and desktop share one on-disk namespace so configuration,
-/// credentials, sessions, and discovery remain interoperable across clients
-/// and preserve existing user installations.
-pub const APP_NAME: &str = "nuo";
-pub const SERVER_APP_NAME: &str = APP_NAME;
-pub const CLI_APP_NAME: &str = APP_NAME;
-pub const DESKTOP_APP_NAME: &str = APP_NAME;
+/// Server, CLI, and desktop each own an isolated on-disk namespace. This is the
+/// process boundary made visible in the filesystem: credentials and durable
+/// server state never share a directory with client-only presentation state,
+/// and a remote CLI still has its own local state.
+pub const SERVER_APP_NAME: &str = "nuo-server";
+pub const CLI_APP_NAME: &str = "nuo-cli";
+pub const DESKTOP_APP_NAME: &str = "nuo-desktop";
 
 /// App-specific override of the path roots supplied by the CLI or configuration.
 ///
@@ -320,7 +320,7 @@ pub struct PathsOverride {
 
 /// The resolved on-disk layout for one application. All paths are absolute and
 /// contain the application's XDG segment as their final component (for example
-/// `~/.config/nuo`).
+/// `~/.config/nuo-server`).
 #[derive(Debug, Clone)]
 pub struct Dirs {
     pub config_dir: PathBuf,
@@ -401,83 +401,66 @@ impl Dirs {
 
     // well-known files
 
-    /// Server configuration. `$XDG_CONFIG_HOME/nuo/config.toml`.
-    pub fn config_file(&self) -> PathBuf {
-        self.config_dir.join("config.toml")
-    }
-
-    /// Server server hosting configuration (`$XDG_CONFIG_HOME/nuo/server.toml`).
+    /// Server hosting configuration (`$XDG_CONFIG_HOME/nuo-server/server.toml`).
     pub fn server_config_file(&self) -> PathBuf {
         self.config_dir.join("server.toml")
     }
 
-    /// Client session and CLI orchestration configuration (`$XDG_CONFIG_HOME/nuo/client.toml`).
+    /// Client behavior domain owned by the server (`$XDG_CONFIG_HOME/nuo-server/client.toml`).
     pub fn client_config_file(&self) -> PathBuf {
         self.config_dir.join("client.toml")
     }
 
-    /// Terminal presentation preferences (`$XDG_CONFIG_HOME/nuo/terminal.toml`).
+    /// Terminal presentation preferences (`$XDG_CONFIG_HOME/nuo-cli/terminal.toml`).
     pub fn terminal_config_file(&self) -> PathBuf {
         self.config_dir.join("terminal.toml")
     }
 
-    /// Agent cognition and tool capability policy (`$XDG_CONFIG_HOME/nuo/agent.toml`).
+    /// Agent cognition and tool capability policy (`$XDG_CONFIG_HOME/nuo-server/agent.toml`).
     pub fn agent_config_file(&self) -> PathBuf {
         self.config_dir.join("agent.toml")
     }
 
-    /// TUI presentation preferences (`$XDG_CONFIG_HOME/nuo/tui.toml`).
-    ///
-    /// Preserved for migration inspection.
-    pub fn tui_config_file(&self) -> PathBuf {
-        self.config_dir.join("tui.toml")
-    }
-
-    /// User- and community-installed Role Plugin packages (`$XDG_CONFIG_HOME/nuo/roles/`).
+    /// User- and community-installed Role Plugin packages (`$XDG_CONFIG_HOME/nuo-server/roles/`).
     /// Each subdirectory `<id>/` contains `role.toml`, optional `prompt.md`, and
     /// optional `tools/*.wasm` modules.
     pub fn roles_dir(&self) -> PathBuf {
         self.config_dir.join("roles")
     }
 
-    /// Role-scoped config directory (`$XDG_CONFIG_HOME/nuo/roles/<name>/`).
+    /// Role-scoped config directory (`$XDG_CONFIG_HOME/nuo-server/roles/<name>/`).
     pub fn role_config_dir(&self, role: &str) -> PathBuf {
         self.roles_dir().join(role)
     }
 
-    /// Role-scoped MCP file (`$XDG_CONFIG_HOME/nuo/roles/<name>/mcp.json`).
-    pub fn role_mcp_file(&self, role: &str) -> PathBuf {
-        self.role_config_dir(role).join("mcp.json")
-    }
-
-    /// Role-scoped data directory (`$XDG_DATA_HOME/nuo/roles/<name>/`).
+    /// Role-scoped data directory (`$XDG_DATA_HOME/nuo-server/roles/<name>/`).
     pub fn role_data_dir(&self, role: &str) -> PathBuf {
         self.data_dir.join("roles").join(role)
     }
 
-    /// Role-scoped skills directory (`$XDG_DATA_HOME/nuo/roles/<name>/skills/`).
+    /// Role-scoped skills directory (`$XDG_DATA_HOME/nuo-server/roles/<name>/skills/`).
     pub fn role_skills_dir(&self, role: &str) -> PathBuf {
         self.role_data_dir(role).join("skills")
     }
 
-    /// User- and community-installed Provider Plugin packages (`$XDG_CONFIG_HOME/nuo/providers/`).
+    /// User- and community-installed Provider Plugin packages (`$XDG_CONFIG_HOME/nuo-server/providers/`).
     /// Each subdirectory `<id>/` contains `provider.toml` and an optional Core WASM module.
     pub fn providers_dir(&self) -> PathBuf {
         self.config_dir.join("providers")
     }
 
-    /// Provider-scoped plugin directory (`$XDG_CONFIG_HOME/nuo/providers/<id>/`).
+    /// Provider-scoped plugin directory (`$XDG_CONFIG_HOME/nuo-server/providers/<id>/`).
     pub fn provider_config_dir(&self, provider: &str) -> PathBuf {
         self.providers_dir().join(provider)
     }
 
     /// User-declared model provider customizations
-    /// (`$XDG_CONFIG_HOME/nuo/model_providers.toml`).
+    /// (`$XDG_CONFIG_HOME/nuo-server/model_providers.toml`).
     pub fn model_providers_file(&self) -> PathBuf {
         self.config_dir.join("model_providers.toml")
     }
 
-    /// User-supplied color scheme files (`$XDG_CONFIG_HOME/nuo/themes`).
+    /// User-supplied color scheme files (`$XDG_CONFIG_HOME/nuo-cli/themes`).
     /// Each `*.toml` in this directory defines a named theme with metadata
     /// and semantic palette / component overrides.
     pub fn themes_dir(&self) -> PathBuf {
@@ -485,79 +468,46 @@ impl Dirs {
     }
 
     /// User-supplied ASCII logo for the empty-state hero.
-    /// `$XDG_CONFIG_HOME/nuo/logo.txt`. When present, its lines replace the
+    /// `$XDG_CONFIG_HOME/nuo-cli/logo.txt`. When present, its lines replace the
     /// built-in figlet wordmark on the welcome screen (see `nuo_view::landing`).
     /// Optional and best-effort: missing/unreadable → built-in logo.
     pub fn logo_file(&self) -> PathBuf {
         self.config_dir.join("logo.txt")
     }
 
-    /// Provider API keys, stored in `$XDG_STATE_HOME/nuo/credentials.toml` (0600)
+    /// Provider API keys, stored in `$XDG_STATE_HOME/nuo-server/credentials.toml` (0600)
     /// beside `auth.toml`.
     ///
     /// Keeping credentials in state rather than `$XDG_CONFIG_HOME` ensures that
-    /// users version-controlling their dotfiles (`~/.config/nuo/`) never accidentally
+    /// users version-controlling their dotfiles (`~/.config/nuo-server/`) never accidentally
     /// commit plaintext secret tokens to git repositories.
     pub fn credentials_file(&self) -> PathBuf {
         self.state_dir.join("credentials.toml")
     }
 
-    /// Legacy location for credentials in `$XDG_CONFIG_HOME/nuo/credentials.toml`.
-    pub fn legacy_credentials_file(&self) -> PathBuf {
-        self.config_dir.join("credentials.toml")
-    }
-
     /// OAuth token sets, keyed by exact connection id (`auth.toml`, 0600).
-    /// Stored in `$XDG_STATE_HOME/nuo/auth.toml` as dynamic runtime state.
+    /// Stored in `$XDG_STATE_HOME/nuo-server/auth.toml` as dynamic runtime state.
     pub fn auth_file(&self) -> PathBuf {
         self.state_dir.join("auth.toml")
     }
 
-    /// Connections (`$XDG_STATE_HOME/nuo/connections.toml`). The
+    /// Connections (`$XDG_STATE_HOME/nuo-server/connections.toml`). The
     /// program-managed "who I connect to" records — deliberately NOT in the
-    /// user-edited `config.toml`, which holds behavior only. See
+    /// user-edited `agent.toml`, which holds behavior only. See
     /// the connections store.
     pub fn connections_file(&self) -> PathBuf {
         self.state_dir.join("connections.toml")
     }
 
-    /// Legacy web connections (`$XDG_STATE_HOME/nuo/web_connections.toml`).
-    /// Read only as a migration source; current runtime state does not depend on it.
-    pub fn web_connections_file(&self) -> PathBuf {
-        self.state_dir.join("web_connections.toml")
-    }
-
     /// Cached model discovery lists and capability metadata
-    /// (`$XDG_STATE_HOME/nuo/remote_catalog.json`).
+    /// (`$XDG_STATE_HOME/nuo-server/remote_catalog.json`).
     ///
     /// Lives under state (not cache) because the contents — discovered model
     /// ids, ETag revalidation state, advertised capability metadata — are
     /// program-generated state the user expects to persist across sessions,
-    /// not regenerable-from-scratch cache data..
+    /// not regenerable-from-scratch cache data.
     pub fn remote_catalog_cache_file(&self) -> PathBuf {
         self.state_dir.join("remote_catalog.json")
-    }
-
-    /// Retired catalog-cache state filename (`models_discovery.json`).
-    ///
-    /// Read **only** as an input to the one-shot `route_settings` fold, which
-    /// rescues user reasoning overrides (non-derivable user input) from a
-    /// pre-rename file. The catalog payload in the same file is derivable and
-    /// is deliberately *not* migrated (no shims for regenerable
-    /// state). Nothing writes here.
-    pub fn retired_remote_catalog_state_file(&self) -> PathBuf {
-        self.state_dir.join("models_discovery.json")
-    }
-
-    /// Retired cache-dir catalog location (`$XDG_CACHE_HOME/nuo/`), read only
-    /// as the source of the one-shot `route_settings` fold, which recovers
-    /// **user reasoning overrides** (non-derivable user data) from the pre-split
-    /// file. The on-disk name `models_discovery.json` is a frozen historical
-    /// fact, not vocabulary: renaming it would orphan the very data this read
-    /// exists to recover. Nothing writes here (no legacy writes,
-    /// no vocabulary aliases).
-    pub fn legacy_remote_catalog_cache_file(&self) -> PathBuf {
-        self.cache_dir.join("models_discovery.json")
     }
 
     /// Authoritative unified SQLite database file.
@@ -591,20 +541,20 @@ impl Dirs {
         self.projects_dir().join(project_bucket_name(project_root))
     }
 
-    /// User-global skills (`$XDG_DATA_HOME/nuo/skills`). Per-project skills
-    /// still live under the project's working directory (`.agents/skills/`)
+    /// User-global skills (`$XDG_DATA_HOME/nuo-server/skills`). Per-project skills
+    /// still live under the project's working directory (`.nuo/skills/`)
     /// and are not stored here.
     pub fn user_skills_dir(&self) -> PathBuf {
         self.data_dir.join("skills")
     }
 
-    /// Cached remote skills (`$XDG_CACHE_HOME/nuo/skills/remote`). Safe to
+    /// Cached remote skills (`$XDG_CACHE_HOME/nuo-server/skills/remote`). Safe to
     /// delete; repopulated on next `fetch_remote_repo`.
     pub fn remote_skills_cache(&self) -> PathBuf {
         self.cache_dir.join("skills").join("remote")
     }
 
-    /// User-global slash commands (`$XDG_DATA_HOME/nuo/commands`).
+    /// User-global slash commands (`$XDG_DATA_HOME/nuo-server/commands`).
     ///
     /// Project-local `.nuo/commands/` is deliberately not read by this build:
     /// no loader ships, and the security model records the exclusion with that
@@ -659,20 +609,20 @@ impl Dirs {
     }
 
     /// Structured log directory for the rolling appender, under
-    /// `$XDG_STATE_HOME/nuo/log`. Used by `init_tracing` at startup
+    /// `$XDG_STATE_HOME/<app>/log`. Used by `init_tracing` at startup
     /// and by `Self::ensure` in tests.
     pub fn log_dir(&self) -> PathBuf {
         self.state_dir.join("log")
     }
 
     /// Execution log directory for spilled command and tool execution outputs,
-    /// under `$XDG_STATE_HOME/nuo/exec_logs`.
+    /// under `$XDG_STATE_HOME/nuo-server/exec_logs`.
     pub fn exec_logs_dir(&self) -> PathBuf {
         self.state_dir.join("exec_logs")
     }
 
     /// Parked composer drafts, one file per thread
-    /// (`$XDG_STATE_HOME/nuo/drafts/<thread-id>.json`).
+    /// (`$XDG_STATE_HOME/nuo-cli/drafts/<thread-id>.json`).
     ///
     /// Under **state**, not data: a draft is unsent working state, it belongs to
     /// one installation rather than to the thread's durable history (which lives
@@ -689,23 +639,9 @@ impl Dirs {
         self.state_dir.join("drafts")
     }
 
-    /// The **bench registry** directory: one `Bench` snapshot per client
-    /// launch entry (`$XDG_STATE_HOME/nuo/benches/<entry>.json`).
-    ///
-    /// A `Bench` records only which thread tabs were open and which one had
-    /// focus. It is *view* state, not history: transcripts live in the server
-    /// journal and unsent input lives in [`Self::drafts_dir`]. One file per
-    /// entry, never one merged map, for exactly the reasons given on
-    /// `drafts_dir`: independent projects never rewrite each other's file, a
-    /// deletion is an `unlink`, and a truncated file costs one bench rather
-    /// than all of them.
-    pub fn benches_dir(&self) -> PathBuf {
-        self.state_dir.join("benches")
-    }
-
     /// The **handoff ticket** directory: one-shot private state passed from a
     /// just-exited client process to its in-place replacement
-    /// (`$XDG_STATE_HOME/nuo/handoffs/`).
+    /// (`$XDG_STATE_HOME/nuo-cli/handoffs/`).
     ///
     /// A ticket is consumed (and unlinked) by the successor process on its
     /// very first startup step, so this directory is empty except in the
@@ -715,7 +651,7 @@ impl Dirs {
         self.state_dir.join("handoffs")
     }
 
-    /// The **update check cache** (`$XDG_STATE_HOME/nuo/update-check.json`,
+    /// The **update check cache** (`$XDG_STATE_HOME/nuo-cli/update-check.json`,
     /// ): the last observed release and the wall clock of that check,
     /// so the interactive update probe is rate-limited instead of running on
     /// every launch.
@@ -724,7 +660,7 @@ impl Dirs {
     }
 
     /// The **single-flight update lock**
-    /// (`$XDG_STATE_HOME/nuo/update.lock` `[INV-UPD-04]`): two
+    /// (`$XDG_STATE_HOME/nuo-cli/update.lock` `[INV-UPD-04]`): two
     /// concurrent `nuo update` invocations must never race on the target
     /// binary.
     pub fn update_lock_file(&self) -> PathBuf {
@@ -739,8 +675,8 @@ impl Dirs {
     /// (legacy records) — and nothing else.
     ///
     /// It is exactly [`Self::runtime_dir`] when a runtime location resolves
-    /// (`NUO_HOME` → `<home>/nuo/instance`, else
-    /// `$XDG_RUNTIME_DIR/nuo`), else the data dir as the portable
+    /// (`NUO_HOME` → `<home>/<app>/instance`, else
+    /// `$XDG_RUNTIME_DIR/<app>`), else the data dir as the portable
     /// fallback. Windows instead uses `state_dir/instance`, keeping process
     /// coordination out of the roaming profile. The rule is named once here.
     ///
@@ -925,6 +861,10 @@ pub(crate) fn set_test_default(dirs: Option<Dirs>) {
 /// for the duration of their body. Prefer it over hand-rolled
 /// `set_test_default(Some(..))` / `set_test_default(None)` pairs: a forgotten
 /// clear leaks a (now deleted) temp root into every later test in the process.
+///
+/// The guard is non-reentrant: installing a second guard on the same thread
+/// while the first is alive blocks forever. Drop the first guard before
+/// installing another sandbox in one test.
 #[cfg(any(test, feature = "test-path-override"))]
 pub struct TestDirsGuard {
     _guard: std::sync::MutexGuard<'static, ()>,
@@ -985,8 +925,9 @@ pub fn get() -> Dirs {
 }
 
 /// Access the XDG [`Dirs`] for a specific application. Nuo's canonical
-/// applications (`nuo-server`, `nuo-cli`, `nuo-desktop`) share the `nuo`
-/// namespace via [`APP_NAME`].
+/// applications (`nuo-server`, `nuo-cli`, `nuo-desktop`) each own an isolated
+/// namespace via [`SERVER_APP_NAME`], [`CLI_APP_NAME`] and
+/// [`DESKTOP_APP_NAME`].
 ///
 /// For [`SERVER_APP_NAME`] this delegates to [`get`]. For other apps, it
 /// resolves [`Dirs::for_app`], while still honouring `TestDirsGuard` and the
@@ -1006,12 +947,13 @@ pub fn for_app(app_name: &str) -> Dirs {
         }
         if nuo_home().is_none() {
             let root = isolated_test_root();
+            let scoped = |path: &Path| path.join(app_name);
             return Dirs {
-                config_dir: root.config_dir.join(app_name),
-                data_dir: root.data_dir.join(app_name),
-                state_dir: root.state_dir.join(app_name),
-                cache_dir: root.cache_dir.join(app_name),
-                runtime_dir: root.runtime_dir.map(|r| r.join(app_name)),
+                config_dir: scoped(&root.config_dir),
+                data_dir: scoped(&root.data_dir),
+                state_dir: scoped(&root.state_dir),
+                cache_dir: scoped(&root.cache_dir),
+                runtime_dir: root.runtime_dir.as_deref().map(scoped),
             };
         }
     }
@@ -1040,15 +982,6 @@ impl Kind {
         format!("{prefix}_{suffix}")
     }
 
-    fn legacy_server_env_var(self) -> &'static str {
-        match self {
-            Kind::Config => "NUO_CONFIG_DIR",
-            Kind::Data => "NUO_DATA_DIR",
-            Kind::State => "NUO_STATE_DIR",
-            Kind::Cache => "NUO_CACHE_DIR",
-        }
-    }
-
     fn xdg_env_var(self) -> &'static str {
         match self {
             Kind::Config => "XDG_CONFIG_HOME",
@@ -1067,9 +1000,9 @@ impl Kind {
         }
     }
 
-    /// The subdirectory under an instance root. Plain names,
-    /// not XDG segments: the instance root is not an XDG hierarchy and
-    /// `app_dir_from_root` appends the `nuo` segment once.
+    /// The subdirectory under an instance root. Plain names, not XDG
+    /// segments: the instance root is not an XDG hierarchy and
+    /// `app_dir_from_root` appends the application segment once.
     fn home_segment(self) -> &'static str {
         match self {
             Kind::Config => "config",
@@ -1089,7 +1022,7 @@ impl Kind {
                 {
                     // State is machine-local and must not roam with the user
                     // profile. `data_local_dir` ends in `data`; use its app
-                    // parent to produce `%LOCALAPPDATA%\nuo\state`.
+                    // parent to produce `%LOCALAPPDATA%\<app>\state`.
                     return p
                         .data_local_dir()
                         .parent()
@@ -1109,7 +1042,7 @@ impl Kind {
 }
 
 /// The `NUO_HOME` env layer of the instance-root selector.
-/// Returns the raw value; the caller normalises it to the `nuo`-suffixed
+/// Returns the raw value; the caller normalises it to the application-suffixed
 /// base exactly once. The value must be absolute and non-empty; a relative
 /// value is ignored (with a warning) because an instance root only isolates
 /// when both processes see the same absolute location.
@@ -1160,16 +1093,10 @@ fn resolve_kind(
     if let Some(p) = override_path {
         return app_dir_from_root_for(p, app_name);
     }
-    // 2. App-specific per-category env var (e.g. `NUO_SERVER_DATA_DIR`,
-    //    `NUO_CLI_CONFIG_DIR`, `NUO_DESKTOP_CONFIG_DIR`; plus `NUO_*_DIR`
-    //    compatibility for `nuo-server`).
+    // 2. App-specific per-category env var (`NUO_SERVER_DATA_DIR`,
+    //    `NUO_CLI_CONFIG_DIR`, `NUO_DESKTOP_CONFIG_DIR`, ...).
     let specific_var = kind.app_env_var(app_name);
     if let Some(p) = std::env::var_os(&specific_var).filter(|v| !v.is_empty()) {
-        return app_dir_from_root_for(PathBuf::from(p), app_name);
-    }
-    if app_name == SERVER_APP_NAME
-        && let Some(p) = std::env::var_os(kind.legacy_server_env_var()).filter(|v| !v.is_empty())
-    {
         return app_dir_from_root_for(PathBuf::from(p), app_name);
     }
     // 3. Instance root: `NUO_HOME` env.
@@ -1348,7 +1275,10 @@ mod dir_tests {
             }
             let dirs = get();
             assert!(dirs.state_dir.starts_with(&home));
-            assert_eq!(dirs.instance_dir(), home.join("nuo").join("instance"));
+            assert_eq!(
+                dirs.instance_dir(),
+                home.join("nuo-server").join("instance")
+            );
             unsafe {
                 std::env::remove_var("NUO_HOME");
             }
@@ -1370,24 +1300,24 @@ mod dir_tests {
     #[test]
     fn native_project_identity_has_one_application_component() {
         let project = ProjectDirs::from("", "", SERVER_APP_NAME).expect("native project dirs");
-        assert_eq!(project.project_path(), Path::new("nuo"));
+        assert_eq!(project.project_path(), Path::new("nuo-server"));
     }
 
     #[cfg(windows)]
     #[test]
     fn windows_state_is_machine_local_and_app_scoped() {
-        let project = ProjectDirs::from("", "", "nuo").expect("native project dirs");
+        let project = ProjectDirs::from("", "", "nuo-server").expect("native project dirs");
         let state = Kind::State
             .native(Some(&project))
             .expect("native state dir");
-        assert!(state.ends_with(Path::new("nuo").join("state")));
+        assert!(state.ends_with(Path::new("nuo-server").join("state")));
         assert!(state.starts_with(project.data_local_dir().parent().unwrap()));
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn macos_state_stays_inside_application_support_namespace() {
-        let project = ProjectDirs::from("", "", "nuo").expect("native project dirs");
+        let project = ProjectDirs::from("", "", "nuo-server").expect("native project dirs");
         let state = Kind::State
             .native(Some(&project))
             .expect("native state dir");
@@ -1395,20 +1325,20 @@ mod dir_tests {
     }
 
     #[test]
-    fn resolve_honours_nuo_env_over_xdg_env() {
+    fn resolve_honours_server_env_over_xdg_env() {
         env_locked!({
-            let nuo_data = absolute_test_root("nuo-data");
+            let server_data = absolute_test_root("server-data");
             let xdg_data = absolute_test_root("xdg-data");
             unsafe {
-                std::env::set_var("NUO_DATA_DIR", &nuo_data);
+                std::env::set_var("NUO_SERVER_DATA_DIR", &server_data);
             }
             unsafe {
                 std::env::set_var("XDG_DATA_HOME", xdg_data);
             }
             let dirs = Dirs::resolve(&PathsOverride::default());
-            assert_eq!(dirs.data_dir, nuo_data.join("nuo"));
+            assert_eq!(dirs.data_dir, server_data.join("nuo-server"));
             unsafe {
-                std::env::remove_var("NUO_DATA_DIR");
+                std::env::remove_var("NUO_SERVER_DATA_DIR");
             }
             unsafe {
                 std::env::remove_var("XDG_DATA_HOME");
@@ -1422,15 +1352,15 @@ mod dir_tests {
             let env_data = absolute_test_root("env-loses");
             let cli_data = absolute_test_root("cli-wins");
             unsafe {
-                std::env::set_var("NUO_DATA_DIR", env_data);
+                std::env::set_var("NUO_SERVER_DATA_DIR", env_data);
             }
             let dirs = Dirs::resolve(&PathsOverride {
                 data_dir: Some(cli_data.clone()),
                 ..Default::default()
             });
-            assert_eq!(dirs.data_dir, cli_data.join("nuo"));
+            assert_eq!(dirs.data_dir, cli_data.join("nuo-server"));
             unsafe {
-                std::env::remove_var("NUO_DATA_DIR");
+                std::env::remove_var("NUO_SERVER_DATA_DIR");
             }
         });
     }
@@ -1475,7 +1405,7 @@ mod dir_tests {
             let dirs = Dirs::resolve(&PathsOverride::default());
             assert_eq!(
                 dirs.runtime_dir.as_deref(),
-                Some(runtime.join("nuo").as_path())
+                Some(runtime.join("nuo-server").as_path())
             );
             unsafe {
                 std::env::remove_var("XDG_RUNTIME_DIR");
@@ -1492,10 +1422,14 @@ mod dir_tests {
             let home = absolute_test_root("home");
             for var in [
                 "NUO_HOME",
-                "NUO_CONFIG_DIR",
-                "NUO_DATA_DIR",
-                "NUO_STATE_DIR",
-                "NUO_CACHE_DIR",
+                "NUO_SERVER_CONFIG_DIR",
+                "NUO_SERVER_DATA_DIR",
+                "NUO_SERVER_STATE_DIR",
+                "NUO_SERVER_CACHE_DIR",
+                "NUO_CLI_CONFIG_DIR",
+                "NUO_CLI_DATA_DIR",
+                "NUO_CLI_STATE_DIR",
+                "NUO_CLI_CACHE_DIR",
             ] {
                 unsafe {
                     std::env::remove_var(var);
@@ -1507,7 +1441,7 @@ mod dir_tests {
             let dirs = Dirs::resolve(&PathsOverride::default());
             assert_eq!(
                 dirs.instance_dir(),
-                runtime.join("nuo"),
+                runtime.join("nuo-server"),
                 "without NUO_HOME the XDG runtime dir still wins"
             );
 
@@ -1515,7 +1449,7 @@ mod dir_tests {
                 std::env::set_var("NUO_HOME", &home);
             }
             let dirs = Dirs::resolve(&PathsOverride::default());
-            let app_home = home.join("nuo");
+            let app_home = home.join("nuo-server");
             assert_eq!(dirs.config_dir, app_home.join("config"));
             assert_eq!(dirs.data_dir, app_home.join("data"));
             assert_eq!(dirs.state_dir, app_home.join("state"));
@@ -1542,29 +1476,49 @@ mod dir_tests {
             let runtime = absolute_test_root("ignored-runtime");
             unsafe {
                 std::env::set_var("NUO_HOME", &home);
-                std::env::set_var("NUO_DATA_DIR", &data);
+                std::env::set_var("NUO_SERVER_DATA_DIR", &data);
                 std::env::set_var("XDG_RUNTIME_DIR", runtime);
             }
             let dirs = Dirs::resolve(&PathsOverride::default());
             assert_eq!(
                 dirs.data_dir,
-                data.join("nuo"),
+                data.join("nuo-server"),
                 "a per-category env var is more specific than the instance root"
             );
             assert_eq!(
                 dirs.instance_dir(),
-                home.join("nuo").join("instance"),
+                home.join("nuo-server").join("instance"),
                 "the server runtime files follow the root"
             );
             assert_eq!(
                 dirs.config_dir,
-                home.join("nuo").join("config"),
+                home.join("nuo-server").join("config"),
                 "categories without an explicit override keep following the root"
             );
-            for var in ["NUO_HOME", "NUO_DATA_DIR", "XDG_RUNTIME_DIR"] {
+            for var in ["NUO_HOME", "NUO_SERVER_DATA_DIR", "XDG_RUNTIME_DIR"] {
                 unsafe {
                     std::env::remove_var(var);
                 }
+            }
+        });
+    }
+
+    #[test]
+    fn nuo_home_scopes_each_application_separately() {
+        env_locked!({
+            let home = absolute_test_root("app-home");
+            unsafe {
+                std::env::set_var("NUO_HOME", &home);
+            }
+            let server = for_app(SERVER_APP_NAME);
+            let cli = for_app(CLI_APP_NAME);
+            let desktop = for_app(DESKTOP_APP_NAME);
+            assert_eq!(server.config_dir, home.join("nuo-server").join("config"));
+            assert_eq!(cli.config_dir, home.join("nuo-cli").join("config"));
+            assert_eq!(desktop.config_dir, home.join("nuo-desktop").join("config"));
+            assert_eq!(cli.instance_dir(), home.join("nuo-cli").join("instance"));
+            unsafe {
+                std::env::remove_var("NUO_HOME");
             }
         });
     }
@@ -1641,16 +1595,17 @@ mod dir_tests {
         let bucket = project_bucket_name(project_root);
         assert_eq!(
             dirs.project_dir(project_root),
-            PathBuf::from(format!("/tmp/nd/nuo/projects/{bucket}"))
+            PathBuf::from(format!("/tmp/nd/nuo-server/projects/{bucket}"))
         );
     }
 
-    /// Nuo server, CLI, and desktop share one XDG namespace so configuration,
-    /// credentials, sessions, and discovery interoperate.
+    /// Server, CLI, and desktop own isolated XDG namespaces. Credentials live
+    /// with the server; client presentation state lives with the CLI.
     #[test]
-    fn apps_share_the_nuo_xdg_namespace() {
+    fn apps_own_isolated_xdg_namespaces() {
         let overrides = PathsOverride {
             config_dir: Some(PathBuf::from("/tmp/nc")),
+            state_dir: Some(PathBuf::from("/tmp/ns")),
             ..Default::default()
         };
         let server = Dirs::resolve_for_app(SERVER_APP_NAME, &overrides);
@@ -1658,14 +1613,20 @@ mod dir_tests {
         let desktop = Dirs::resolve_for_app(DESKTOP_APP_NAME, &overrides);
         assert_eq!(
             server.server_config_file(),
-            PathBuf::from("/tmp/nc/nuo/server.toml")
+            PathBuf::from("/tmp/nc/nuo-server/server.toml")
+        );
+        assert_eq!(
+            server.credentials_file(),
+            PathBuf::from("/tmp/ns/nuo-server/credentials.toml")
         );
         assert_eq!(
             cli.terminal_config_file(),
-            PathBuf::from("/tmp/nc/nuo/terminal.toml")
+            PathBuf::from("/tmp/nc/nuo-cli/terminal.toml")
         );
-        assert_eq!(desktop.config_dir, PathBuf::from("/tmp/nc/nuo"));
-        assert_eq!(server.config_dir, cli.config_dir);
-        assert_eq!(cli.config_dir, desktop.config_dir);
+        assert_eq!(cli.drafts_dir(), PathBuf::from("/tmp/ns/nuo-cli/drafts"));
+        assert_eq!(desktop.config_dir, PathBuf::from("/tmp/nc/nuo-desktop"));
+        assert_ne!(server.config_dir, cli.config_dir);
+        assert_ne!(cli.config_dir, desktop.config_dir);
+        assert_ne!(server.config_dir, desktop.config_dir);
     }
 }

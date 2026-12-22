@@ -9,6 +9,8 @@
 //! [`ShellLine`] carry *why* and *how* a shell step ended.
 use serde::{Deserialize, Serialize};
 
+pub use nuo_ui_view::{ShellStream, ShellTermination};
+
 /// An incremental chunk streamed by a long-running tool before its final
 /// output lands. Lets the UI render partial output (e.g. a bash command's
 /// stdout as it arrives) instead of freezing on a spinner until the process
@@ -114,62 +116,6 @@ pub struct InputPrompt {
     pub prompt: String,
     /// Mask the operator's typing.
     pub secret: bool,
-}
-
-/// Why a shell step stopped. Drives the themed termination footer (L6) so the
-/// user and the model can tell *why* a command ended — not just that it did.
-/// A healthy `Exited` run is silent; every other variant renders a coloured
-/// marker. Back-compat: restored sessions without this field deserialize as
-/// [`ShellTermination::Exited`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ShellTermination {
-    /// The child exited on its own (with whatever `exit` code). The normal
-    /// case; the footer reads only `exit N` when non-zero.
-    #[default]
-    Exited,
-    /// No output for longer than the idle budget — the child was almost
-    /// certainly blocked waiting for stdin (a prompt the agent cannot answer).
-    /// Rendered as a `warn()`-coloured footer with a non-interactive remedy
-    /// hint. The process was terminated by the harness.
-    IdleBlocked,
-    /// The interactive classifier matched the command (sudo/gpg/passwd/…) and
-    /// the operator declined to supply input (or none was reachable). The
-    /// command was *not* executed. Rendered as a `warn()`-coloured footer
-    /// with the suggested non-interactive flags.
-    InteractiveBlocked,
-    /// A supervised command reached an input wait, the operator was asked, and
-    /// no answer was supplied (declined, or no reachable channel); the process
-    /// was terminated by the harness. Distinct from [`InteractiveBlocked`](Self::InteractiveBlocked)
-    /// (refused *before* spawn, by the classifier) — this is a wait the
-    /// examiner detected *at runtime*. Rendered with a remedy hint.
-    InputUnanswered,
-    /// The sync budget expired while the child was still alive and producing
-    /// output (detach-on-budget): the process was *not* terminated — it
-    /// was adopted by the background-job fabric, results arrive via job
-    /// notification. `exit` is `None`; the job id rides the output payload.
-    Detached,
-    /// The wall-clock timeout ceiling was reached (the command was producing
-    /// output but running too long). The process was terminated by the harness.
-    Timeout,
-    /// The tool execution was cancelled by an operator interrupt. The process
-    /// was terminated by the harness.
-    Cancelled,
-    /// The foreground command produced unbounded continuous streaming output
-    /// reaching the StreamGuard budget without self-terminating.
-    /// The process was terminated by the harness and an instantaneous snapshot was preserved.
-    StreamGuard,
-}
-
-/// Which pipe a captured shell line came from. Lets the renderer colour
-/// stderr distinctly while still emitting lines in their true arrival order
-/// (interleaved), instead of the all-stdout-then-all-stderr split that lost
-/// timing for tools like `cargo`/`git`/`npm`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ShellStream {
-    /// Standard output.
-    Out,
-    /// Standard error.
-    Err,
 }
 
 /// One captured line of shell output with its source stream tagged. The TUI

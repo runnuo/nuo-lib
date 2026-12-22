@@ -8,6 +8,7 @@
 //! field identifying the event. The harness-relevant events are:
 //! - `response.output_text.delta` → `TextDelta`
 //! - `response.reasoning_summary_text.delta` → `ReasoningDelta`
+//! - `response.reasoning.delta` → `ReasoningDelta` (Command Code GOAT)
 //! - `response.function_call_arguments.delta` → accumulating tool-call args
 //! - `response.function_call_arguments.done` → the complete tool call
 //! - `response.output_item.added` (function_call) → captures id/name/call_id
@@ -181,7 +182,9 @@ impl ResponsesStream {
                     events.push(ProviderStreamEvent::TextDelta(delta.to_string()));
                 }
             }
-            "response.reasoning_summary_text.delta" | "response.reasoning_text.delta" => {
+            "response.reasoning_summary_text.delta"
+            | "response.reasoning_text.delta"
+            | "response.reasoning.delta" => {
                 if let Some(delta) = value["delta"].as_str() {
                     // `reasoning_summary_text` is the ChatGPT backend's
                     // summarized CoT; `reasoning_text` is the raw CoT stream

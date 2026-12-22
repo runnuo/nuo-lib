@@ -50,20 +50,24 @@ pub use nuo_protocol::{
     BuiltinTool, CapabilityScope, CaptureEligibility, DocumentError, DocumentExtractor,
     EffectClass, ExtractedDocument, HazardLevel, ImageNormalizer, InputContract, InputExpectation,
     InputHandler, InputPrompt, NormalizedImage, PREVIEW_TIMEOUT, PageRange, PatchOp, PreviewResult,
-    RiskProfile, ScopeTarget, ShellLine, ShellStream, ShellTermination, StackDirection,
-    SubAgentProfile, ToolAccess, ToolAccesses, ToolExposure, ToolFileAccessOperation, ToolOutput,
+    RiskProfile, ScopeTarget, ShellLine, ShellStream, ShellTermination, SubAgentProfile,
+    ToolAccess, ToolAccesses, ToolExposure, ToolFileAccessOperation, ToolOutput,
     ToolPermissionPayload, ToolPermissionSubmission, ToolPolicy, ToolProgress, ToolScope,
-    ToolSelection, ToolSpec, ToolStream, UI_VIEW_SCHEMA_VERSION, UiKeyValue, UiListItem, UiNode,
-    UiTab, UiTerminalLine, UiTone, UiTreeNode, UiView, VFS_ROOT_PREFIX, VirtualFileResolver,
-    WebSearchHit, classify_capture_eligibility, extract_salient_signatures, extract_virtual_handle,
+    ToolSelection, ToolSpec, ToolStream, VFS_ROOT_PREFIX, VirtualFileResolver, WebSearchHit,
+    classify_capture_eligibility, extract_salient_signatures, extract_virtual_handle,
     is_virtual_path, normalize_access_path, normalize_carriage_returns, reconciling,
     resolve_physical_spool_path, spool_canonical_path, spool_root_dir, truncate_utf8,
     vfs_canonical_path, vfs_root_dir, vfs_short_hash,
 };
 pub use nuo_protocol::{
-    access, builtin, document, effect, exposure, hazard, media, output, preview, residency, risk,
-    scope, stream, tool_events as events, tool_output, tool_result as tool_result_header, ui_view,
+    access, builtin, document, effect, exposure, hazard, media, preview, residency, risk, scope,
+    stream, tool_events as events, tool_output, tool_result as tool_result_header,
     untrusted as untrusted_content, vfs,
+};
+pub use nuo_ui_view::{
+    StackDirection, ToolDisplaySpec, UI_VIEW_SCHEMA_VERSION, UiIntent, UiKeyValue, UiListItem,
+    UiNode, UiTab, UiTerminalLine, UiTone, UiTreeNode, UiView, prettify_tool_name,
+    sanitize_single_line,
 };
 
 pub use args::ToolArgs;
@@ -156,6 +160,12 @@ pub trait Tool: Send + Sync {
         Vec::new()
     }
 
+    /// Declarative presentation metadata for client headers, pre-result
+    /// summaries, and Settings disclosure grouping.
+    fn display(&self) -> Option<ToolDisplaySpec> {
+        None
+    }
+
     /// Whether this tool matches the requested dispatch name.
     fn matches_name(&self, requested: &str) -> bool {
         self.name() == requested || self.aliases().iter().any(|alias| alias == requested)
@@ -209,6 +219,12 @@ pub trait Tool: Send + Sync {
 
     /// Whether invoking this tool spawns a nested sub-agent.
     fn spawns_subagent(&self) -> bool {
+        false
+    }
+
+    /// True only for a coordinator that enforces child admission itself.
+    /// A plugin declaring that it spawns agents still consumes a tool slot.
+    fn uses_child_admission(&self) -> bool {
         false
     }
 
