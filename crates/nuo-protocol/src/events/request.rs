@@ -499,12 +499,9 @@ pub enum AgentRequest {
     ReconnectMcpServer {
         name: String,
     },
-    /// Update the transcript layout preference.
-    /// The harness writes the new value to `config.toml`'s `[tui]
-    /// transcript_layout` and replies with [`AgentResponse::TuiLayoutUpdated`]
-    /// carrying the persisted string so the renderer updates its state. The value
-    /// is a raw config string (e.g. "turn_band"); interpretation into a [`crate`] layout
-    /// `Strategy` happens in the renderer, keeping the core free of render types.
+    /// Reserved Wire 50 tag. Terminal preferences are local to each client.
+    /// New clients and servers must never emit this message.
+    #[doc(hidden)]
     UpdateTuiLayout(String),
     /// Request the persisted prompt input history. The server is the source
     /// of truth for the shared SQLite store; the frontend never opens the
@@ -532,14 +529,14 @@ pub enum AgentRequest {
         provider_id: String,
         model: String,
     },
-    /// Update the TUI color scheme preference (from the `/config` modal).
-    /// The harness persists the selected preset id and the custom semantic
-    /// palette together so switching away from Custom does not discard it.
+    /// Reserved Wire 50 tag. Terminal preferences are local to each client.
+    /// New clients and servers must never emit this message.
+    #[doc(hidden)]
     UpdateTuiColorScheme {
         name: String,
         custom: serde_json::Value,
     },
-    /// Query the effective configuration of every installed plugin that
+    /// Query the effective configuration of every installed server plugin that
     /// declares a configuration schema. Secrets never cross the wire; each
     /// secret field reports only whether a value resolves. Replied with
     /// [`AgentResponse::PluginConfigSnapshot`].

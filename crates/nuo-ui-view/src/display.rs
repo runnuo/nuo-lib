@@ -24,10 +24,10 @@ fn is_true(value: &bool) -> bool {
 /// kernel tool and delivered to clients in `ThreadSnapshot::tool_display`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ToolDisplaySpec {
-    /// Logical presentation group (e.g. `"command"`, `"diff"`, `"read"`,
-    /// `"search"`, `"web_article"`, `"web_search"`, `"todo"`, `"ask_user"`).
-    /// Used by Settings panels to group disclosure defaults without hardcoding
-    /// tool names.
+    /// Optional semantic hint for a call that has not produced a view yet
+    /// (e.g. "terminal", "diff", "code", "list" or "markdown"). Clients may
+    /// use it for local disclosure preferences. The result itself determines
+    /// rendering and unknown hints always use the generic presentation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
     /// Short imperative verb shown when arguments are empty (e.g. `"Read"`,

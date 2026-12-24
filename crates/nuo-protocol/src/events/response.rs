@@ -184,17 +184,18 @@ pub enum AgentResponse {
         thread_id: String,
         plan: Option<ContextPlanView>,
     },
-    /// The transcript layout preference was updated (from the `/config` modal
-    /// via [`AgentRequest::UpdateTuiLayout`]). Carries the persisted config
-    /// string so the modal re-renders from the authoritative state — the TOML
-    /// write is the source of truth, not the TUI's optimistic local edit.
+    /// Reserved Wire 50 tag. Terminal preferences are local to each client.
+    /// New clients and servers must never emit this message.
+    #[doc(hidden)]
     TuiLayoutUpdated(String),
-    /// The TUI color scheme and custom palette were persisted successfully.
+    /// Reserved Wire 50 tag. Terminal preferences are local to each client.
+    /// New clients and servers must never emit this message.
+    #[doc(hidden)]
     TuiColorSchemeUpdated {
         name: String,
         custom: serde_json::Value,
     },
-    /// Authoritative configuration of every installed plugin that declares a
+    /// Authoritative configuration of every installed server plugin that declares a
     /// schema; never contains secret text.
     PluginConfigSnapshot(Vec<crate::PluginConfigView>),
     /// Validated, persisted and hot-applied authoritative state of one plugin.

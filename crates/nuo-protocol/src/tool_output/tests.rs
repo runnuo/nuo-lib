@@ -333,6 +333,13 @@ fn code_prefix_suffix_frame_the_content_for_the_model() {
         "[f: lines 100-100 of 5000]\n100: body\n[4900 more lines — read with offset=101]"
     );
 
+    let view = with_both.to_ui_view().unwrap();
+    assert_eq!(view.fallback, "100: body");
+    assert!(
+        matches!(view.root, nuo_ui_view::UiNode::Code { content, start_line: Some(100), .. }
+        if content == "body")
+    );
+
     let prefix_only = ToolOutput::Code {
         lang: None,
         text: "body".into(),
@@ -577,6 +584,20 @@ fn web_article_round_trips_and_formats_text() {
         Some("source: https://example.com/post (reader: Jina)")
     );
     assert_eq!(region.body, "# Example Post\n\nContent here");
+
+    // The same provenance is visible in live and restored views.
+    use nuo_ui_view::{UiIntent, UiNode, UiTone, UiView};
+    let view = wa.to_ui_view().unwrap();
+    let saved: UiView = serde_json::from_value(serde_json::to_value(view).unwrap()).unwrap();
+    let UiNode::Stack { children, .. } = saved.root else {
+        panic!("expected stack")
+    };
+    assert!(
+        matches!(&children[0], UiNode::Badge { tone: UiTone::Warning, label, .. }
+        if label == "Untrusted external content")
+    );
+    assert!(matches!(&children[1], UiNode::List { items, .. }
+        if matches!(&items[0].intent, Some(UiIntent::OpenUrl { url }) if url == "https://example.com/post")));
 
     let json = serde_json::to_string(&wa).unwrap();
     let back: ToolOutput = serde_json::from_str(&json).unwrap();

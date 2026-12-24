@@ -1,12 +1,11 @@
-//! Declarative Role Plugin schemas (`role.toml` v4, closed).
+//! Declarative Role Plugin schemas (`role.toml` v5, closed).
 //!
 //! A Role Plugin package is pure data: an identity, the Tool Plugins it requires
 //! to be installed, the tool names it selects, its permission posture, and its
-//! optional declared cognition and presentation metadata. It carries no
+//! optional declared cognition. It carries no
 //! executable code and no MCP server configuration.
 //!
-//! Discovery, digesting, and Admission live in `nuo-persistence`; installation
-//! and lifecycle live in `nuo-runtime::plugin_host`.
+//! The server owns package discovery, digesting, admission and lifecycle.
 
 use std::path::PathBuf;
 
@@ -14,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::AgentIdentity;
 
-/// Current `role.toml` manifest schema version. v1–v3 are rejected.
-pub const ROLE_PLUGIN_SCHEMA_VERSION: u32 = 4;
+/// Current `role.toml` manifest schema version. v1–v4 are rejected.
+pub const ROLE_PLUGIN_SCHEMA_VERSION: u32 = 5;
 
 /// Validate whether a role or tool id is strict kebab-case:
 /// lowercase ASCII letters, digits, and single internal hyphens.
@@ -230,21 +229,6 @@ impl Default for RoleRetrievalPolicy {
     }
 }
 
-/// Presentation metadata for a role entry.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct RoleEntry {
-    pub tagline: String,
-    pub accent: String,
-    pub tui: Option<RoleEntryTui>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct RoleEntryTui {
-    pub wordmark_file: Option<String>,
-}
-
 /// Declarative Role Plugin manifest (`role.toml`).
 ///
 /// The schema is closed: unknown keys — including removed
@@ -278,8 +262,6 @@ pub struct RolePluginManifest {
     pub memory: Option<RoleMemoryPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retrieval: Option<RoleRetrievalPolicy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entry: Option<RoleEntry>,
 }
 
 impl Default for RolePluginManifest {
@@ -298,7 +280,6 @@ impl Default for RolePluginManifest {
             permissions: RolePermissions::default(),
             memory: None,
             retrieval: None,
-            entry: None,
         }
     }
 }
@@ -379,9 +360,6 @@ impl RolePluginManifest {
         {
             return Err("role [retrieval].producers must not contain empty names".to_string());
         }
-        if let Some(wordmark) = self.wordmark_file() {
-            validate_relative_asset_path(wordmark)?;
-        }
         Ok(())
     }
 
@@ -389,12 +367,6 @@ impl RolePluginManifest {
     #[must_use]
     pub fn workspace_bound(&self) -> bool {
         matches!(self.workspace, RoleWorkspace::Bound)
-    }
-
-    /// The optional TUI wordmark asset relative path.
-    #[must_use]
-    pub fn wordmark_file(&self) -> Option<&str> {
-        self.entry.as_ref()?.tui.as_ref()?.wordmark_file.as_deref()
     }
 
     /// Whether activating this role requires explicit user Admission
@@ -464,9 +436,9 @@ impl ResolvedRolePlugin {
 mod tests {
     use super::*;
 
-    fn v4_base() -> String {
+    fn v5_base() -> String {
         r#"
-schema_version = 4
+schema_version = 5
 id = "sec-auditor"
 name = "Security Auditor"
 description = "Audits code for vulnerabilities"
@@ -494,20 +466,13 @@ producers = ["memory"]
 top_k = 6
 budget_tokens = 800
 max_latency_ms = 800
-
-[entry]
-tagline = "Audit"
-accent = "focus"
-
-[entry.tui]
-wordmark_file = "wordmark.txt"
 "#
         .to_string()
     }
 
     #[test]
-    fn v4_role_parses_all_declarative_fields() {
-        let mut manifest: RolePluginManifest = toml::from_str(&v4_base()).expect("parse role.toml");
+    fn v5_role_parses_all_declarative_fields() {
+        let mut manifest: RolePluginManifest = toml::from_str(&v5_base()).expect("parse role.toml");
         manifest.validate("sec-auditor").expect("valid manifest");
         assert_eq!(manifest.dependencies.tools, vec!["filesystem"]);
         assert_eq!(manifest.capabilities.tools.len(), 3);
@@ -518,23 +483,22 @@ wordmark_file = "wordmark.txt"
                 ("write_file".to_string(), "src/**".to_string()),
             ]
         );
-        assert_eq!(manifest.wordmark_file(), Some("wordmark.txt"));
         assert!(manifest.workspace_bound());
         assert!(!manifest.requires_admission());
     }
 
     #[test]
     fn a_role_cannot_carry_code_or_mcp_servers() {
-        let wasm = v4_base().replace(
+        let wasm = v5_base().replace(
             "[permissions]",
             "[[capabilities.wasm]]\nname = \"audit\"\nmodule = \"tools/audit.wasm\"\ndescription = \"x\"\n\n[permissions]",
         );
         assert!(toml::from_str::<RolePluginManifest>(&wasm).is_err());
 
-        let mcp = format!("{}\n[mcp.notes]\ncommand = \"npx\"\nargs = []\n", v4_base());
+        let mcp = format!("{}\n[mcp.notes]\ncommand = \"npx\"\nargs = []\n", v5_base());
         assert!(toml::from_str::<RolePluginManifest>(&mcp).is_err());
 
-        let admit_mcp = v4_base().replace(
+        let admit_mcp = v5_base().replace(
             "tools = [\"read\", \"search_text\", \"mcp__*\"]",
             "tools = [\"read\"]\nadmit_mcp = [\"*\"]",
         );
@@ -542,9 +506,21 @@ wordmark_file = "wordmark.txt"
     }
 
     #[test]
+    fn role_rejects_client_presentation() {
+        for extra in [
+            "[entry]\naccent = 'focus'",
+            "[entry.tui]\nwordmark_file = 'logo.txt'",
+            "[entry.desktop]\nwidget = 'graph'",
+        ] {
+            let raw = format!("{}\n{extra}", v5_base());
+            assert!(toml::from_str::<RolePluginManifest>(&raw).is_err());
+        }
+    }
+
+    #[test]
     fn old_schema_versions_are_rejected() {
-        for old in [1, 2, 3] {
-            let raw = v4_base().replace("schema_version = 4", &format!("schema_version = {old}"));
+        for old in [1, 2, 3, 4] {
+            let raw = v5_base().replace("schema_version = 5", &format!("schema_version = {old}"));
             let mut manifest: RolePluginManifest = toml::from_str(&raw).expect("shape parses");
             assert!(manifest.validate("sec-auditor").is_err());
         }

@@ -1,4 +1,6 @@
-# Independent plugin repositories
+# Independent server plugin repositories
+
+This SDK covers server packages. CLI and Desktop own their local presentation extensions. See [ADR-0030](../adr/0030-server-and-client-plugins.md).
 
 A directory containing one `provider.toml`, `tool.toml` or `role.toml` is one source repository. The manifest ID names the installation directory. Use `nuo-provider-<id>`, `nuo-tool-<id>` or `nuo-role-<id>` for the repository and the Rust package, when present. Each plugin owns its version, test cases, dependencies and release cadence. No parent workspace or other plugin checkout is required.
 

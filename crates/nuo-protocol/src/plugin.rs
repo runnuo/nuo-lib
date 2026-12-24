@@ -1,4 +1,9 @@
+//! Server plugin inventory, admission and control messages.
+//! Client manifests are local to their application and never cross Wire.
+
 use serde::{Deserialize, Serialize};
+
+/// Package kinds accepted by the server control plane.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PluginKind {
@@ -120,4 +125,17 @@ pub struct PluginInventory {
 pub struct PluginActionReport {
     pub summary: String,
     pub inventory: PluginInventory,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn client_packages_have_no_server_lifecycle() {
+        for name in ["cli", "tui", "desktop", "renderer", "behavior", "theme"] {
+            assert_eq!(PluginKind::parse(name), None);
+            assert!(serde_json::from_value::<PluginKind>(serde_json::json!(name)).is_err());
+        }
+    }
 }

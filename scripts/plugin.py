@@ -1,4 +1,4 @@
-"""Build and check a single plugin against this checkout of the Nuo SDK."""
+"""Build and check a single server plugin against this checkout of the Nuo SDK."""
 import argparse
 import json
 import os
@@ -127,11 +127,11 @@ def main():
                     subprocess.run(["node", "tests/hooks.mjs", stage / rel,
                                     SDK / "scripts/provider-hooks.mjs"], check=True)
         elif kind == "role":
-            tui = spec.get("entry", {}).get("tui", {})
-            for file in (spec["prompt_file"], tui.get("wordmark_file")):
-                if file:
-                    require(Path(file).name == file and not Path(file).is_symlink(), "invalid role asset")
-                    shutil.copyfile(file, stage / file)
+            require(spec.get("schema_version") == 5 and "entry" not in spec,
+                    "role schema 5 required: move presentation assets to the client")
+            if file := spec.get("prompt_file"):
+                require(Path(file).name == file and not Path(file).is_symlink(), "invalid role asset")
+                shutil.copyfile(file, stage / file)
         if args.action == "test":
             server = shutil.which(args.server)
             require(server, "set NUO_TEST_SERVER_BIN or provide --server")

@@ -11,6 +11,7 @@ negative_knowledge: true
 # 0007. Two plugin kinds carry code, a role is data, and MCP is the user's configuration
 
 - Status: Accepted
+- [ADR-0030](0030-server-and-client-plugins.md) replaces schema 4 with schema 5 and moves presentation to client plugins.
 - Date: 2026-12-06
 - Amends: [ADR-0003](0003-role-cognition-is-declared-not-implemented.md)
   (`[INV-ROLEPROF-01]`: a role no longer carries WASM capabilities),

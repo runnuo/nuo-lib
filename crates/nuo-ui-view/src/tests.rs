@@ -1,7 +1,7 @@
 use crate::{UI_VIEW_SCHEMA_VERSION, UiKeyValue, UiNode, UiView};
 
 #[test]
-fn ui_view_roundtrips_through_json() {
+fn ui_view_roundtrips_through_json() -> serde_json::Result<()> {
     let view = UiView::new(
         UiNode::column(
             "root",
@@ -19,14 +19,15 @@ fn ui_view_roundtrips_through_json() {
     .with_summary("1 match in src/main.rs")
     .with_default_expanded(true);
 
-    let json = serde_json::to_string(&view).unwrap();
-    let restored: UiView = serde_json::from_str(&json).unwrap();
+    let json = serde_json::to_string(&view)?;
+    let restored: UiView = serde_json::from_str(&json)?;
     assert_eq!(restored, view);
     assert_eq!(restored.version, UI_VIEW_SCHEMA_VERSION);
+    Ok(())
 }
 
 #[test]
-fn unknown_node_deserializes_cleanly_for_forward_compatibility() {
+fn unknown_node_deserializes_cleanly_for_forward_compatibility() -> serde_json::Result<()> {
     let future_json = r#"{
         "version": 99,
         "summary": "future chart",
@@ -38,19 +39,21 @@ fn unknown_node_deserializes_cleanly_for_forward_compatibility() {
         }
     }"#;
 
-    let parsed: UiView = serde_json::from_str(future_json).unwrap();
+    let parsed: UiView = serde_json::from_str(future_json)?;
     assert_eq!(parsed.version, 99);
     assert_eq!(parsed.fallback, "fallback plain text");
     assert_eq!(parsed.root, UiNode::Unknown);
+    Ok(())
 }
 
 #[test]
-fn conformance_fixtures_parse_and_validate() {
+fn conformance_fixtures_parse_and_validate() -> serde_json::Result<()> {
     use crate::CONFORMANCE_FIXTURES;
     for raw in CONFORMANCE_FIXTURES {
-        let view: UiView = serde_json::from_str(raw).expect("fixture parses");
+        let view: UiView = serde_json::from_str(raw)?;
         assert!(view.is_valid(), "fixture must satisfy the bounded contract");
     }
+    Ok(())
 }
 
 #[test]
@@ -187,7 +190,7 @@ fn tool_display_spec_formats_templates_and_fallbacks() {
 }
 
 #[test]
-fn image_progress_and_intent_roundtrip_and_validate() {
+fn image_progress_and_intent_roundtrip_and_validate() -> serde_json::Result<()> {
     use crate::{UI_VIEW_MAX_IMAGE_DATA_BYTES, UiIntent, UiListItem, UiViewViolation};
 
     let view = UiView::new(
@@ -213,8 +216,8 @@ fn image_progress_and_intent_roundtrip_and_validate() {
         "fallback",
     );
     assert!(view.is_valid());
-    let json = serde_json::to_string(&view).unwrap();
-    let parsed: UiView = serde_json::from_str(&json).unwrap();
+    let json = serde_json::to_string(&view)?;
+    let parsed: UiView = serde_json::from_str(&json)?;
     assert_eq!(parsed, view);
 
     let oversized_image = UiView::new(
@@ -231,6 +234,7 @@ fn image_progress_and_intent_roundtrip_and_validate() {
         oversized_image.validate(),
         Err(UiViewViolation::TooMuchText { .. })
     ));
+    Ok(())
 }
 
 #[test]
@@ -275,20 +279,14 @@ fn tree_text_visiting_is_depth_bounded_and_strip_image_data_clears_pixels() {
         "fallback",
     );
     img_view.strip_image_data();
-    if let UiNode::Stack { children, .. } = &img_view.root
-        && let UiNode::Image {
-            mime,
-            alt,
-            bytes_len,
-            data,
-            ..
-        } = &children[0]
-    {
-        assert_eq!(mime, "image/png");
-        assert_eq!(alt.as_deref(), Some("shot"));
-        assert_eq!(*bytes_len, Some(12));
-        assert!(data.is_none(), "strip_image_data must clear base64 payload");
-    } else {
-        panic!("expected Image node inside Stack");
-    }
+    assert!(
+        matches!(
+            &img_view.root,
+            UiNode::Stack { children, .. }
+                if matches!(children.as_slice(), [UiNode::Image {
+                    mime, alt: Some(alt), bytes_len: Some(12), data: None, ..
+                }] if mime == "image/png" && alt == "shot")
+        ),
+        "stripping image data must preserve the image and its metadata"
+    );
 }

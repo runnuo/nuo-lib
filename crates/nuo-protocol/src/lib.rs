@@ -360,9 +360,9 @@ pub use plugin::{
     PluginActionReport, PluginAdmission, PluginInventory, PluginInventoryEntry, PluginKind,
 };
 pub use role_plugin::{
-    ROLE_PLUGIN_SCHEMA_VERSION, ResolvedRolePlugin, RoleCapabilities, RoleDependencies, RoleEntry,
-    RoleEntryTui, RoleMemoryPolicy, RoleMemoryScope, RoleMemoryWrite, RolePermissions,
-    RolePluginManifest, RoleRetrievalPolicy, RoleWorkspace, is_valid_role_id, is_valid_tool_name,
+    ROLE_PLUGIN_SCHEMA_VERSION, ResolvedRolePlugin, RoleCapabilities, RoleDependencies,
+    RoleMemoryPolicy, RoleMemoryScope, RoleMemoryWrite, RolePermissions, RolePluginManifest,
+    RoleRetrievalPolicy, RoleWorkspace, is_valid_role_id, is_valid_tool_name,
     validate_relative_asset_path,
 };
 

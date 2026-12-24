@@ -105,7 +105,6 @@ impl ToolOutput {
                 lang,
                 text,
                 start_line,
-                prefix,
                 ..
             } => {
                 let line_count = text.lines().count();
@@ -113,29 +112,17 @@ impl ToolOutput {
                     Some(l) if !l.is_empty() => format!("{l} · {line_count} lines"),
                     _ => format!("{line_count} lines"),
                 };
-                let code_node = UiNode::Code {
+                let root = UiNode::Code {
                     id: "code".into(),
                     lang: lang.clone(),
                     content: text.clone(),
                     start_line: Some((*start_line).max(1)),
                     truncated: false,
                 };
-                let root = match prefix {
-                    Some(pre) if !pre.trim().is_empty() => UiNode::column(
-                        "code_root",
-                        vec![
-                            UiNode::Text {
-                                id: "prefix".into(),
-                                content: pre.clone(),
-                                tone: UiTone::Muted,
-                                mono: false,
-                            },
-                            code_node,
-                        ],
-                    ),
-                    _ => code_node,
-                };
-                Some(UiView::new(root, self.to_text()).with_summary(summary))
+                // Plain-text clients should see the same numbered code as the
+                // rich view, even when the result exceeds the tree budget.
+                let fallback = super::number_code_lines(text, *start_line);
+                Some(UiView::new(root, fallback).with_summary(summary))
             }
             ToolOutput::Listing {
                 entries,
@@ -246,7 +233,6 @@ impl ToolOutput {
             } => {
                 let heading = title.as_deref().unwrap_or(domain.as_str());
                 let mut meta = vec![
-                    UiKeyValue::new("URL", url).mono(),
                     UiKeyValue::new("Reader", reader),
                     UiKeyValue::new("Tokens", tokens.to_string()),
                 ];
@@ -256,6 +242,14 @@ impl ToolOutput {
                 let root = UiNode::column(
                     "web_article",
                     vec![
+                        UiNode::badge("origin", "Untrusted external content", UiTone::Warning),
+                        UiNode::list(
+                            "source",
+                            vec![
+                                UiListItem::new(url)
+                                    .with_intent(UiIntent::OpenUrl { url: url.clone() }),
+                            ],
+                        ),
                         UiNode::key_value("meta", meta),
                         UiNode::markdown("body", markdown),
                     ],

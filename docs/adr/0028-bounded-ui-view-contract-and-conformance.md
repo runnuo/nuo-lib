@@ -11,6 +11,7 @@ negative_knowledge: true
 # 0028. Bounded UiView contract, presentation crate separation, and cross-client conformance
 
 - Status: Accepted
+- [ADR-0030](0030-server-and-client-plugins.md) retires the CLI presenter exception. Both clients consume the semantic tree directly.
 - Date: 2026-12-28
 - Builds on: [ADR-0021](0021-declarative-plugin-ui-view-protocol.md), [ADR-0024](0024-library-boundary.md)
 
