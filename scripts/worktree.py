@@ -44,9 +44,9 @@ def align_netune(root):
     if current == desired:
         return
     text = path.read_text()
-    pattern = rf'(?m)^(netune\s*=\s*\{{[^\n]*?tag\s*=\s*"){re.escape(current)}"'
+    pattern = rf'(?m)^(netune(?:-egress)?\s*=\s*\{{[^\n]*?tag\s*=\s*"){re.escape(current)}"'
     updated, count = re.subn(pattern, rf'\g<1>{desired}"', text)
-    require(count == 1, "cannot identify the Netune pin in Cargo.toml")
+    require(count >= 1, "cannot identify the Netune pin in Cargo.toml")
     path.write_text(updated)
     print(f"local Cargo.toml: Netune {current} -> {desired}")
 
@@ -167,6 +167,15 @@ def main():
                 require(local and key not in os.environ and key in read(template)["env"],
                         f"unexpected Optics override: {key}")
     if setup and local:
+        # The release lock can retain a tagged Optics even when a newer
+        # sibling is patched in. Unlock only those direct packages.
+        optics = settings.get("patch", {}).get(OPTICS, {})
+        if optics and (root / "Cargo.lock").exists():
+            locked = read(root / "Cargo.lock")["package"]
+            names = [pkg["name"] for pkg in locked if pkg["name"] in optics
+                     and pkg.get("source", "").startswith(f"git+{OPTICS}?")]
+            if names:
+                subprocess.run(["cargo", "update", *[f"--package={n}" for n in names]], check=True)
         subprocess.run(["cargo", "metadata", "--format-version", "1"],
                        check=True, stdout=subprocess.DEVNULL)
     command = ["cargo", "metadata", "--locked", "--format-version", "1"]

@@ -78,7 +78,9 @@ class SourcePolicy(unittest.TestCase):
             self.check()
 
     def test_align_only_direct_pin_and_repeat(self):
-        original = self.manifest.read_text()
+        original = self.manifest.read_text() + (
+            f'netune-egress = {{ git = "{policy.NETUNE}", tag = "v0.2.1" }}\n'
+        )
         self.manifest.write_text(original.replace("v0.2.1", "v0.1.4"))
         with redirect_stdout(StringIO()):
             policy.align_netune(self.root)
