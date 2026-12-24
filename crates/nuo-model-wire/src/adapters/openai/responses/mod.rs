@@ -185,8 +185,7 @@ pub struct OpenAiResponsesProvider {
     /// Channel-scoped capability view. A trusted remote catalogue overrides the
     /// static baseline only for this provider/model route.
     pub capabilities: nuo_protocol::ModelCapabilities,
-    /// When `true`, attach ChatGPT Subscription headers (`originator: nuo` and
-    /// `ChatGPT-Account-Id`).
+    /// Wire format for this route. The endpoint supplies the client identity.
     pub dialect: nuo_protocol::OpenAiResponsesDialect,
     /// Whether upstream persists response state and accepts
     /// `previous_response_id`. Stateless DeepSeek and subscription backends

@@ -16,6 +16,13 @@ impl Tool for Stub {
     fn name(&self) -> &str {
         self.name
     }
+    fn aliases(&self) -> Vec<String> {
+        if self.name == "alias_only" {
+            vec!["search_web".to_string()]
+        } else {
+            vec![]
+        }
+    }
     fn description(&self) -> &str {
         "stub"
     }
@@ -279,7 +286,7 @@ fn debug_profile_runs_unattended() {
 }
 
 #[test]
-fn subagent_profile_catalog_and_filtering() {
+fn subagent_profile_catalog() {
     assert_eq!(SubAgentProfile::ALL.len(), 4);
     assert_eq!(
         SubAgentProfile::find("explore").map(|p| p.name),
@@ -294,10 +301,62 @@ fn subagent_profile_catalog_and_filtering() {
         Some("skill")
     );
     assert_eq!(SubAgentProfile::find("nonexistent"), None);
+}
 
-    let dev_delegation = nuo_protocol::AgentRoleProfile::DEVELOPER;
-    let dev_subagents = SubAgentProfile::admitted_for_delegation(&dev_delegation);
-    assert_eq!(dev_subagents.len(), 2);
-    let dev_names: Vec<&str> = dev_subagents.iter().map(|p| p.name).collect();
-    assert_eq!(dev_names, vec!["explore", "debug"]);
+#[test]
+fn role_task_intersects_model_role_host_and_runtime_grants() {
+    let pool = ToolSet::from_tools(vec![
+        Arc::new(make("search_web")) as Arc<dyn Tool>,
+        Arc::new(make("search_text")),
+        Arc::new(make("read")),
+        Arc::new(make("alias_only")),
+        Arc::new(with_user(make("read_url"))),
+        Arc::new(with_spawn(make("find_files"))),
+        Arc::new(make("execute_command")),
+        Arc::new(make("todo")),
+    ]);
+    let role = nuo_protocol::AgentRoleProfile::with_identity("scout", Default::default())
+        .with_tools(ToolSelection::from_allowlist([
+            "search_*",
+            "read_url",
+            "find_files",
+            "execute_command",
+            "todo",
+            "code_query",
+        ]));
+    let template = SpawnTemplate::from_role(role);
+    let selected = template.resolve_tools(
+        &pool,
+        &test_model(),
+        &ToolSelection::only([
+            "search_web",
+            "read",
+            "alias_only",
+            "read_url",
+            "find_files",
+            "execute_command",
+            "todo",
+            "code_query",
+        ]),
+    );
+    assert_eq!(
+        selected.iter().map(|tool| tool.name()).collect::<Vec<_>>(),
+        ["search_web"]
+    );
+}
+
+#[test]
+fn aliases_cannot_grant_a_different_capability() {
+    let tool = make("alias_only");
+    let role = nuo_protocol::AgentRoleProfile::with_identity("scout", Default::default());
+    let template = SpawnTemplate::from_role(role);
+    assert_eq!(tool.aliases(), ["search_web"]);
+    assert!(template.role.tools.scope.admits("search_web"));
+    assert!(!template.tool_policy.admits(&tool));
+    let pool = ToolSet::from_tools(vec![Arc::new(tool) as Arc<dyn Tool>]);
+    assert!(
+        template
+            .resolve_tools(&pool, &test_model(), &ToolSelection::unrestricted())
+            .is_empty()
+    );
 }

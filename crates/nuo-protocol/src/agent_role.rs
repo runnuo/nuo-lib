@@ -1,16 +1,15 @@
-//! Agent role definitions: declarative principal and subagent profiles.
+//! A role describes an identity and tool selection for an agent.
 //!
-//! Every agent is an instance of [`Agent<R: AgentRole>`]:
-//! - [`MainAgent`]: interactive top-level agent staffed with a [`MainAgentRole`].
-//! - [`SubAgent`]: autonomous delegated agent staffed with a [`SubAgentRole`].
+//! The same [`AgentRoleProfile`] can staff a session or be constrained by
+//! a [`crate::SpawnTemplate`] for a delegated task. Agent lifetimes, spawning and
+//! role changes belong to the runtime. This module only carries data.
 use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
 use crate::BuiltinTool;
 use crate::role_plugin::RolePermissions;
-use crate::subagent::SubAgentProfile;
-use crate::{AgentIdentity, ToolSelection};
+use crate::{AgentIdentity, ResolvedRolePlugin, ToolSelection};
 
 /// User-tunable agent runtime behaviour.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -113,53 +112,25 @@ impl AgentRoleProfile {
         }
     }
 
-    /// Preset developer policy (associated constant).
-    pub const DEVELOPER: AgentRoleDelegation = AgentRoleDelegation::DEVELOPER;
-}
-
-/// The common contract for any agent role (Main or Sub).
-pub trait AgentRole: Send + Sync + 'static {
-    /// Canonical name of this role.
-    fn role_name(&self) -> &str;
-    /// Whether this role admits direct interactive user input (e.g. `ask_user`).
-    fn admits_user_interaction(&self) -> bool;
-    /// The workspace root bound to this role, if any.
-    fn workspace_root(&self) -> Option<&std::path::Path>;
-    /// Tool selection admitted for this role.
-    fn tool_selection(&self) -> ToolSelection;
-}
-
-/// Unified generic Agent structure: the single parent struct for both MainAgent and SubAgent.
-#[derive(Debug, Clone)]
-pub struct Agent<R: AgentRole> {
-    /// Declarative profile and tools.
-    pub profile: AgentRoleProfile,
-    /// The specialized role staffing this agent.
-    pub role: R,
-}
-
-impl<R: AgentRole> Agent<R> {
-    /// Create a new agent from its profile and specialized role.
-    pub fn new(profile: AgentRoleProfile, role: R) -> Self {
-        Self { profile, role }
+    /// Use the same resolved identity, permission rules and tool declaration
+    /// for a session role and a role constrained by a spawn template.
+    pub fn from_plugin(plugin: &ResolvedRolePlugin) -> Self {
+        Self::with_identity(plugin.manifest.id.clone(), plugin.identity())
+            .with_tools(ToolSelection::from_allowlist(
+                &plugin.manifest.capabilities.tools,
+            ))
+            .with_permissions(plugin.manifest.permissions.clone())
     }
 
-    /// Access the agent's role.
-    pub fn role(&self) -> &R {
-        &self.role
-    }
-
-    /// Access the agent's role name.
-    pub fn role_name(&self) -> &str {
-        self.role.role_name()
+    /// Rehydrate a session's frozen role without consulting an installed
+    /// package or re-applying current role defaults to its grants.
+    pub fn from_manifest(manifest: &ThreadRoleManifest) -> Self {
+        Self::with_identity(manifest.role_id.clone(), manifest.identity.clone())
+            .with_tools(ToolSelection::from_allowlist(&manifest.tools))
+            .with_mcp_admission(manifest.admit_mcp.clone())
+            .with_permissions(manifest.permissions.clone())
     }
 }
-
-/// A top-level interactive agent staffed with a [`MainAgentRole`].
-pub type MainAgent = Agent<MainAgentRole>;
-
-/// An autonomous delegated subagent staffed with a [`SubAgentRole`].
-pub type SubAgent = Agent<SubAgentRole>;
 
 /// An immutable, self-contained snapshot of a session's governing role manifest.
 /// Captured at session birth to guarantee hermetic restoration and deterministic prompt caching,
@@ -265,25 +236,6 @@ impl ThreadRoleManifest {
     }
 }
 
-impl MainAgent {
-    /// Switch this main agent's role.
-    pub fn switch_role(&mut self, new_role: MainAgentRole) {
-        self.role = new_role;
-        self.profile.tools = self.role.tool_selection();
-    }
-
-    /// Spawn a delegated SubAgent under this MainAgent.
-    pub fn spawn_subagent(&self, sub_role: SubAgentRole) -> SubAgent {
-        let sub_profile = AgentRoleProfile::with_identity(
-            sub_role.as_str(),
-            AgentIdentity::from_mission(format!("Autonomous {} subagent", sub_role.as_str())),
-        )
-        .with_tools(sub_role.tool_selection());
-
-        SubAgent::new(sub_profile, sub_role)
-    }
-}
-
 /// Built-in role for an interactive MainAgent.
 ///
 /// Nuo ships only `developer` as a compiled-in default; domain roles such as
@@ -331,9 +283,8 @@ impl MainAgentRole {
 
     /// Built-in tools admitted for standard developer sessions.
     ///
-    /// AST-level structural queries (`code_query`) are strictly excluded by design:
-    /// developer delegates exploration and AST investigation to dedicated
-    /// subagents (`explore`/`debug`) to maintain a lean, clean context window.
+    /// AST queries require an installed role that explicitly selects
+    /// `code_query`. A child cannot recover a tool excluded here.
     /// Cross-session episodic dialogue memory (`recall_memory`) is excluded: the
     /// repository workspace, git history, and tests are the authoritative ground truth.
     pub const DEVELOPER_TOOLS: &'static [BuiltinTool] = &[
@@ -347,132 +298,12 @@ impl MainAgentRole {
         BuiltinTool::SearchWeb,
         BuiltinTool::SpawnAgent,
     ];
-}
 
-impl AgentRole for MainAgentRole {
-    fn role_name(&self) -> &str {
-        self.as_str()
-    }
-
-    fn admits_user_interaction(&self) -> bool {
-        true
-    }
-
-    fn workspace_root(&self) -> Option<&std::path::Path> {
-        None
-    }
-
-    fn tool_selection(&self) -> ToolSelection {
+    pub fn tool_selection(self) -> ToolSelection {
         match self {
             MainAgentRole::Developer => {
                 ToolSelection::only_builtin(MainAgentRole::DEVELOPER_TOOLS.iter().copied())
             }
-        }
-    }
-}
-
-/// Delegated functional roles for autonomous SubAgents.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SubAgentRole {
-    Explore,
-    Debug,
-    Skill,
-}
-
-impl SubAgentRole {
-    pub const ALL: &[SubAgentRole] = &[
-        SubAgentRole::Explore,
-        SubAgentRole::Debug,
-        SubAgentRole::Skill,
-    ];
-
-    pub const EXPLORE: SubAgentProfile = SubAgentProfile::EXPLORE;
-    pub const DEBUG: SubAgentProfile = SubAgentProfile::DEBUG;
-    pub const SKILL: SubAgentProfile = SubAgentProfile::SKILL;
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            SubAgentRole::Explore => "explore",
-            SubAgentRole::Debug => "debug",
-            SubAgentRole::Skill => "skill",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<Self> {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "explore" => Some(SubAgentRole::Explore),
-            "debug" => Some(SubAgentRole::Debug),
-            "skill" => Some(SubAgentRole::Skill),
-            _ => None,
-        }
-    }
-}
-
-impl AgentRole for SubAgentRole {
-    fn role_name(&self) -> &str {
-        self.as_str()
-    }
-
-    fn admits_user_interaction(&self) -> bool {
-        false
-    }
-
-    fn workspace_root(&self) -> Option<&std::path::Path> {
-        None
-    }
-
-    fn tool_selection(&self) -> ToolSelection {
-        match self {
-            SubAgentRole::Explore => {
-                ToolSelection::only_builtin(SubAgentProfile::EXPLORE_TOOLS.iter().copied())
-            }
-            SubAgentRole::Debug => {
-                ToolSelection::only_builtin(SubAgentProfile::DEBUG_TOOLS.iter().copied())
-            }
-            SubAgentRole::Skill => {
-                ToolSelection::only_builtin(SubAgentProfile::SKILL_TOOLS.iter().copied())
-            }
-        }
-    }
-}
-
-/// The delegation face of an agent role: which subagents it may load, and the tools it declares.
-#[derive(Debug, Clone)]
-pub struct AgentRoleDelegation {
-    /// Stable id.
-    pub role_id: &'static str,
-    /// Subagent role names this agent may load, in preference order.
-    pub subagent_roles: &'static [&'static str],
-}
-
-pub type DelegationPolicy = AgentRoleDelegation;
-
-impl AgentRoleDelegation {
-    /// The developer agent role delegation policy: native toolchain authority.
-    pub const DEVELOPER: AgentRoleDelegation = AgentRoleDelegation {
-        role_id: "developer",
-        subagent_roles: &[SubAgentProfile::EXPLORE.name, SubAgentProfile::DEBUG.name],
-    };
-
-    /// Whether an agent bound to this role may load the subagent role
-    pub fn admits_subagent(&self, name: &str) -> bool {
-        self.subagent_roles.contains(&name)
-    }
-
-    /// All shipping built-in agent role delegations.
-    pub const ALL: &'static [AgentRoleDelegation] = &[Self::DEVELOPER];
-
-    pub fn declared_tools(&self) -> Option<&'static [BuiltinTool]> {
-        match self.role_id {
-            "developer" => Some(MainAgentRole::DEVELOPER_TOOLS),
-            _ => None,
-        }
-    }
-
-    pub fn selection(&self) -> ToolSelection {
-        match self.declared_tools() {
-            None => ToolSelection::unrestricted(),
-            Some(tools) => ToolSelection::only_builtin(tools.iter().copied()),
         }
     }
 }
@@ -565,7 +396,7 @@ mod tests {
         assert!(dev.tools.scope.admits_builtin(BuiltinTool::ExecuteCommand));
         assert!(
             !dev.tools.scope.admits_builtin(BuiltinTool::CodeQuery),
-            "code_query must be delegated to explore/debug subagents"
+            "code_query requires an explicit role grant"
         );
         assert!(
             !dev.tools.scope.admits_builtin(BuiltinTool::RecallMemory),
@@ -574,18 +405,21 @@ mod tests {
     }
 
     #[test]
-    fn main_and_sub_agent_derived_from_same_parent() {
-        let dev = AgentRoleProfile::developer();
-        let mut main_agent: MainAgent = Agent::new(dev, MainAgentRole::Developer);
-        assert_eq!(main_agent.role_name(), "developer");
-        assert!(main_agent.role().admits_user_interaction());
-
-        let sub_agent: SubAgent = main_agent.spawn_subagent(SubAgentRole::Explore);
-        assert_eq!(sub_agent.role_name(), "explore");
-        assert!(!sub_agent.role().admits_user_interaction());
-
-        main_agent.switch_role(MainAgentRole::Developer);
-        assert_eq!(main_agent.role_name(), "developer");
+    fn frozen_role_keeps_its_empty_grants_and_deny_rules() {
+        let mut snapshot = ThreadRoleManifest::new(
+            "reviewer",
+            "Review",
+            AgentIdentity::from_directive("Inspect the supplied text."),
+        )
+        .with_tools(Vec::new())
+        .with_admit_mcp(Vec::new());
+        snapshot.permissions.deny.push("read".into());
+        let role = AgentRoleProfile::from_manifest(&snapshot);
+        assert_eq!(role.name, snapshot.role_id);
+        assert_eq!(role.identity, snapshot.identity);
+        assert_eq!(role.permissions, snapshot.permissions);
+        assert!(role.admit_mcp.is_empty());
+        assert!(!role.tools.scope.admits("read"));
     }
 
     #[test]

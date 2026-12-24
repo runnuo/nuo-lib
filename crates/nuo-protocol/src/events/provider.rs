@@ -32,7 +32,7 @@ pub struct ProviderPickerRow {
     pub base_url: String,
     pub key_ready: bool,
     /// The model provider this connection points at (`"openai"`,
-    /// `"anthropic"`, `"deepseek"`, …).
+    /// `"anthropic"`, `"deepseek-api"`, …).
     #[serde(default)]
     pub provider: String,
     /// Custom headers configured for this connection.

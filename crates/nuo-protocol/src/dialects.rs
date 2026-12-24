@@ -1,6 +1,6 @@
 //! Provider/channel catalog: the two-layer abstraction over LLM backends.
 //!
-//! A [`ProviderEntry`] is a configured provider preset (e.g. `glm-coding-cn`,
+//! A [`ProviderEntry`] is a configured provider preset (e.g. `glm-coding-plan-cn`,
 //! `kimi-code`) that owns one or more [`Channel`]s — delivery paths
 //! distinguished by transport and endpoint. Each channel references a model by
 //! its wire id; intrinsic model metadata (context window, capabilities) is
@@ -865,7 +865,7 @@ impl Channel {
 #[derive(Debug, Clone)]
 pub struct ProviderEntry {
     /// Canonical stable identifier — the provider/preset id
-    /// (`"glm-coding-cn"`, `"kimi-code"`, ...).
+    /// (`"glm-coding-plan-cn"`, `"kimi-code"`, ...).
     pub id: String,
     /// Display name (e.g. `"GLM Coding Plan CN"`).
     pub name: String,

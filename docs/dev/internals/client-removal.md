@@ -1,29 +1,25 @@
-# 方案 2 交接｜删除 nuo-client，按职责回迁
+# 移除 nuo-client 后的职责划分
 
-2026-12-20 · 已实施，以下为历史交接任务。当前职责、兼容性与测试入口见 [ADR-0022](adr/0022-wire-consumers.md)、[ADR-0023](adr/0023-wire-routing.md) 和 [Wire 50](wire-50.md)。旧包已删除，以下旧命令仅供理解迁移基线。
+2026-12-20 · 已实施，以下为历史交接任务。当前职责、兼容性与测试入口见 [ADR-0022](../../adr/0022-wire-consumers.md)、[ADR-0023](../../adr/0023-wire-routing.md) 和 [Wire 50](../../reference/wire-50.md)。旧包已删除，以下旧命令仅供理解迁移基线。
 
-## 给接手 AI 的任务
+## 迁移目标
 
-独立评估删除 `nuo-client` 的可行性。若现有边界能够承接，直接实施跨仓库迁移并验证。用户已选定方案 2，希望以协议作为互操作契约，让 CLI、Desktop 和管理命令各自决定怎样连接、调度和展示。保留现有产品行为。无需为命名单独立项。
+以协议作为互操作契约，连接、调度和展示由各消费者负责。新前端应能独立完成连接、订阅、请求和断开，无需依赖 CLI 的通道结构、全局状态或 UI。
 
-完成后应删除 `nuo-lib/crates/nuo-client` 及所有活跃依赖。不要改名为 `nuo-server-client`、保留空壳，或把整个目录搬到 `nuo-protocol::client`、`nuo-host::client`。允许复用小而明确的已有基础能力。若评估发现无法在这些约束下保持正确性，请先给出具体反例、受影响调用点和最小替代方案，再决定是否调整边界。
+## 迁移前的证据
 
-**首要验收问题**：只依赖公开协议定义、通用网络库和必要的 OS 能力，一个新的前端能否独立完成一次连接、订阅、请求和断开？它是否必须模仿 CLI 的 Tokio 通道结构、全局状态或 UI 生命周期？
+路径相对迁移前的共同工作区根目录。
 
-## 现状与证据
-
-路径相对共同工作区根目录。执行前检查各仓库的本地指引、工作区状态和未提交改动。不要覆盖已经完成的模型目录与视觉能力改造。
-
-| 入口 | 当前行为与迁移风险 |
+| 入口 | 原行为与迁移风险 |
 |---|---|
-| [库入口](../../nuo-cli/crates/nuo-cli/src/lib.rs) 和 [transport](../../nuo-cli/crates/nuo-cli/src/transport/mod.rs) | 根模块与 transport 逐层通配导出，混合 Wire 类型、日志、连接与通道。只搜索包名会漏掉间接使用。 |
-| [协议定义](../crates/nuo-protocol/src/wire.rs) | Wire 48 已定义帧、握手、版本和原生编解码。Cargo 的 `wire` 是可选 feature，目前由客户端库启用。 |
-| [连接实现](../../nuo-cli/crates/nuo-cli/src/transport/attach.rs) | 分配请求 ID、关联并发控制响应、按线程过滤旧 generation、区分服务排空与异常断开、结束等待中的请求。这些行为需要逐项保留。 |
-| [远程目标](../../nuo-cli/crates/nuo-cli/src/transport/remote.rs) | `POSTURE_OVERRIDE` 是进程全局状态。按各连接的 Hello 参数传递交互模式，避免同进程的两条连接互相影响。 |
-| [客户端发现](../crates/nuo-host/src/discovery.rs) 与 [服务端发现](../../nuo-server/crates/nuo-runtime/src/transport/serve_discovery.rs) | 交接时两份文件逐字相同。客户端只需读取，发布、租约和有条件清理属于服务端。 |
-| [CLI](../../nuo-cli/crates/nuo-cli/src/lib.rs) | 经 `pub use nuo_client::transport` 再导出，调用方大量使用 `client::` 和 `transport::` 别名。检查交互会话、非交互执行、状态监控与诊断。 |
-| [Desktop](../../nuo-desktop/src/backend/mod.rs) | 直接解构 `ServerLink`，使用 `ClientTarget`、`ClientOutbound`、订阅事件与控制回复。保留本地和远程连接，不能将 Desktop 改成依赖 CLI。 |
-| [Server 管理命令](../../nuo-server/src/product/plugin.rs) | 通过发现与 `control_with_reply` 操作运行中的实例。迁移后仍走所有者本地 IPC，禁止直接改运行实例的插件状态。 |
+| 库入口 和 transport | 根模块与 transport 逐层通配导出，混合 Wire 类型、日志、连接与通道。只搜索包名会漏掉间接使用。 |
+| [协议定义](../../../crates/nuo-protocol/src/wire.rs) | Wire 48 已定义帧、握手、版本和原生编解码。Cargo 的 `wire` 是可选 feature，目前由客户端库启用。 |
+| 连接实现 | 分配请求 ID、关联并发控制响应、按线程过滤旧 generation、区分服务排空与异常断开、结束等待中的请求。这些行为需要逐项保留。 |
+| 远程目标 | `POSTURE_OVERRIDE` 是进程全局状态。按各连接的 Hello 参数传递交互模式，避免同进程的两条连接互相影响。 |
+| [客户端发现](../../../crates/nuo-host/src/discovery.rs) 与 服务端发现 | 交接时两份文件逐字相同。客户端只需读取，发布、租约和有条件清理属于服务端。 |
+| CLI | 经 `pub use nuo_client::transport` 再导出，调用方大量使用 `client::` 和 `transport::` 别名。检查交互会话、非交互执行、状态监控与诊断。 |
+| [Desktop](../../../../nuo-desktop/src/backend/mod.rs) | 直接解构 `ServerLink`，使用 `ClientTarget`、`ClientOutbound`、订阅事件与控制回复。保留本地和远程连接，不能将 Desktop 改成依赖 CLI。 |
+| Server 管理命令 | 通过发现与 `control_with_reply` 操作运行中的实例。迁移后仍走所有者本地 IPC，禁止直接改运行实例的插件状态。 |
 
 ## 评估门槛
 
@@ -45,7 +41,7 @@
 | 状态输出、启动进度文案、诊断建议、日志初始化 | 对应应用入口。先核查调用方，无消费者的辅助函数直接删除。日志目录、订阅器与进程角色由宿主应用选择。 |
 | `rows.rs` 的更新与排序 | 仅 CLI 使用时放 CLI 的监控状态模块。已有跨视图复用需求时再进 `nuo-view`。 |
 
-## 建议实施次序
+## 历史实施计划
 
 ### 1. 固定基线
 
@@ -60,7 +56,7 @@ done
 python3 nuo-lib/scripts/check_architecture.py
 ```
 
-盘点 [原测试](../../nuo-cli/crates/nuo-cli/src/transport/tests.rs)，为每个测试记录迁移目标。保留与未知帧、拒绝码、发现记录、WebSocket 往返和存活相关的断言。先建立行为基线再动实现，记录已有失败。
+盘点 原测试，为每个测试记录迁移目标。保留与未知帧、拒绝码、发现记录、WebSocket 往返和存活相关的断言。先建立行为基线再动实现，记录已有失败。
 
 ### 2. 拆出协议规则和发现职责
 
@@ -104,9 +100,3 @@ rg -n --hidden -g '!target' -g '!.git' -g '!*.md' 'nuo-client|nuo_client' nuo-li
 ```
 
 最后一条搜索无匹配时退出码为 1。另行检查活跃 Markdown 与锁文件。不要为了通过检查而删除测试、放宽权限或扩大依赖白名单。
-
-## 接手后的交付
-
-提交评估结论、迁移前后职责表、实际代码与测试、四个工作区的验证结果、兼容性说明和剩余风险。特别说明删除公共库后哪些规则仍然共享、如何防止两个应用产生协议差异，以及第三方如何仅凭协议连接。
-
-参考 [ADR-0012](adr/0012-pure-library-workspace-and-runtime-client-boundaries.md)、[ADR-0014](adr/0014-client-wire-and-model-adapter-ownership.md)、[ADR-0017](adr/0017-host-lifecycle-and-client-diagnostics.md)、[ADR-0020](adr/0020-public-surface-and-protocol-tool-inversion.md)。

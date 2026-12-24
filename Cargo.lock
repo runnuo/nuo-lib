@@ -1333,8 +1333,8 @@ dependencies = [
 
 [[package]]
 name = "netune"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "base64",
  "brotli",
@@ -1358,13 +1358,13 @@ dependencies = [
 
 [[package]]
 name = "netune-egress"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 
 [[package]]
 name = "netune-http1"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "bytes",
  "http",
@@ -1373,8 +1373,8 @@ dependencies = [
 
 [[package]]
 name = "netune-http2"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "bytes",
  "http",
@@ -1383,8 +1383,8 @@ dependencies = [
 
 [[package]]
 name = "netune-io"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "netune-trace",
  "tokio",
@@ -1392,8 +1392,8 @@ dependencies = [
 
 [[package]]
 name = "netune-tls"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "aws-lc-rs",
  "aws-lc-sys",
@@ -1408,16 +1408,16 @@ dependencies = [
 
 [[package]]
 name = "netune-trace"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "netune-ws"
-version = "0.1.4"
-source = "git+https://github.com/ming2k/netune.git?tag=v0.1.4#0c3baad06683444f0f31d7040d9f67650db19de6"
+version = "0.2.1"
+source = "git+https://github.com/ming2k/netune.git?tag=v0.2.1#9be5585d3a1af17d76653095b2464a601421989a"
 dependencies = [
  "base64",
  "bytes",

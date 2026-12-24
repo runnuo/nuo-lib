@@ -80,6 +80,8 @@ pub use tool_events::{NoticeKind, user_question_view};
 pub use workspace_effects::{JournalOp, WorkspaceEffect, WorkspaceEffectReversal};
 pub mod tool_selection;
 pub use tool_selection::{CapabilityScope, ToolSelection};
+pub mod spawn;
+pub use spawn::{SpawnCatalog, SpawnTemplate};
 pub mod subagent;
 pub use subagent::{SubAgentProfile, ToolPolicy};
 pub use tool_output::{
@@ -214,10 +216,7 @@ pub mod hooks;
 pub mod job;
 pub mod model;
 pub use agent_kind::AgentKind;
-pub use agent_role::{
-    Agent, AgentRole, AgentRoleDelegation, AgentRoleProfile, AgentRuntimeConfig, DelegationPolicy,
-    MainAgent, MainAgentRole, SubAgent, SubAgentRole, ThreadRoleManifest,
-};
+pub use agent_role::{AgentRoleProfile, AgentRuntimeConfig, MainAgentRole, ThreadRoleManifest};
 pub use cognitive::{
     CognitiveModelPreference, CognitiveTask, HarnessTask, HarnessTaskModelPreference,
     StreamLoopChannel, StreamLoopReviewInput, StreamLoopReviewerTask, StreamLoopVerdict,

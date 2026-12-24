@@ -1,53 +1,18 @@
-//! Subagent profiles: declarative tool-permission roles for autonomous
-//! subagents spawned by the `task` tool (and wrappers like
-//! `verify_plan_execution`).
+//! Static presets for task execution. The host assembles a [`crate::SpawnCatalog`]
+//! of [`crate::SpawnTemplate`] values from these presets and admitted roles.
 //!
-//! ## Why this exists
-//!
-//! Before the subagent's toolset was a hardcoded filter inside
-//! the dispatch tool (`access() == Read` plus a name exclusion for itself).
-//! That had two problems:
-//!
-//! 1. **It was name-driven, not semantic.** `ask_user` is `Read`, so it
-//!    passed the filter and reached the subagent. But a subagent is
-//!    autonomous and non-interactive — its `UserQuestionRequest` events are
-//!    dropped by the subagent tool's event forwarder, so the request deadlocks
-//!    until the parent turn is cancelled. The user could see the call but
-//!    could not answer it.
-//! 2. **The policy was buried in orchestration code.** Adding a second
-//!    subagent role (or tightening the existing one) meant editing the
-//!    dispatch tool rather than declaring intent.
-//!
-//! The fix is a profile primitive that expresses the tool policy in terms of
-//! `Tool` capability axes — `Tool::scope_target`, `Tool::requires_user`,
-//! `Tool::spawns_subagent` — so admission is data-driven and generalizes to
-//! future tools without touching the dispatch path.
-//!
-//! ## The capability axes
-//!
-//! - `Tool::scope_target` — what the call touches (`Read` vs `Write` path). Existing.
-//! - `Tool::requires_user` — may block on a live human (e.g. `ask_user`).
-//! - `Tool::spawns_subagent` — dispatches a nested agent (e.g. `task`).
-//!
-//! Recursion is unconditionally forbidden in any subagent: a tool that
-//! `spawns_subagent` is never admitted, regardless of profile. User
-//! interaction is a per-profile knob ([`ToolPolicy::allow_user_interaction`])
-//! so a future interactive role could opt in once the plumbing surfaces the
-//! request; the built-in [`SubAgentProfile::EXPLORE`] profile leaves it off.
+//! Tool selection is further constrained at runtime by tool attributes.
+//! Tools that spawn agents or affect parent control flow are never available
+//! to a child. Non-interactive tasks must also exclude human-blocking tools.
 
 use crate::{BuiltinTool, CapabilityScope, ToolSelection};
 
-/// Ceiling on what a subagent may do. There is no capability ladder — a tool is
-/// admitted purely by name. `Tool::spawns_subagent` and
-/// `Tool::affects_control_flow` tools are always excluded (recursion and
-/// program teardown are absolute, not per-profile toggles). See /0028.
+/// A tool ceiling for a task. Runtime checks also exclude tools that
+/// spawn children, tear down control flow or require human interaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ToolPolicy {
-    /// Which tools a subagent under this policy may use, by typed built-in tool. `None` admits
-    /// the full parent toolset (the main agent's shape); `Some(set)` admits only
-    /// tools whose enum identity matches the set. This is the sole admission axis —
-    /// there is no capability ladder, so adding a new side-effecting tool to the
-    /// parent does *not* silently widen a subagent unless its enum is listed.
+    /// Canonical built-in capabilities. `None` leaves the role and parent
+    /// pool as the ceiling. `Some(&[])` prevents all tool use.
     pub allowed_tools: Option<&'static [BuiltinTool]>,
     /// Whether tools that block on a human (`Tool::requires_user`) may run.
     pub allow_user_interaction: bool,
@@ -62,10 +27,7 @@ impl ToolPolicy {
     }
 }
 
-/// A declarative subagent role profile: a name, the system-prompt fragment that
-/// frames the role, and the [`ToolPolicy`] that scopes what it may touch.
-///
-/// Symmetric with [`crate::AgentRoleProfile`].
+/// A compiled preset, converted to a [`crate::SpawnTemplate`] before dispatch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SubAgentProfile {
     pub name: &'static str,
@@ -118,12 +80,8 @@ impl SubAgentProfile {
     }
 }
 
-/// Tools a skill-discovery subagent may use: workspace inspection without AST or web dependencies.
-pub const SKILL_TOOLS: &[BuiltinTool] = &[
-    BuiltinTool::Read,
-    BuiltinTool::FindFiles,
-    BuiltinTool::SearchText,
-];
+/// Skill discovery uses the same read-only capabilities as exploration.
+pub const SKILL_TOOLS: &[BuiltinTool] = READ_ONLY_TOOLS;
 
 /// Tools a read-only subagent may use: pure
 /// inspection with no side effects. Listed by enum so adding a new
@@ -137,14 +95,8 @@ pub const READ_ONLY_TOOLS: &[BuiltinTool] = &[
     BuiltinTool::SearchWeb,
 ];
 
-/// Tools a debugging subagent may use: the generic read-only inspection tools
-/// plus non-interactive command execution and
-/// process inspection tools for compiling, reproducing, testing, and running diagnostics.
-///
-/// Crucially, `edit_text` and `write_file` are strictly excluded from this profile
-/// so that a debugging subagent cannot mutate workspace files or attempt code changes;
-/// its job is strictly forensic diagnosis, root-cause analysis (RCA), and reporting
-/// recommended patches back to the parent developer.
+/// A diagnostic task may run commands as permitted by the parent.
+/// It has no dedicated edit tools, but command execution can still write.
 pub const DEBUG_TOOLS: &[BuiltinTool] = &[
     // Generic read-only inspection.
     BuiltinTool::Read,
@@ -185,8 +137,7 @@ handful of turns, then answer.",
         reasoning_effort: Some(crate::ReasoningEffortControl::Cap(crate::Effort::Low)),
     };
 
-    /// The session-titling role. Read-only and non-interactive, its
-    /// task is pure text-in/text-out — it admits no tool loop at all.
+    /// Session titling is an internal, non-interactive task.
     pub const TITLE: Self = SubAgentProfile {
         name: "title",
         system_prompt: "\
@@ -263,7 +214,7 @@ rules, tool sequences, edge cases, and best practices, and return an actionable,
 well-structured domain briefing to the calling agent. Do not modify files or ask \
 questions of the user; focus strictly on skill discovery and instruction synthesis.",
         tool_policy: ToolPolicy {
-            allowed_tools: Some(READ_ONLY_TOOLS),
+            allowed_tools: Some(SKILL_TOOLS),
             allow_user_interaction: false,
         },
         variant_pins: &[],
@@ -271,6 +222,11 @@ questions of the user; focus strictly on skill discovery and instruction synthes
         allow_model_stdin: false,
         reasoning_effort: Some(crate::ReasoningEffortControl::Cap(crate::Effort::Low)),
     };
+
+    /// Built-in tasks the host can grant to the dispatch tool. Session titling
+    /// is an internal service and never enters a caller's catalog.
+    pub const DISPATCHABLE: &'static [&'static SubAgentProfile] =
+        &[&Self::EXPLORE, &Self::DEBUG, &Self::SKILL];
 
     /// Static catalog of all built-in subagent profiles.
     pub const ALL: &'static [&'static SubAgentProfile] =
@@ -284,15 +240,5 @@ questions of the user; focus strictly on skill discovery and instruction synthes
     /// List all available profile names in the catalog.
     pub fn names() -> Vec<&'static str> {
         Self::ALL.iter().map(|p| p.name).collect()
-    }
-    /// Filter subagent profiles admitted by an agent delegation policy.
-    pub fn admitted_for_delegation(
-        delegation: &crate::AgentRoleDelegation,
-    ) -> Vec<&'static SubAgentProfile> {
-        Self::ALL
-            .iter()
-            .copied()
-            .filter(|p| delegation.admits_subagent(p.name))
-            .collect()
     }
 }

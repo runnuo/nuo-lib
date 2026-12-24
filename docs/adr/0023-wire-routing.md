@@ -29,4 +29,4 @@ negative_knowledge: true
 
 每次订阅增加一个转发任务，路由表大小与活跃订阅数成正比。断线后重新握手和订阅，不恢复旧代次。重试有副作用的操作仍需先确认结果。
 
-[接入与验证](../wire-50.md)包含独立客户端和隔离守护进程测试。本仓库的依赖边界由[本地检查](../../scripts/check_architecture.py)验证。
+[接入与验证](../reference/wire-50.md)包含独立客户端和隔离守护进程测试。本仓库的依赖边界由[本地检查](../../scripts/check_architecture.py)验证。

@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use nuo_protocol::ToolSelection;
 use nuo_protocol::model::Model;
 pub use nuo_protocol::subagent::{SubAgentProfile, ToolPolicy};
+use nuo_protocol::{SpawnTemplate, ToolSelection};
 
 use crate::Tool;
-use crate::tool_registry::{CapabilityScopeExt, ToolSet};
+use crate::tool_registry::ToolSet;
 
 /// Runtime tool-admission methods on [`ToolPolicy`].
 pub trait ToolPolicyExt {
@@ -22,7 +22,10 @@ pub trait ToolPolicyExt {
 
 impl ToolPolicyExt for ToolPolicy {
     fn admits(&self, tool: &dyn Tool) -> bool {
-        self.admits_runtime(tool) && self.scope().admits_tool(tool)
+        self.admits_runtime(tool)
+            && self
+                .allowed_tools
+                .is_none_or(|allowed| allowed.iter().any(|cap| cap.as_str() == tool.name()))
     }
 
     fn admits_runtime(&self, tool: &dyn Tool) -> bool {
@@ -39,7 +42,7 @@ impl ToolPolicyExt for ToolPolicy {
     }
 }
 
-/// Runtime toolset resolution on [`SubAgentProfile`].
+/// Resolve tools from any dispatch template, including compiled presets.
 pub trait SubAgentProfileExt {
     /// Resolve the pool down to the toolset a spawned subagent on `model` actually gets.
     fn resolve_tools(
@@ -57,10 +60,25 @@ impl SubAgentProfileExt for SubAgentProfile {
         model: &Model,
         model_sel: &ToolSelection,
     ) -> Vec<Arc<dyn Tool>> {
+        SpawnTemplate::from(self).resolve_tools(toolset, model, model_sel)
+    }
+}
+
+impl SubAgentProfileExt for SpawnTemplate {
+    fn resolve_tools(
+        &self,
+        toolset: &ToolSet,
+        model: &Model,
+        model_sel: &ToolSelection,
+    ) -> Vec<Arc<dyn Tool>> {
         toolset
-            .resolve_for(model, &self.selection(), model_sel)
+            .resolve_for(model, &self.role.tools, model_sel)
             .into_iter()
-            .filter(|tool| self.tool_policy.admits_runtime(tool.as_ref()))
+            .filter(|tool| {
+                // Alias lookup supports user-facing tool selection, but a tool
+                // cannot obtain a task grant just by advertising a read alias.
+                self.role.tools.scope.admits(tool.name()) && self.tool_policy.admits(tool.as_ref())
+            })
             .collect()
     }
 }

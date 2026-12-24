@@ -34,3 +34,4 @@ See [ADR-0029](0029-local-retrieval-contract.md) for the local retrieval contrac
 | [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md) | Bounded UiView contract, presentation crate separation, and cross-client conformance | Accepted | 2026-12-28 |
 | [ADR-0029](0029-local-retrieval-contract.md) | Local retrieval through admitted tool plugins | Accepted | 2026-12-24 |
 | [ADR-0030](0030-server-and-client-plugins.md) | Server and client plugin ownership | Accepted | 2026-12-24 |
+| [ADR-0031](0031-role-and-spawn-catalog.md) | Shared role model and spawn catalog | Accepted | 2026-12-24 |

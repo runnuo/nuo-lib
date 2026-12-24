@@ -183,7 +183,7 @@ pub enum ConnectionUsageState {
 pub struct ConnectionDetail {
     /// Connection name — the connection's identity.
     pub name: String,
-    /// The model provider this connection points at (e.g. "deepseek", "anthropic").
+    /// The model provider this connection points at (e.g. "deepseek-api", "anthropic").
     pub provider: String,
     /// Human-friendly provider label (e.g. "DeepSeek", "Anthropic").
     pub provider_label: String,
@@ -230,7 +230,7 @@ pub struct ConnectionDetail {
 pub struct ConnectionQuotaEntry {
     /// Connection instance name.
     pub name: String,
-    /// Provider identifier (e.g. "google-antigravity", "deepseek").
+    /// Provider identifier (e.g. "antigravity", "deepseek-api").
     pub provider: String,
     /// Human-friendly provider label.
     pub provider_label: String,

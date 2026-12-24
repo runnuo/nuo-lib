@@ -7,7 +7,7 @@
 //! a documented lie (see 's amendment and `docs/adr/0143`).
 //!
 //! `parse_response` and `parse_chunk` stay because
-//! `providers/provider-google-antigravity` genuinely calls them — that
+//! `providers/antigravity` genuinely calls them — that
 //! provider streams Google's Interactions frames and needs the delta decoding.
 
 use serde::{Deserialize, Serialize};

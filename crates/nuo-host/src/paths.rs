@@ -870,7 +870,7 @@ pub(crate) fn set_test_default(dirs: Option<Dirs>) {
 
 /// RAII sandbox for test builds.
 ///
-/// Holds the process-wide [`TEST_OVERRIDE_GUARD`] for its whole lifetime and
+/// Holds the process-wide `TEST_OVERRIDE_GUARD` for its whole lifetime and
 /// installs the supplied roots, clearing the override on drop — including
 /// while unwinding. Tests that persist through the real stores must bind this
 /// for the duration of their body. Prefer it over hand-rolled

@@ -263,7 +263,7 @@ mod tests {
         let _declared = guard();
         set_declared_pricing(BTreeMap::new());
         assert!(
-            resolve_model_pricing("google-antigravity", "gemini-3.8-flash").is_none(),
+            resolve_model_pricing("antigravity", "gemini-3.8-flash").is_none(),
             "a surface that declares no rate card is not token-billed"
         );
 

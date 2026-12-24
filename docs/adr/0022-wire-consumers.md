@@ -37,4 +37,4 @@ CLI 的四类队列各 256 帧，WebSocket 适配器双向各约 32 帧。Deskto
 
 删除 `nuo-client` 是 Rust 源码不兼容变更。原有引用应分别迁移到 `nuo_protocol::wire`、`nuo_host::discovery` 和 `nuo_host::websocket`，调用方自行管理任务与通道。这一步保留了 Wire 48。后续 [ADR-0023](0023-wire-routing.md) 已废止该版本。已检查当前工作区，未核实不可见的外部消费者。各仓库应配套更新，不修改历史标签。
 
-原发现租约和写入测试由 runtime 保留。原客户端握手、未知帧、拒绝码、发现、远端地址、WS 心跳和启动进度测试迁入 CLI。协议层验证握手版本与代次，Desktop 覆盖断开、过期订阅和真实跨端连接。参见 [Wire 接入指南](../wire-50.md)。
+原发现租约和写入测试由 runtime 保留。原客户端握手、未知帧、拒绝码、发现、远端地址、WS 心跳和启动进度测试迁入 CLI。协议层验证握手版本与代次，Desktop 覆盖断开、过期订阅和真实跨端连接。参见 [Wire 接入指南](../reference/wire-50.md)。

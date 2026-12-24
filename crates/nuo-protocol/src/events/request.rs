@@ -413,7 +413,7 @@ pub enum AgentRequest {
     },
     /// Request aggregated provider quota overview across configured connections.
     /// When `provider` is Some(id), filters to connections serving that provider
-    /// (e.g. "google-antigravity"); None inspects all quota-capable connections.
+    /// (e.g. "antigravity"); None inspects all quota-capable connections.
     /// The reply is [`AgentResponse::ProviderQuotas`].
     QueryProviderQuotas {
         #[serde(default, skip_serializing_if = "Option::is_none")]

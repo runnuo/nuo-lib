@@ -10,7 +10,7 @@ license.workspace = true
 nuo-protocol.workspace = true
 nuo-tool-sdk = { path = "../nuo-tool-sdk" }
 netune.workspace = true
-netune-trace = { git = "https://github.com/ming2k/netune.git", tag = "v0.1.4" }
+netune-trace.workspace = true
 bytes.workspace = true
 httpdate = "1"
 http = "1.2"
