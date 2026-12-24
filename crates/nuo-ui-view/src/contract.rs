@@ -71,19 +71,15 @@ impl UiView {
 mod tests {
     use super::*;
     #[test]
-    fn contract_is_optional_and_cannot_override_the_payload_shape() {
+    fn contract_is_optional_and_cannot_override_the_payload_shape() -> serde_json::Result<()> {
         let mut view = UiView::new(UiNode::text("body", "plain"), "plain");
-        assert!(
-            serde_json::to_value(&view)
-                .unwrap()
-                .get("contract")
-                .is_none()
-        );
+        assert!(serde_json::to_value(&view)?.get("contract").is_none());
         view.contract = Some("web.search@1".into());
         assert!(view.link_list_contract().is_none());
         view.root = UiNode::list("links", vec![crate::UiListItem::new("example")]);
         assert!(view.link_list_contract().is_none());
         view.contract = Some("x".repeat(crate::UI_VIEW_MAX_TEXT_BYTES));
         assert!(view.into_bounded().contract.is_none());
+        Ok(())
     }
 }
