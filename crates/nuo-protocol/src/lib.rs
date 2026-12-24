@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 pub use async_trait::async_trait;
+pub use nuo_ui_view::{ToolUi, valid_contract, valid_extension_id};
 
 // ── Core domain primitives & model wire vocabulary ──────────────────────────
 

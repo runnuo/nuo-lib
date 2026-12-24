@@ -1,6 +1,6 @@
 # Architecture Decision Records (`nuo-lib`)
 
-Current boundaries are recorded in [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md). Earlier records preserve the context of past decisions.
+See [ADR-0029](0029-local-retrieval-contract.md) for the local retrieval contract and [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md) for the UI contract.
 
 | ID | Title | Status | Date |
 | :--- | :--- | :--- | :--- |
@@ -32,4 +32,5 @@ Current boundaries are recorded in [ADR-0028](0028-bounded-ui-view-contract-and-
 | [ADR-0026](0026-plugin-owned-configuration.md) | Plugin-owned configuration: schema-driven settings, platform-owned storage | Accepted | 2026-12-27 |
 | [ADR-0027](0027-flow-control-is-backpressure.md) | A slow consumer is backpressure, never a link failure | Accepted | 2026-12-21 |
 | [ADR-0028](0028-bounded-ui-view-contract-and-conformance.md) | Bounded UiView contract, presentation crate separation, and cross-client conformance | Accepted | 2026-12-28 |
+| [ADR-0029](0029-local-retrieval-contract.md) | Local retrieval through admitted tool plugins | Accepted | 2026-12-24 |
 | [ADR-0030](0030-server-and-client-plugins.md) | Server and client plugin ownership | Accepted | 2026-12-24 |

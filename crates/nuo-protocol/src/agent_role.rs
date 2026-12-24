@@ -181,6 +181,10 @@ pub struct ThreadRoleManifest {
     pub permissions: RolePermissions,
     #[serde(default)]
     pub created_at_s: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory: Option<crate::RoleMemoryPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retrieval: Option<crate::RoleRetrievalPolicy>,
 }
 
 impl ThreadRoleManifest {
@@ -199,6 +203,8 @@ impl ThreadRoleManifest {
             admit_mcp: vec!["*".to_string()],
             permissions: RolePermissions::default(),
             created_at_s: 0,
+            memory: None,
+            retrieval: None,
         }
     }
 
@@ -245,6 +251,8 @@ impl ThreadRoleManifest {
             admit_mcp: vec!["*".to_string()],
             permissions: RolePermissions::default(),
             created_at_s: 0,
+            memory: None,
+            retrieval: None,
         }
     }
 

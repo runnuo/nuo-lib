@@ -24,6 +24,9 @@ fn is_true(value: &bool) -> bool {
 /// kernel tool and delivered to clients in `ThreadSnapshot::tool_display`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ToolDisplaySpec {
+    /// Optional recommendations supplied by the admitted package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ui: Option<crate::ToolUi>,
     /// Optional semantic hint for a call that has not produced a view yet
     /// (e.g. "terminal", "diff", "code", "list" or "markdown"). Clients may
     /// use it for local disclosure preferences. The result itself determines
@@ -59,6 +62,7 @@ pub struct ToolDisplaySpec {
 impl Default for ToolDisplaySpec {
     fn default() -> Self {
         Self {
+            ui: None,
             category: None,
             verb: None,
             summary_template: None,

@@ -200,6 +200,9 @@ pub struct RoleMemoryPolicy {
     pub write: RoleMemoryWrite,
     #[serde(default = "default_memory_strategy")]
     pub strategy: String,
+    /// Maintain a profile from direct user assertions and explicit settings.
+    #[serde(default)]
+    pub profile: bool,
 }
 
 fn default_memory_strategy() -> String {
@@ -215,6 +218,32 @@ pub struct RoleRetrievalPolicy {
     pub top_k: usize,
     pub budget_tokens: usize,
     pub max_latency_ms: u64,
+}
+
+impl RoleRetrievalPolicy {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(1..=8).contains(&self.producers.len())
+            || !(1..=20).contains(&self.top_k)
+            || !(1..=8192).contains(&self.budget_tokens)
+            || !(1..=5000).contains(&self.max_latency_ms)
+        {
+            return Err("retrieval requires 1..8 producers, top_k 1..20, budget_tokens 1..8192 and max_latency_ms 1..5000".into());
+        }
+        let mut seen = std::collections::HashSet::new();
+        for source in &self.producers {
+            if !seen.insert(source)
+                || (source != "memory"
+                    && !source
+                        .split_once('/')
+                        .is_some_and(|(id, name)| is_valid_role_id(id) && is_valid_tool_name(name)))
+            {
+                return Err(format!(
+                    "invalid or duplicate retrieval producer '{source}' (expected memory or package/tool)"
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Default for RoleRetrievalPolicy {
@@ -351,14 +380,37 @@ impl RolePluginManifest {
         }
         self.permissions.validate()?;
         if let Some(memory) = &self.memory
-            && memory.strategy.trim().is_empty()
+            && (memory.strategy != "hybrid"
+                || (memory.scope == RoleMemoryScope::None
+                    && (memory.profile || memory.write == RoleMemoryWrite::Turn)))
         {
-            return Err("role [memory].strategy must not be empty".to_string());
+            return Err(
+                "memory requires strategy hybrid and an enabled scope for profiles or turn writes"
+                    .to_string(),
+            );
         }
-        if let Some(retrieval) = &self.retrieval
-            && retrieval.producers.iter().any(|p| p.trim().is_empty())
-        {
-            return Err("role [retrieval].producers must not contain empty names".to_string());
+        if let Some(retrieval) = &self.retrieval {
+            retrieval.validate()?;
+            for producer in &retrieval.producers {
+                if let Some((package, tool)) = producer.split_once('/') {
+                    if !self.dependencies.tools.iter().any(|id| id == package)
+                        || !self.capabilities.tools.iter().any(|name| name == tool)
+                    {
+                        return Err(format!(
+                            "retrieval producer {producer} requires an explicit package dependency and tool capability"
+                        ));
+                    }
+                } else if retrieval.auto
+                    && self
+                        .memory
+                        .as_ref()
+                        .is_none_or(|m| m.scope == RoleMemoryScope::None)
+                {
+                    return Err(
+                        "automatic memory retrieval requires an enabled memory scope".into(),
+                    );
+                }
+            }
         }
         Ok(())
     }
@@ -468,6 +520,36 @@ budget_tokens = 800
 max_latency_ms = 800
 "#
         .to_string()
+    }
+
+    #[test]
+    fn profiles_are_opt_in_and_need_a_scope() {
+        let mut m: RolePluginManifest = toml::from_str(&v5_base()).unwrap();
+        let policy = m.memory.as_mut().unwrap();
+        assert!(!policy.profile);
+        policy.profile = true;
+        policy.write = RoleMemoryWrite::Off;
+        policy.scope = RoleMemoryScope::None;
+        m.retrieval = None;
+        assert!(m.validate("sec-auditor").is_err());
+    }
+
+    #[test]
+    fn retrieval_is_bounded_and_requires_explicit_dependencies() {
+        for value in [
+            "top_k = 0",
+            "budget_tokens = 8193",
+            "max_latency_ms = 5001",
+            r#"producers = ["memory","memory"]"#,
+            r#"producers = ["web/search_web"]"#,
+            r#"producers = ["search_text"]"#,
+        ] {
+            let key = value.split_once(" = ").unwrap().0;
+            let base = v5_base();
+            let old = base.lines().find(|l| l.starts_with(key)).unwrap();
+            let mut m: RolePluginManifest = toml::from_str(&base.replace(old, value)).unwrap();
+            assert!(m.validate("sec-auditor").is_err(), "{value}");
+        }
     }
 
     #[test]

@@ -1,6 +1,14 @@
 //! Cross-client conformance fixtures: every client renderer must render these
 //! without panicking and degrade unknown nodes to `fallback`.
 
+/// Shared shape for the two native link-list renderers.
+pub const LINK_LIST_FIXTURE: &str = r#"{
+    "contract":"web.search@1","fallback":"Example",
+    "root":{"type":"list","id":"web_search","items":[
+        {"label":"Example","badge":"example.com","detail":"https://example.com\nSnippet","intent":{"kind":"open_url","url":"https://example.com"}}
+    ]}
+}"#;
+
 /// JSON fixtures covering every `UiNode` primitive and forward compatibility.
 pub const CONFORMANCE_FIXTURES: &[&str] = &[
     r##"{

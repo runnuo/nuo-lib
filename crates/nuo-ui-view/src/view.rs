@@ -19,6 +19,9 @@ pub struct UiView {
     /// Schema version for forward-compatible degradation.
     #[serde(default = "default_ui_view_version")]
     pub version: u32,
+    /// Semantic type of the root, independent of the generic view schema.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract: Option<String>,
     /// Optional concise summary shown in the collapsed tool card header
     /// (e.g. `"src/lib.rs (+12 -3)"`, `"exit 0 · 42 lines"`, `"8 matches"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -42,6 +45,7 @@ impl UiView {
     pub fn new(root: UiNode, fallback: impl Into<String>) -> Self {
         Self {
             version: UI_VIEW_SCHEMA_VERSION,
+            contract: None,
             summary: None,
             default_expanded: false,
             failed: false,
@@ -110,6 +114,7 @@ impl UiView {
         });
         Self {
             version: UI_VIEW_SCHEMA_VERSION,
+            contract: None,
             summary,
             default_expanded: self.default_expanded,
             failed: self.failed,

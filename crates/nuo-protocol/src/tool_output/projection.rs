@@ -209,18 +209,18 @@ impl ToolOutput {
                         item
                     })
                     .collect();
-                Some(
-                    UiView::new(
-                        UiNode::List {
-                            id: "web_search".into(),
-                            items,
-                            caption: Some(format!("Query: {query} ({provider})")),
-                            truncated: *truncated,
-                        },
-                        self.to_text(),
-                    )
-                    .with_summary(format!("{} results · {provider}", results.len())),
+                let mut view = UiView::new(
+                    UiNode::List {
+                        id: "web_search".into(),
+                        items,
+                        caption: Some(format!("Query: {query} ({provider})")),
+                        truncated: *truncated,
+                    },
+                    self.to_text(),
                 )
+                .with_summary(format!("{} results · {provider}", results.len()));
+                view.contract = Some("web.search@1".into());
+                Some(view)
             }
             ToolOutput::WebArticle {
                 url,

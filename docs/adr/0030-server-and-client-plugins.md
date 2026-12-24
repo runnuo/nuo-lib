@@ -38,16 +38,41 @@ Each host reads its own configuration directory's `plugins/<id>.json` at interac
 
 Only regular files up to 64 KiB are eligible. Symlinked plugin directories and manifests are rejected. On Unix manifests must be owned by the effective user and deny group and other writes. Discovery ignores project directories. Invalid manifests produce a local diagnostic. In filename order, a valid enabled package claims all its slots atomically. Conflicts reject the later package. Removing or disabling a package and restarting restores the underlying behavior. Client settings are never rewritten with values contributed by a package.
 
+## Optional tool recommendations
+
+A role declares required server packages. A Tool package may recommend one local extension per host for an individual exported tool. The following entry in the Web package applies to search alone.
+
+```toml
+[ui.search_web]
+contract = "web.search@1"
+
+[ui.search_web.extensions]
+cli = "web-cli"
+desktop = "web-desktop"
+```
+
+The server checks tool names against `provides.tools`, validates the contract and IDs, and binds recommendations from the admitted manifest to the tool display catalog. Stdio initialization cannot redirect these recommendations. Aliases carry the same hint. Settings resolve the current thread's hints against local files and deduplicate them. An ID never supplies a download location, a command, or an installation grant.
+
+A result selects a renderer by its own `UiView.contract`. The snapshot only assists discovery. This keeps historical rendering independent of today's installed tools. A custom view may claim the contract declared for its tool. The existing typed WebSearch result has a stable projection to a list with the `web.search@1` contract. The model observation, original result and fallback stay intact. A breaking shape change needs a fresh contract version and a preserved decoder for existing results.
+
+A contract uses dotted lowercase identifiers and a positive decimal major version. Clients match the entire string and check the view schema, bounds and shape. The link renderers require a nonempty root list of unchecked links with HTTP or HTTPS intents and a successful result. A missing binding, disabled renderer, duplicate claim, incompatible API or shape mismatch leaves generic view rendering in place. Invalid generic views still degrade to bounded fallback text.
+
+### Local lifecycle
+
+Tool companions are single JSON files under each client's configuration directory in `extensions/<id>.json`. Standalone customizations under `plugins/` remain independent. A companion declares `schema_version`, `id`, `host`, `host_api`, a positive integer package `version`, `contract` and `renderer`. Each client declares its own native renderer and API. The shared loader validates files and enforces exclusive binding per contract. Changes use a registry lock and atomic file replacement. The client takes a startup snapshot.
+
+Use `nuo extension` or `nuo-desktop extension` with `list`, `install FILE`, `upgrade FILE`, `enable ID`, `disable ID` or `uninstall ID`. Installation takes an explicit local file. Upgrade requires a higher package version and preserves the user's disabled state. A tool distribution may ship companion files as separate artifacts alongside the server package. The server package contains only the manifest and executable.
+
 ## Alternatives evaluated
 
 | Option | Decision and reason |
 | --- | --- |
-| One CLI and Desktop package per server tool | Reject. It multiplies release dependencies and makes independent clients and historical transcripts dependent on installed tools. |
+| Mandatory CLI and Desktop packages for every server tool | Reject. It multiplies release dependencies and makes independent clients and historical transcripts dependent on installed tools. |
 | Require both clients to implement identical widgets | Reject. A terminal can stack pages while Desktop retains a selected tab. The same content, failure state and fallback must remain accessible. |
 | Separate native renderer choices and local behavior | Adopt. Exhaustive semantic node matching and typed host registries keep implementation details local and avoid dynamic dispatch infrastructure. |
 | Portable executable UI, a new ABI or a WASM host | Defer. The concrete requirements need no guest code. A future proposal must identify a capability unavailable declaratively and define local grants, isolation, resource limits, versioning and removal. |
 | Opaque per-domain data on Wire | Defer. No current producer needs it. Require a real producer and a standard view fallback before extending the shared schema. |
-| Common plugin management command and trust store | Reject. Remote server administration and local presentation involve different machines and different decisions. |
+| Combined server and client plugin management and trust store | Reject. Remote server administration and local presentation involve different machines and different decisions. |
 
 ## Verification
 

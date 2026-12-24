@@ -10,6 +10,42 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Opt in to receiving a visible prompt as a local, read-only retrieval query.
+/// The host sends this through Execute and consumes Structured.value as a
+/// ranked array of RetrievalPassage. No additional stdio operation is needed.
+pub const LOCAL_RETRIEVAL_V1: &str = "retrieval.local.v1";
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetrievalQuery {
+    pub query: String,
+    pub limit: Option<usize>,
+}
+
+impl RetrievalQuery {
+    pub fn valid(&self) -> bool {
+        !self.query.trim().is_empty()
+            && self.query.len() <= 16384
+            && self.limit.is_none_or(|n| (1..=20).contains(&n))
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetrievalPassage {
+    pub citation: String,
+    pub text: String,
+}
+
+impl RetrievalPassage {
+    pub fn valid(&self) -> bool {
+        !self.citation.trim().is_empty()
+            && self.citation.len() <= 512
+            && !self.text.trim().is_empty()
+            && self.text.len() <= 8192
+    }
+}
+
 /// Declarative per-call resource rule for a plugin tool's arguments.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(tag = "kind", rename_all = "snake_case")]

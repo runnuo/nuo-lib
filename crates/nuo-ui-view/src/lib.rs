@@ -11,6 +11,8 @@
 //! This crate is pure data: it depends only on `serde` and knows nothing about
 //! clients, terminal capabilities, themes, or rendering.
 
+mod contract;
+pub use contract::{ToolUi, valid_contract, valid_extension_id};
 mod display;
 mod fixtures;
 mod node;
@@ -19,7 +21,7 @@ mod validate;
 mod view;
 
 pub use display::{ToolDisplaySpec, prettify_tool_name, sanitize_single_line};
-pub use fixtures::CONFORMANCE_FIXTURES;
+pub use fixtures::{CONFORMANCE_FIXTURES, LINK_LIST_FIXTURE};
 pub use node::{StackDirection, UiNode};
 pub use primitives::{
     PatchOp, ShellStream, ShellTermination, UiIntent, UiKeyValue, UiListItem, UiTab,

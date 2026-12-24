@@ -438,6 +438,21 @@ impl Dirs {
         self.data_dir.join("roles").join(role)
     }
 
+    /// Disposable derived indexes, never part of the installed package.
+    pub fn role_cache_dir(&self, role: &str) -> PathBuf {
+        self.cache_dir.join("roles").join(role)
+    }
+
+    /// Role-owned durable data survives plugin upgrades and removal.
+    pub fn role_memory_file(&self, role: &str) -> PathBuf {
+        self.role_data_dir(role).join("memory.db")
+    }
+
+    /// Shared immutable model assets, separate from all private user vectors.
+    pub fn memory_model(&self) -> PathBuf {
+        self.data_dir.join("models/potion-128m-v1.bin")
+    }
+
     /// Role-scoped skills directory (`$XDG_DATA_HOME/nuo-server/roles/<name>/skills/`).
     pub fn role_skills_dir(&self, role: &str) -> PathBuf {
         self.role_data_dir(role).join("skills")

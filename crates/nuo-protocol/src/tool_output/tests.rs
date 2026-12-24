@@ -776,6 +776,7 @@ fn image_and_list_outputs_project_to_ui_view_with_intents() {
         truncated: false,
     };
     let search_view = search.to_ui_view().expect("web search projects to UiView");
+    assert_eq!(search_view.link_list_contract(), Some("web.search@1"));
     if let UiNode::List { items, .. } = search_view.root {
         assert_eq!(
             items[0].intent,

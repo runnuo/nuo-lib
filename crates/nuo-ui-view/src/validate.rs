@@ -82,6 +82,9 @@ impl Counter {
 /// Validate a view tree against the bounded contract.
 pub(crate) fn validate(view: &UiView) -> Result<(), UiViewViolation> {
     let mut counter = Counter { nodes: 0, bytes: 0 };
+    if let Some(contract) = &view.contract {
+        counter.text(contract)?;
+    }
     if let Some(summary) = &view.summary {
         counter.text(summary)?;
     }

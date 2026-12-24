@@ -17,6 +17,7 @@ pub mod clipboard;
 pub mod diagnostics;
 pub mod discovery;
 pub mod environment;
+pub mod extensions;
 pub mod fs;
 #[cfg(feature = "fs-watcher")]
 pub mod fs_watcher;
