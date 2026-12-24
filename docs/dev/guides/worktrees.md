@@ -11,24 +11,6 @@ The three application repositories share [the worktree checker](../../../scripts
 | Cargo output | Own `target/` | Own `target/` |
 | Root lockfile | Reviewed and committed | Generated and kept unstaged |
 
-## Protected sessions
-
-After first setup on all three hosts, run these commands from their common
-parent directory on Linux with Bubblewrap installed.
-
-```sh
-nuo-lib/scripts/workspace/dev install
-./dev check
-./dev server
-```
-
-The launcher opens Codex in the linked checkout and mounts all three
-primary source trees read-only for its process tree. Git metadata stays
-writable. Use `./dev workspace` for cross-repository work. The installer
-links the versioned [workspace instructions](../../../scripts/workspace/README.md)
-and agent guidance into the common parent without replacing existing files.
-Run `python3 -B nuo-lib/scripts/test_workspace.py` to test in disposable repositories.
-
 ## First setup
 
 Use Python 3.11+, Git and the Rust toolchain specified by the host. Keep the application repositories, `nuo-lib` and `nuo-agent` in one directory. Desktop also needs the Optics checkout one level above that directory. Follow its README for native build prerequisites. A name ending in `-local` is a directory convention. Git branch membership determines the mode.
@@ -68,7 +50,7 @@ Setup installs a repository hook launcher without changing the global hooks path
 
 When a linked local checkout exists, the installed hook rejects a normal
 commit on main. For an intentional promotion, review the staged changes and
-run `git -c nuo.promote=true commit` outside the protected session. Do not
+run `git -c nuo.promote=true commit`. Do not
 persist that setting. The flag leaves dependency and config checks enabled.
 
 Publish shared libraries before promoting an application that requires them. Update Agent's library tag before releasing Agent. Apply reviewed application commits in the primary checkout, align the direct Netune pin with the published library and refresh the canonical lockfile using `cargo metadata --format-version 1`. Inspect the diff, verify the graph, then run locked checks and the host's test suites. Synchronize each local branch with main after preserving pending work. Reapply setup there. The two checkouts have independent working files and indexes.
