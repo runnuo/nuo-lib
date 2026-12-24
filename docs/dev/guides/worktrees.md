@@ -1,6 +1,6 @@
 # Release and development worktrees
 
-The three application repositories share [the worktree checker](../../../scripts/worktree.py). Each application owns its Cargo manifest, lockfile, sibling template and release. The checker runs from a sibling checkout of this repository. Direct Cargo builds of a release checkout have no dependency on that checkout.
+The three application repositories share [the worktree checker](../../../scripts/worktree.py). Each application owns its Cargo manifest, lockfile, sibling template and release. Both workspaces use the checker in `runnuo/nuo-lib`. Direct Cargo builds of a release checkout have no dependency on that checkout.
 
 | Source | Primary checkout and CI | Linked checkout on branch `local` |
 | --- | --- | --- |
@@ -13,16 +13,21 @@ The three application repositories share [the worktree checker](../../../scripts
 
 ## First setup
 
-Use Python 3.11+, Git and the Rust toolchain specified by the host. Keep the application repositories, `nuo-lib` and `nuo-agent` in one directory. Desktop also needs the Optics checkout one level above that directory. Follow its README for native build prerequisites. A name ending in `-local` is a directory convention. Git branch membership determines the mode.
+Use Python 3.11+, Git and the host Rust toolchain. In a common parent
+directory, keep the primary application checkouts in `runnuo-release/` and
+their linked checkouts alongside `nuo-lib` and `nuo-agent` in `runnuo/`.
+Desktop needs `optics/` in the common parent. Both copies of each application
+have the same directory name. Check the branch to tell them apart.
 
-Run once per host, starting at the directory containing the repositories. For an existing linked checkout, skip creation and run setup in that checkout. Git creates worktrees from commits. Save and review any pending changes before creating another checkout.
+Run once per application from the common parent with the primary repository
+already cloned. For existing worktrees, skip creation. If the local branch
+already exists, omit `-b` and specify `local` instead of `main` after the path.
 
 ```sh
 host=nuo-server
-cd "$host"
-python3 scripts/dev.py setup
-git worktree add -b local "../$host-local" main
-cd "../$host-local"
+(cd "runnuo-release/$host" && python3 scripts/dev.py setup)
+git -C "runnuo-release/$host" worktree add -b local "../../runnuo/$host" main
+cd "runnuo/$host"
 python3 scripts/dev.py setup
 python3 scripts/dev.py doctor
 cargo check --locked --workspace --all-targets
@@ -40,12 +45,12 @@ Setup installs a repository hook launcher without changing the global hooks path
 
 - Run `python3 scripts/dev.py doctor` for an offline locked check. Run `setup` again after changing dependency declarations or sibling versions. A mismatch requires reviewing the source, tag or template before continuing.
 - Run `python3 scripts/dev.py verify-graph` and `python3 scripts/check_architecture.py` in each affected checkout. The first checks resolved paths and unique revisions. The second checks allowed direct dependencies and runtime boundaries.
-- Test changes in the linked checkouts. The following commands use temporary daemon state and require built local binaries.
+- Test changes in the linked checkouts. Run the following commands from a linked application directory. They use temporary daemon state and require built local binaries.
 
 ```sh
-(cd ../nuo-server-local && cargo build --locked --bin nuo-server)
-(cd ../nuo-cli-local && cargo build --locked --bin nuo && python3 ../nuo-server-local/scripts/check_wire.py --peer python3 scripts/check_wire.py)
-(cd ../nuo-desktop-local && python3 ../nuo-server-local/scripts/check_wire.py --peer python3 scripts/check_wire.py)
+(cd ../nuo-server && cargo build --locked --bin nuo-server)
+(cd ../nuo-cli && cargo build --locked --bin nuo && python3 ../nuo-server/scripts/check_wire.py --peer python3 scripts/check_wire.py)
+(cd ../nuo-desktop && python3 ../nuo-server/scripts/check_wire.py --peer python3 scripts/check_wire.py)
 ```
 
 When a linked local checkout exists, the installed hook rejects a normal

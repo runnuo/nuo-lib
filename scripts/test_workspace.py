@@ -16,6 +16,8 @@ class Workspace(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="workspace test ")
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        (self.root / "runnuo").mkdir()
+        (self.root / "runnuo-release").mkdir()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                         GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL="test@example.org",
@@ -28,24 +30,26 @@ class Workspace(unittest.TestCase):
         return result
 
     def pair(self, host):
-        self.command("git", "init", "-b", "main", host)
-        self.command("git", "-C", host, "commit", "--allow-empty", "-m", "base")
-        self.command("git", "-C", host, "worktree", "add", "-b", "local", "../" + host + "-local")
+        release = self.root / "runnuo-release" / host
+        local = self.root / "runnuo" / host
+        self.command("git", "init", "-b", "main", release)
+        self.command("git", "-C", release, "commit", "--allow-empty", "-m", "base")
+        self.command("git", "-C", release, "worktree", "add", "-b", "local", local)
 
     def test_main_guard_and_deliberate_promotion(self):
         for host in HOSTS:
-            hook = SCRIPTS.parents[1] / (host + "-local") / ".githooks/pre-commit"
+            hook = SCRIPTS.parents[1] / host / ".githooks/pre-commit"
             if not hook.exists():
                 self.skipTest("requires sibling host checkouts")
             self.pair(host)
-            shutil.copy2(hook, self.root / host / ".git/hooks/pre-commit")
-            git = ["git", "-C", host]
+            shutil.copy2(hook, self.root / "runnuo-release" / host / ".git/hooks/pre-commit")
+            git = ["git", "-C", "runnuo-release/" + host]
             commit = ["commit", "--allow-empty", "-m", "test"]
-            self.command("git", "-C", host + "-local", *commit)
+            self.command("git", "-C", "runnuo/" + host, *commit)
             result = self.command(*git, *commit, ok=False)
             self.assertIn("local worktree", result.stderr)
             self.command(*git, "-c", "nuo.promote=true", *commit)
-            self.command(*git, "worktree", "remove", "../" + host + "-local")
+            self.command(*git, "worktree", "remove", self.root / "runnuo" / host)
             self.command(*git, *commit)
 
 
