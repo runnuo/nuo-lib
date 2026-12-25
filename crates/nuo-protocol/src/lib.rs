@@ -574,6 +574,9 @@ pub enum ControlRequest {
     ManageWorkflow {
         request: plugin::management::WorkflowChange,
     },
+    QueryWorkflowHistory {
+        request: plugin::history::HistoryQuery,
+    },
     SetupWorkflow {
         request: plugin::setup::WorkflowSetup,
     },

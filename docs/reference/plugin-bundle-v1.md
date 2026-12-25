@@ -236,3 +236,20 @@ notices, retained run summaries and an `applied` flag. Read again after a
 write to see the new state. Only view includes retained report text. Treat
 it as untrusted output. An archived record has no current plan text. Never
 expose management payloads over shared action discovery.
+
+## Query retained history, diff cycles, and export evidence
+
+The owner-only control verb `query_workflow_history` (`ControlRequest::QueryWorkflowHistory`)
+is restricted to local owner IPC. It reads the unified hot (`Record.history`,
+10 runs) and bounded cold archive (`schedule:archive:v1:`, up to 200 runs)
+timeline for active or archived workflows:
+
+- `search` filters retained runs by optional fact `key`, `status`, cycle range
+  (`from_cycle..=to_cycle`), and `limit` (1–50).
+- `diff` computes a deterministic `WorkflowReportDiff` (`added`, `changed`,
+  `removed`, `status_changed`) between two retained structured cycles (or the
+  two newest structured cycles by default).
+- `export` renders a permission-filtered Markdown or JSON document solely from
+  validated, sanitized structured reports and diffs. It excludes session IDs,
+  credentials, cost/usage charges, internal `app.state`, raw unstructured text
+  reports, and unapproved discovery nominations (`owner_review_required`).

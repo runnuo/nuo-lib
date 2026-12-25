@@ -2,6 +2,7 @@
 //! Client manifests are local to their application and never cross Wire.
 
 pub mod bundle;
+pub mod history;
 pub mod inputs;
 pub mod management;
 pub mod readiness;

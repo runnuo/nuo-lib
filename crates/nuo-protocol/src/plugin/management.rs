@@ -44,6 +44,10 @@ pub struct ChangeReview {
     pub defaults: Values,
     pub runtime: WorkflowRuntime,
     pub history: Vec<RunSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retention: Option<super::history::HistoryRetention>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_diff: Option<super::report::WorkflowReportDiff>,
     pub notices: Vec<String>,
     pub confirm: Option<String>,
     pub applied: bool,
@@ -57,6 +61,12 @@ impl ChangeReview {
             self.runtime.summary()
         )];
         lines.extend(self.runtime.details());
+        if let Some(retention) = &self.retention {
+            lines.push(retention.summary());
+        }
+        if let Some(diff) = &self.latest_diff {
+            lines.extend(diff.lines());
+        }
         for run in &self.history {
             lines.push(format!(
                 "Run {} · {} · {:?} · {} changes",
