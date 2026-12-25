@@ -88,6 +88,8 @@ pub struct ToolSelection {
     pub scope: CapabilityScope,
     /// This party's variant preference per capability.
     pub variants: VariantSelection,
+    /// Hard package constraints are independent of model variant preferences.
+    pub bindings: crate::extension_contract::Bindings,
 }
 
 impl ToolSelection {
@@ -105,6 +107,7 @@ impl ToolSelection {
         Self {
             scope: CapabilityScope::from_allowlist(patterns),
             variants: VariantSelection::new(),
+            bindings: Default::default(),
         }
     }
 
@@ -117,6 +120,7 @@ impl ToolSelection {
         Self {
             scope: CapabilityScope::only(names),
             variants: VariantSelection::new(),
+            bindings: Default::default(),
         }
     }
 
@@ -128,7 +132,13 @@ impl ToolSelection {
         Self {
             scope: CapabilityScope::from_builtin(tools),
             variants: VariantSelection::new(),
+            bindings: Default::default(),
         }
+    }
+
+    pub fn with_bindings(mut self, bindings: crate::extension_contract::Bindings) -> Self {
+        self.bindings = bindings;
+        self
     }
 
     /// Attach a variant preference (override axis) to this selection.

@@ -10,15 +10,15 @@ use std::sync::Arc;
 
 use crate::subagent::READ_ONLY_TOOLS;
 use crate::{
-    AgentIdentity, AgentRoleProfile, CapabilityScope, ReasoningEffortControl, SubAgentProfile,
-    ToolPolicy, is_valid_role_id,
+    AgentDefinition, AgentIdentity, CapabilityScope, ReasoningEffortControl, SubAgentProfile,
+    ToolPolicy, is_valid_agent_definition_id,
 };
 
 /// A role and the constraints imposed by its task execution environment.
 /// The parent tool pool and model restrictions are applied at dispatch.
 #[derive(Debug, Clone)]
 pub struct SpawnTemplate {
-    pub role: AgentRoleProfile,
+    pub definition: AgentDefinition,
     pub tool_policy: ToolPolicy,
     pub reasoning_effort: Option<ReasoningEffortControl>,
 }
@@ -28,7 +28,7 @@ impl SpawnTemplate {
     /// No role plugin can opt into automatic approval, interactive stdin,
     /// or the parent's dynamic connectors. Expand patterns against the
     /// finite set of read-only capabilities before consulting the tool pool.
-    pub fn from_role(mut role: AgentRoleProfile) -> Self {
+    pub fn from_definition(mut role: AgentDefinition) -> Self {
         role.tools.scope = CapabilityScope::from_builtin(
             READ_ONLY_TOOLS
                 .iter()
@@ -42,7 +42,7 @@ impl SpawnTemplate {
         role.config.allow_model_stdin = false;
         role.admit_mcp.clear();
         Self {
-            role,
+            definition: role,
             tool_policy: SubAgentProfile::EXPLORE.tool_policy,
             reasoning_effort: None,
         }
@@ -51,7 +51,7 @@ impl SpawnTemplate {
 
 impl From<&SubAgentProfile> for SpawnTemplate {
     fn from(preset: &SubAgentProfile) -> Self {
-        let mut role = AgentRoleProfile::with_identity(
+        let mut role = AgentDefinition::with_identity(
             preset.name,
             AgentIdentity::from_directive(preset.system_prompt),
         )
@@ -60,7 +60,7 @@ impl From<&SubAgentProfile> for SpawnTemplate {
         .with_unattended(preset.unattended);
         role.config.allow_model_stdin = preset.allow_model_stdin;
         Self {
-            role,
+            definition: role,
             tool_policy: preset.tool_policy,
             reasoning_effort: preset.reasoning_effort,
         }
@@ -87,8 +87,8 @@ impl SpawnCatalog {
     /// Register an admitted role. Reserved names stay reserved even when
     /// a caller has no grant for the corresponding built-in task.
     pub fn insert(&mut self, template: SpawnTemplate) -> Result<(), String> {
-        let name = template.role.name.as_ref();
-        if !is_valid_role_id(name) {
+        let name = template.definition.name.as_ref();
+        if !is_valid_agent_definition_id(name) {
             return Err(format!("invalid spawn role id '{name}'"));
         }
         if SubAgentProfile::find(name).is_some() {
@@ -124,10 +124,10 @@ impl SpawnCatalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ResolvedRolePlugin, RolePluginManifest, ToolSelection};
+    use crate::{AgentDefinitionManifest, ResolvedAgentDefinition, ToolSelection};
 
     fn task(name: &str) -> SpawnTemplate {
-        SpawnTemplate::from_role(AgentRoleProfile::with_identity(
+        SpawnTemplate::from_definition(AgentDefinition::with_identity(
             name.to_owned(),
             AgentIdentity::from_mission("a scout"),
         ))
@@ -147,8 +147,8 @@ mod tests {
         catalog.retain(|id| id == "explore");
         assert_eq!(catalog.names().collect::<Vec<_>>(), ["explore"]);
         assert!(catalog.get("web-scout").is_none());
-        assert_eq!(granted.role.name, "web-scout");
-        assert_eq!(granted.role.identity.mission, "a scout");
+        assert_eq!(granted.definition.name, "web-scout");
+        assert_eq!(granted.definition.identity.mission, "a scout");
     }
 
     #[test]
@@ -177,11 +177,14 @@ mod tests {
     fn preset_keeps_execution_constraints_and_identity() {
         for &preset in SubAgentProfile::DISPATCHABLE {
             let template = SpawnCatalog::builtins().get(preset.name).unwrap();
-            assert_eq!(template.role.identity.preamble(), preset.system_prompt);
-            assert_eq!(template.role.tools.scope, preset.selection().scope);
-            assert_eq!(template.role.unattended, preset.unattended);
             assert_eq!(
-                template.role.config.allow_model_stdin,
+                template.definition.identity.preamble(),
+                preset.system_prompt
+            );
+            assert_eq!(template.definition.tools.scope, preset.selection().scope);
+            assert_eq!(template.definition.unattended, preset.unattended);
+            assert_eq!(
+                template.definition.config.allow_model_stdin,
                 preset.allow_model_stdin
             );
             assert_eq!(template.reasoning_effort, preset.reasoning_effort);
@@ -191,33 +194,33 @@ mod tests {
 
     #[test]
     fn role_plugin_identity_and_denials_survive_task_constraints() {
-        let mut manifest = RolePluginManifest {
+        let mut manifest = AgentDefinitionManifest {
             id: "web-scout".into(),
             name: "Web Scout".into(),
             ..Default::default()
         };
         manifest.capabilities.tools = vec!["search_*".into(), "fetch".into(), "write_file".into()];
         manifest.permissions.deny = vec!["read_url:internal".into()];
-        let plugin = ResolvedRolePlugin {
+        let plugin = ResolvedAgentDefinition {
             manifest,
             resolved_instructions: Some("Find primary sources.".into()),
             root_dir: "web-scout".into(),
             content_digest: "test".into(),
         };
-        let role = AgentRoleProfile::from_plugin(&plugin);
+        let role = AgentDefinition::from_plugin(&plugin);
         assert!(role.tools.scope.admits("write_file"));
-        let template = SpawnTemplate::from_role(role);
-        assert_eq!(template.role.identity, plugin.identity());
-        assert_eq!(template.role.permissions, plugin.manifest.permissions);
+        let template = SpawnTemplate::from_definition(role);
+        assert_eq!(template.definition.identity, plugin.identity());
+        assert_eq!(template.definition.permissions, plugin.manifest.permissions);
         assert_eq!(
-            template.role.tools.scope,
+            template.definition.tools.scope,
             CapabilityScope::only(["search_text", "search_web", "read_url"]),
         );
     }
 
     #[test]
     fn plugin_cannot_delegate_command_execution_or_approval() {
-        let mut role = AgentRoleProfile::developer().with_unattended(true);
+        let mut role = AgentDefinition::developer().with_unattended(true);
         role.config.allow_model_stdin = true;
         role.tools = ToolSelection::from_allowlist(["*"]).with_variants(
             [
@@ -226,14 +229,17 @@ mod tests {
             ]
             .into(),
         );
-        let template = SpawnTemplate::from_role(role);
-        assert!(!template.role.unattended);
-        assert!(!template.role.config.allow_model_stdin);
-        assert!(template.role.admit_mcp.is_empty());
+        let template = SpawnTemplate::from_definition(role);
+        assert!(!template.definition.unattended);
+        assert!(!template.definition.config.allow_model_stdin);
+        assert!(template.definition.admit_mcp.is_empty());
         assert!(!template.tool_policy.allow_user_interaction);
-        assert_eq!(template.role.tools.scope, template.tool_policy.scope());
-        assert!(!template.role.tools.scope.admits("execute_command"));
-        assert_eq!(template.role.tools.variants.len(), 1);
-        assert_eq!(template.role.tools.variants["read"], "fast");
+        assert_eq!(
+            template.definition.tools.scope,
+            template.tool_policy.scope()
+        );
+        assert!(!template.definition.tools.scope.admits("execute_command"));
+        assert_eq!(template.definition.tools.variants.len(), 1);
+        assert_eq!(template.definition.tools.variants["read"], "fast");
     }
 }

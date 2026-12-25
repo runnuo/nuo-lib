@@ -24,8 +24,8 @@ use crate::inference::WireProtocol;
 use serde::{Deserialize, Serialize};
 
 use crate::RetryProfile;
+use crate::agent_manifest::validate_relative_asset_path;
 use crate::dialects::{ProviderDialect, ResponsesState};
-use crate::role_plugin::validate_relative_asset_path;
 use crate::surface::{
     ApiRoot, CatalogShape, ProviderPromptCache, ProviderTransportSpec, RemoteCatalogSource,
 };
@@ -577,6 +577,8 @@ impl ProviderPermissions {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ProviderPluginManifest {
+    #[serde(flatten)]
+    pub metadata: crate::extension::ExtensionDetails,
     /// Manifest format version (must be [`PROVIDER_PLUGIN_SCHEMA_VERSION`]).
     #[serde(default = "default_schema_version")]
     pub schema_version: u32,
@@ -668,6 +670,7 @@ const fn default_schema_version() -> u32 {
 impl Default for ProviderPluginManifest {
     fn default() -> Self {
         Self {
+            metadata: Default::default(),
             schema_version: PROVIDER_PLUGIN_SCHEMA_VERSION,
             id: String::new(),
             name: String::new(),
@@ -702,6 +705,7 @@ impl Default for ProviderPluginManifest {
 impl ProviderPluginManifest {
     /// Validate structural invariants of the manifest against its directory `dir_id`.
     pub fn validate(&mut self, dir_id: &str) -> Result<(), String> {
+        self.metadata.validate()?;
         if self.schema_version != PROVIDER_PLUGIN_SCHEMA_VERSION {
             return Err(format!(
                 "unsupported schema_version {} (expected {})",

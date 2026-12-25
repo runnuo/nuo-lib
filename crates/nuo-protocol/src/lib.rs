@@ -9,6 +9,7 @@ pub use nuo_ui_view::{ToolUi, valid_contract, valid_extension_id};
 
 // ── Core domain primitives & model wire vocabulary ──────────────────────────
 
+pub mod acp;
 pub mod inference;
 pub use inference::{DegeneratePattern, StreamLoopDetector, TokenBreakdown, find_balanced_object};
 #[cfg(feature = "wire")]
@@ -208,15 +209,17 @@ pub use events::{
     ThreadPhaseUpdate, ThreadSnapshot, ToolInfo, TrustDecision, TurnContext, UserQuestion,
     UserQuestionOption, UserQuestionReply, UserQuestionRequest,
 };
-pub mod agent_kind;
-pub mod agent_role;
+pub mod agent_definition;
+pub mod agent_relation;
 pub mod cognitive;
 pub mod execution_policy;
 pub mod hooks;
 pub mod job;
 pub mod model;
-pub use agent_kind::AgentKind;
-pub use agent_role::{AgentRoleProfile, AgentRuntimeConfig, MainAgentRole, ThreadRoleManifest};
+pub use agent_definition::{
+    AgentDefinition, AgentRuntimeConfig, AgentSelection, ThreadAgentSnapshot,
+};
+pub use agent_relation::AgentRelation;
 pub use cognitive::{
     CognitiveModelPreference, CognitiveTask, HarnessTask, HarnessTaskModelPreference,
     StreamLoopChannel, StreamLoopReviewInput, StreamLoopReviewerTask, StreamLoopVerdict,
@@ -354,16 +357,18 @@ pub use provider_plugin::{
     ProviderStateStore, ProviderWasmHook, ProviderWasmSpec, ResolvedProviderPlugin,
     is_valid_provider_id, supports_hook_on, supports_pipeline_hooks,
 };
+pub mod agent_manifest;
+pub mod extension;
+pub mod extension_contract;
 pub mod plugin;
-pub mod role_plugin;
+pub use agent_manifest::{
+    AGENT_DEFINITION_SCHEMA_VERSION, AgentCapabilities, AgentDefinitionManifest, AgentDependencies,
+    AgentMemoryPolicy, AgentMemoryScope, AgentMemoryWrite, AgentPermissions, AgentRetrievalPolicy,
+    AgentWorkspace, ResolvedAgentDefinition, is_valid_agent_definition_id, is_valid_tool_name,
+    validate_relative_asset_path,
+};
 pub use plugin::{
     PluginActionReport, PluginAdmission, PluginInventory, PluginInventoryEntry, PluginKind,
-};
-pub use role_plugin::{
-    ROLE_PLUGIN_SCHEMA_VERSION, ResolvedRolePlugin, RoleCapabilities, RoleDependencies,
-    RoleMemoryPolicy, RoleMemoryScope, RoleMemoryWrite, RolePermissions, RolePluginManifest,
-    RoleRetrievalPolicy, RoleWorkspace, is_valid_role_id, is_valid_tool_name,
-    validate_relative_asset_path,
 };
 
 /// Current protocol version.
@@ -557,6 +562,24 @@ pub enum ThreadTarget {
 #[serde(tag = "verb", rename_all = "snake_case")]
 pub enum ControlRequest {
     QueryPluginInventory,
+    ActivateExtensionMember {
+        digest: String,
+        group: String,
+        id: String,
+    },
+    RemovePluginRevision {
+        digest: String,
+    },
+    ListExtensionActions,
+    ManageWorkflow {
+        request: plugin::management::WorkflowChange,
+    },
+    SetupWorkflow {
+        request: plugin::setup::WorkflowSetup,
+    },
+    InvokeExtension {
+        invocation: plugin::bundle::Invocation,
+    },
     InstallPlugin {
         source: String,
         #[serde(default)]

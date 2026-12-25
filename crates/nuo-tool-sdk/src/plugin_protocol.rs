@@ -1,6 +1,6 @@
 //! Wire contract for out-of-process stdio Tool Plugins (`nuo-tool-host-v2`).
 //!
-//! Both `nuo-server` (host) and external Tool Plugin binaries (`tools/*`) share
+//! Both `nuo-server` (host) and external Tool Plugin binaries (`extensions/nuo-ext-*`) share
 //! these newline-delimited JSON frame definitions so tool execution, streaming,
 //! pure previews, permission submissions, cancellation, and VFS resolution stay
 //! strongly typed with zero schema drift.

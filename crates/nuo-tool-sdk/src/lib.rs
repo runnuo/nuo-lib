@@ -176,6 +176,11 @@ pub trait Tool: Send + Sync {
         BuiltinTool::from_name(self.name())
     }
 
+    /// Identity supplied by the host after package inspection and admission.
+    fn package(&self) -> Option<(&str, Option<&str>)> {
+        None
+    }
+
     /// The variant id distinguishing this implementation from other variants of
     /// the same capability.
     fn variant(&self) -> &str {

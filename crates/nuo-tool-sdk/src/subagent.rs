@@ -72,12 +72,13 @@ impl SubAgentProfileExt for SpawnTemplate {
         model_sel: &ToolSelection,
     ) -> Vec<Arc<dyn Tool>> {
         toolset
-            .resolve_for(model, &self.role.tools, model_sel)
+            .resolve_for(model, &self.definition.tools, model_sel)
             .into_iter()
             .filter(|tool| {
                 // Alias lookup supports user-facing tool selection, but a tool
                 // cannot obtain a task grant just by advertising a read alias.
-                self.role.tools.scope.admits(tool.name()) && self.tool_policy.admits(tool.as_ref())
+                self.definition.tools.scope.admits(tool.name())
+                    && self.tool_policy.admits(tool.as_ref())
             })
             .collect()
     }

@@ -428,6 +428,32 @@ impl Capability {
         self.variants.keys().map(String::as_str)
     }
 
+    fn select(
+        &self,
+        model: &Model,
+        agent: &ToolSelection,
+        preferred: Option<&str>,
+    ) -> Option<&Arc<dyn Tool>> {
+        if let Some(binding) = agent.bindings.tools.get(self.name()) {
+            return self.variants.values().find(|tool| {
+                tool.package().is_some_and(|(id, v)| binding.matches(id, v))
+                    && model_can_use(tool.as_ref(), model)
+            });
+        }
+        if self.ambiguous_packages() {
+            return None;
+        }
+        self.usable_variant_for(model, preferred)
+    }
+
+    fn ambiguous_packages(&self) -> bool {
+        self.variants
+            .values()
+            .filter(|tool| tool.package().is_some())
+            .nth(1)
+            .is_some()
+    }
+
     /// Recompute the default variant: the one literally named `"default"` if
     /// present, otherwise the lexicographically-smallest id (deterministic —
     /// `inventory` link order is not). `variants` is never empty here.
@@ -473,7 +499,10 @@ impl ToolSet {
     /// The capability's default variant is recomputed after the insert.
     pub fn insert(&mut self, tool: Arc<dyn Tool>) {
         let name = tool.name().to_string();
-        let variant = tool.variant().to_string();
+        let variant = tool.package().map_or_else(
+            || tool.variant().to_owned(),
+            |(id, _)| format!("package:{id}"),
+        );
         let cap = self
             .capabilities
             .entry(name.clone())
@@ -493,7 +522,10 @@ impl ToolSet {
     /// method when an invariant-bound implementation must take precedence.
     pub fn upsert(&mut self, tool: Arc<dyn Tool>) -> Option<Arc<dyn Tool>> {
         let name = tool.name().to_string();
-        let variant = tool.variant().to_string();
+        let variant = tool.package().map_or_else(
+            || tool.variant().to_owned(),
+            |(id, _)| format!("package:{id}"),
+        );
         let cap = self
             .capabilities
             .entry(name.clone())
@@ -507,6 +539,13 @@ impl ToolSet {
         replaced
     }
 
+    /// Preserve every admitted implementation until we have an agent selection.
+    pub fn into_implementations(self) -> impl Iterator<Item = Arc<dyn Tool>> {
+        self.capabilities
+            .into_values()
+            .flat_map(|cap| cap.variants.into_values())
+    }
+
     /// Resolve the toolset to exactly one variant per capability for the given
     /// selection: a capability listed in `selection` is realized by its named
     /// variant (falling back to the default if the named variant is absent);
@@ -514,6 +553,7 @@ impl ToolSet {
     pub fn resolve(&self, selection: &VariantSelection) -> Vec<Arc<dyn Tool>> {
         self.capabilities
             .values()
+            .filter(|cap| !cap.ambiguous_packages())
             .map(|cap| {
                 cap.variant_or_default(selection.get(cap.name()).map(String::as_str))
                     .clone()
@@ -561,7 +601,7 @@ impl ToolSet {
             .values()
             .filter(|cap| cap.admits(&agent.scope) && cap.admits(&model_sel.scope))
             .filter_map(|cap| {
-                cap.usable_variant_for(model, preferred.get(cap.name()).map(String::as_str))
+                cap.select(model, agent, preferred.get(cap.name()).map(String::as_str))
                     .cloned()
             })
             .collect()
@@ -617,7 +657,7 @@ pub struct ToolDeclaration {
     /// Identifier or role of the declaring agent (e.g. "developer", "code_analyst", "explore").
     pub agent_name: String,
     /// Archetype/kind of the agent making the declaration.
-    pub kind: nuo_protocol::AgentKind,
+    pub kind: nuo_protocol::AgentRelation,
     /// The capability name scope requested.
     pub scope: CapabilityScope,
 }
@@ -625,7 +665,7 @@ pub struct ToolDeclaration {
 impl ToolDeclaration {
     pub fn new(
         agent_name: impl Into<String>,
-        kind: nuo_protocol::AgentKind,
+        kind: nuo_protocol::AgentRelation,
         scope: CapabilityScope,
     ) -> Self {
         Self {
@@ -724,15 +764,29 @@ impl ToolPool {
         for (name, cap) in &self.toolset.capabilities {
             let requested = cap.admits(&agent.scope);
             let preferred_variant = agent.variants.get(name).map(String::as_str);
-            let usable_tool = cap.usable_variant_for(model, preferred_variant);
+            let usable_tool = cap.select(model, agent, preferred_variant);
             let admitted = requested && usable_tool.is_some();
             let active_variant = if admitted {
-                usable_tool.map(|t| t.variant().to_string())
+                usable_tool.map(|t| {
+                    t.package().map_or_else(
+                        || t.variant().to_string(),
+                        |(id, _)| format!("package:{id}"),
+                    )
+                })
             } else {
                 None
             };
             let reason = if !requested {
                 Some("Not requested by agent tool scope".to_string())
+            } else if let Some(binding) = agent.bindings.tools.get(name)
+                && usable_tool.is_none()
+            {
+                Some(format!(
+                    "No admitted, compatible implementation from {}",
+                    binding.package
+                ))
+            } else if cap.ambiguous_packages() && usable_tool.is_none() {
+                Some("Multiple packages provide this capability. Bind a package explicitly.".into())
             } else if usable_tool.is_none() {
                 Some("No variant usable on model (e.g. missing model capability)".to_string())
             } else {

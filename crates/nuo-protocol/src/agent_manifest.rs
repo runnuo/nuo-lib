@@ -1,6 +1,6 @@
-//! Declarative Role Plugin schemas (`role.toml` v5, closed).
+//! Declarative agent definition schemas (`agent.toml` v5, closed).
 //!
-//! A Role Plugin package is pure data: an identity, the Tool Plugins it requires
+//! An agent package is pure data: an identity, the Tool Plugins it requires
 //! to be installed, the tool names it selects, its permission posture, and its
 //! optional declared cognition. It carries no
 //! executable code and no MCP server configuration.
@@ -13,13 +13,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::AgentIdentity;
 
-/// Current `role.toml` manifest schema version. v1–v4 are rejected.
-pub const ROLE_PLUGIN_SCHEMA_VERSION: u32 = 5;
+/// Current `agent.toml` manifest schema version. v1–v4 are rejected.
+pub const AGENT_DEFINITION_SCHEMA_VERSION: u32 = 5;
 
 /// Validate whether a role or tool id is strict kebab-case:
 /// lowercase ASCII letters, digits, and single internal hyphens.
 #[must_use]
-pub fn is_valid_role_id(id: &str) -> bool {
+pub fn is_valid_agent_definition_id(id: &str) -> bool {
     !id.is_empty()
         && !id.starts_with('-')
         && !id.ends_with('-')
@@ -68,7 +68,7 @@ pub fn validate_relative_asset_path(raw: &str) -> Result<(), String> {
 /// workspace-free across directories (`unbound`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RoleWorkspace {
+pub enum AgentWorkspace {
     #[default]
     Bound,
     Unbound,
@@ -77,7 +77,7 @@ pub enum RoleWorkspace {
 /// Tool Plugin packages this role requires to be installed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct RoleDependencies {
+pub struct AgentDependencies {
     /// Tool Plugin package ids (`$XDG_CONFIG_HOME/nuo-server/tools/<id>/`).
     pub tools: Vec<String>,
 }
@@ -85,19 +85,19 @@ pub struct RoleDependencies {
 /// Tools this role selects from the mounted tool set.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct RoleCapabilities {
+pub struct AgentCapabilities {
     /// Tool allowlist patterns: `"*"`, exact name, or `"prefix*"`.
     pub tools: Vec<String>,
 }
 
-/// Permission posture declared by a Role Plugin.
+/// Permission posture declared by an agent definition.
 ///
 /// A role's only elevation is `confined = false`, which requires explicit
 /// Admission against the package digest. `deny` is a hard-deny rule list
 /// enforced synchronously by `nuo-authorization`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct RolePermissions {
+pub struct AgentPermissions {
     /// Default workspace confinement posture (default: `true`).
     #[serde(default = "default_true")]
     pub confined: bool,
@@ -110,7 +110,7 @@ fn default_true() -> bool {
     true
 }
 
-impl Default for RolePermissions {
+impl Default for AgentPermissions {
     fn default() -> Self {
         Self {
             confined: true,
@@ -119,7 +119,7 @@ impl Default for RolePermissions {
     }
 }
 
-impl RolePermissions {
+impl AgentPermissions {
     /// Validate permission declarations.
     pub fn validate(&self) -> Result<(), String> {
         for raw in &self.deny {
@@ -179,7 +179,7 @@ impl RolePermissions {
 /// Memory policy declared by a role. The host executes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RoleMemoryScope {
+pub enum AgentMemoryScope {
     None,
     Session,
     Project,
@@ -188,16 +188,16 @@ pub enum RoleMemoryScope {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RoleMemoryWrite {
+pub enum AgentMemoryWrite {
     Off,
     Turn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RoleMemoryPolicy {
-    pub scope: RoleMemoryScope,
-    pub write: RoleMemoryWrite,
+pub struct AgentMemoryPolicy {
+    pub scope: AgentMemoryScope,
+    pub write: AgentMemoryWrite,
     #[serde(default = "default_memory_strategy")]
     pub strategy: String,
     /// Maintain a profile from direct user assertions and explicit settings.
@@ -212,7 +212,7 @@ fn default_memory_strategy() -> String {
 /// Retrieval policy declared by a role. The host executes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct RoleRetrievalPolicy {
+pub struct AgentRetrievalPolicy {
     pub auto: bool,
     pub producers: Vec<String>,
     pub top_k: usize,
@@ -220,7 +220,7 @@ pub struct RoleRetrievalPolicy {
     pub max_latency_ms: u64,
 }
 
-impl RoleRetrievalPolicy {
+impl AgentRetrievalPolicy {
     pub fn validate(&self) -> Result<(), String> {
         if !(1..=8).contains(&self.producers.len())
             || !(1..=20).contains(&self.top_k)
@@ -233,9 +233,9 @@ impl RoleRetrievalPolicy {
         for source in &self.producers {
             if !seen.insert(source)
                 || (source != "memory"
-                    && !source
-                        .split_once('/')
-                        .is_some_and(|(id, name)| is_valid_role_id(id) && is_valid_tool_name(name)))
+                    && !source.split_once('/').is_some_and(|(id, name)| {
+                        is_valid_agent_definition_id(id) && is_valid_tool_name(name)
+                    }))
             {
                 return Err(format!(
                     "invalid or duplicate retrieval producer '{source}' (expected memory or package/tool)"
@@ -246,7 +246,7 @@ impl RoleRetrievalPolicy {
     }
 }
 
-impl Default for RoleRetrievalPolicy {
+impl Default for AgentRetrievalPolicy {
     fn default() -> Self {
         Self {
             auto: false,
@@ -258,14 +258,16 @@ impl Default for RoleRetrievalPolicy {
     }
 }
 
-/// Declarative Role Plugin manifest (`role.toml`).
+/// Declarative agent definition manifest (`agent.toml`).
 ///
 /// The schema is closed: unknown keys — including removed
 /// `capabilities.wasm`, `admit_mcp`, and bundled `[mcp.*]` tables — are parse
 /// errors, never ignored.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RolePluginManifest {
+pub struct AgentDefinitionManifest {
+    #[serde(flatten)]
+    pub metadata: crate::extension::ExtensionDetails,
     pub schema_version: u32,
     #[serde(default)]
     pub id: String,
@@ -280,52 +282,60 @@ pub struct RolePluginManifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_file: Option<String>,
     #[serde(default)]
-    pub workspace: RoleWorkspace,
+    pub workspace: AgentWorkspace,
     #[serde(default)]
-    pub dependencies: RoleDependencies,
+    pub dependencies: AgentDependencies,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::extension_contract::Bindings::is_empty"
+    )]
+    pub bindings: crate::extension_contract::Bindings,
     #[serde(default)]
-    pub capabilities: RoleCapabilities,
+    pub capabilities: AgentCapabilities,
     #[serde(default)]
-    pub permissions: RolePermissions,
+    pub permissions: AgentPermissions,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memory: Option<RoleMemoryPolicy>,
+    pub memory: Option<AgentMemoryPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retrieval: Option<RoleRetrievalPolicy>,
+    pub retrieval: Option<AgentRetrievalPolicy>,
 }
 
-impl Default for RolePluginManifest {
+impl Default for AgentDefinitionManifest {
     fn default() -> Self {
         Self {
-            schema_version: ROLE_PLUGIN_SCHEMA_VERSION,
+            metadata: Default::default(),
+            schema_version: AGENT_DEFINITION_SCHEMA_VERSION,
             id: String::new(),
             name: String::new(),
             version: None,
             description: None,
             instructions: None,
             prompt_file: None,
-            workspace: RoleWorkspace::Bound,
-            dependencies: RoleDependencies::default(),
-            capabilities: RoleCapabilities::default(),
-            permissions: RolePermissions::default(),
+            workspace: AgentWorkspace::Bound,
+            dependencies: AgentDependencies::default(),
+            bindings: Default::default(),
+            capabilities: AgentCapabilities::default(),
+            permissions: AgentPermissions::default(),
             memory: None,
             retrieval: None,
         }
     }
 }
 
-impl RolePluginManifest {
+impl AgentDefinitionManifest {
     /// Validate structural invariants of the manifest against its directory `dir_id`.
     pub fn validate(&mut self, dir_id: &str) -> Result<(), String> {
-        if self.schema_version != ROLE_PLUGIN_SCHEMA_VERSION {
+        self.metadata.validate()?;
+        if self.schema_version != AGENT_DEFINITION_SCHEMA_VERSION {
             return Err(format!(
-                "unsupported role schema_version {} (expected {ROLE_PLUGIN_SCHEMA_VERSION})",
+                "unsupported role schema_version {} (expected {AGENT_DEFINITION_SCHEMA_VERSION})",
                 self.schema_version
             ));
         }
         if self.id.trim().is_empty() {
             self.id = dir_id.to_string();
         }
-        if !is_valid_role_id(&self.id) {
+        if !is_valid_agent_definition_id(&self.id) {
             return Err(format!(
                 "invalid role id '{}': must be strict kebab-case",
                 self.id
@@ -362,13 +372,27 @@ impl RolePluginManifest {
         }
         let mut seen_deps = std::collections::HashSet::new();
         for dep in &self.dependencies.tools {
-            if !is_valid_role_id(dep) {
+            if !is_valid_agent_definition_id(dep) {
                 return Err(format!(
                     "invalid tool dependency id '{dep}': must be strict kebab-case"
                 ));
             }
             if !seen_deps.insert(dep.as_str()) {
                 return Err(format!("duplicate tool dependency '{dep}'"));
+            }
+        }
+        for (name, binding) in &self.bindings.tools {
+            if !is_valid_tool_name(name)
+                || !self.capabilities.tools.contains(name)
+                || !self.dependencies.tools.contains(&binding.package)
+                || binding
+                    .version
+                    .as_deref()
+                    .is_some_and(|v| semver::VersionReq::parse(v).is_err())
+            {
+                return Err(format!(
+                    "invalid tool binding {name}: declare an exact capability, package dependency and valid version requirement"
+                ));
             }
         }
         let mut seen_tools = std::collections::HashSet::new();
@@ -381,8 +405,8 @@ impl RolePluginManifest {
         self.permissions.validate()?;
         if let Some(memory) = &self.memory
             && (memory.strategy != "hybrid"
-                || (memory.scope == RoleMemoryScope::None
-                    && (memory.profile || memory.write == RoleMemoryWrite::Turn)))
+                || (memory.scope == AgentMemoryScope::None
+                    && (memory.profile || memory.write == AgentMemoryWrite::Turn)))
         {
             return Err(
                 "memory requires strategy hybrid and an enabled scope for profiles or turn writes"
@@ -404,7 +428,7 @@ impl RolePluginManifest {
                     && self
                         .memory
                         .as_ref()
-                        .is_none_or(|m| m.scope == RoleMemoryScope::None)
+                        .is_none_or(|m| m.scope == AgentMemoryScope::None)
                 {
                     return Err(
                         "automatic memory retrieval requires an enabled memory scope".into(),
@@ -418,7 +442,7 @@ impl RolePluginManifest {
     /// Whether this role binds to a project workspace.
     #[must_use]
     pub fn workspace_bound(&self) -> bool {
-        matches!(self.workspace, RoleWorkspace::Bound)
+        matches!(self.workspace, AgentWorkspace::Bound)
     }
 
     /// Whether activating this role requires explicit user Admission
@@ -459,17 +483,17 @@ fn validate_tool_pattern(pattern: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A validated, disk-loaded Role Plugin package with its resolved prompt and
+/// A validated, disk-loaded agent definition package with its resolved prompt and
 /// deterministic SHA-256 digest.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ResolvedRolePlugin {
-    pub manifest: RolePluginManifest,
+pub struct ResolvedAgentDefinition {
+    pub manifest: AgentDefinitionManifest,
     pub resolved_instructions: Option<String>,
     pub root_dir: PathBuf,
     pub content_digest: String,
 }
 
-impl ResolvedRolePlugin {
+impl ResolvedAgentDefinition {
     /// Materialize the [`AgentIdentity`] for this plugin.
     #[must_use]
     pub fn identity(&self) -> AgentIdentity {
@@ -524,12 +548,12 @@ max_latency_ms = 800
 
     #[test]
     fn profiles_are_opt_in_and_need_a_scope() {
-        let mut m: RolePluginManifest = toml::from_str(&v5_base()).unwrap();
+        let mut m: AgentDefinitionManifest = toml::from_str(&v5_base()).unwrap();
         let policy = m.memory.as_mut().unwrap();
         assert!(!policy.profile);
         policy.profile = true;
-        policy.write = RoleMemoryWrite::Off;
-        policy.scope = RoleMemoryScope::None;
+        policy.write = AgentMemoryWrite::Off;
+        policy.scope = AgentMemoryScope::None;
         m.retrieval = None;
         assert!(m.validate("sec-auditor").is_err());
     }
@@ -547,14 +571,15 @@ max_latency_ms = 800
             let key = value.split_once(" = ").unwrap().0;
             let base = v5_base();
             let old = base.lines().find(|l| l.starts_with(key)).unwrap();
-            let mut m: RolePluginManifest = toml::from_str(&base.replace(old, value)).unwrap();
+            let mut m: AgentDefinitionManifest = toml::from_str(&base.replace(old, value)).unwrap();
             assert!(m.validate("sec-auditor").is_err(), "{value}");
         }
     }
 
     #[test]
     fn v5_role_parses_all_declarative_fields() {
-        let mut manifest: RolePluginManifest = toml::from_str(&v5_base()).expect("parse role.toml");
+        let mut manifest: AgentDefinitionManifest =
+            toml::from_str(&v5_base()).expect("parse role.toml");
         manifest.validate("sec-auditor").expect("valid manifest");
         assert_eq!(manifest.dependencies.tools, vec!["filesystem"]);
         assert_eq!(manifest.capabilities.tools.len(), 3);
@@ -575,16 +600,16 @@ max_latency_ms = 800
             "[permissions]",
             "[[capabilities.wasm]]\nname = \"audit\"\nmodule = \"tools/audit.wasm\"\ndescription = \"x\"\n\n[permissions]",
         );
-        assert!(toml::from_str::<RolePluginManifest>(&wasm).is_err());
+        assert!(toml::from_str::<AgentDefinitionManifest>(&wasm).is_err());
 
         let mcp = format!("{}\n[mcp.notes]\ncommand = \"npx\"\nargs = []\n", v5_base());
-        assert!(toml::from_str::<RolePluginManifest>(&mcp).is_err());
+        assert!(toml::from_str::<AgentDefinitionManifest>(&mcp).is_err());
 
         let admit_mcp = v5_base().replace(
             "tools = [\"read\", \"search_text\", \"mcp__*\"]",
             "tools = [\"read\"]\nadmit_mcp = [\"*\"]",
         );
-        assert!(toml::from_str::<RolePluginManifest>(&admit_mcp).is_err());
+        assert!(toml::from_str::<AgentDefinitionManifest>(&admit_mcp).is_err());
     }
 
     #[test]
@@ -595,7 +620,7 @@ max_latency_ms = 800
             "[entry.desktop]\nwidget = 'graph'",
         ] {
             let raw = format!("{}\n{extra}", v5_base());
-            assert!(toml::from_str::<RolePluginManifest>(&raw).is_err());
+            assert!(toml::from_str::<AgentDefinitionManifest>(&raw).is_err());
         }
     }
 
@@ -603,16 +628,16 @@ max_latency_ms = 800
     fn old_schema_versions_are_rejected() {
         for old in [1, 2, 3, 4] {
             let raw = v5_base().replace("schema_version = 5", &format!("schema_version = {old}"));
-            let mut manifest: RolePluginManifest = toml::from_str(&raw).expect("shape parses");
+            let mut manifest: AgentDefinitionManifest = toml::from_str(&raw).expect("shape parses");
             assert!(manifest.validate("sec-auditor").is_err());
         }
     }
 
     #[test]
     fn a_data_only_profile_validates_and_needs_no_admission_while_confined() {
-        let mut manifest = RolePluginManifest {
+        let mut manifest = AgentDefinitionManifest {
             id: "philosophist".into(),
-            workspace: RoleWorkspace::Unbound,
+            workspace: AgentWorkspace::Unbound,
             ..Default::default()
         };
         manifest.validate("philosophist").expect("valid");
@@ -626,16 +651,16 @@ max_latency_ms = 800
 
     #[test]
     fn refuses_invalid_ids_paths_and_patterns() {
-        let mut traversal = RolePluginManifest {
+        let mut traversal = AgentDefinitionManifest {
             id: "bad-plugin".into(),
             prompt_file: Some("../secret.md".into()),
             ..Default::default()
         };
         assert!(traversal.validate("bad-plugin").is_err());
 
-        let bad_pattern = RolePluginManifest {
+        let bad_pattern = AgentDefinitionManifest {
             id: "bad-pattern".into(),
-            capabilities: RoleCapabilities {
+            capabilities: AgentCapabilities {
                 tools: vec!["*read".into()],
             },
             ..Default::default()
@@ -643,7 +668,7 @@ max_latency_ms = 800
         let mut bad_pattern = bad_pattern;
         assert!(bad_pattern.validate("bad-pattern").is_err());
 
-        let mut reserved = RolePluginManifest {
+        let mut reserved = AgentDefinitionManifest {
             id: "approve".into(),
             ..Default::default()
         };

@@ -71,6 +71,7 @@ impl SubAgentProfile {
     pub fn selection(&self) -> ToolSelection {
         ToolSelection {
             scope: self.tool_policy.scope(),
+            bindings: Default::default(),
             variants: self
                 .variant_pins
                 .iter()

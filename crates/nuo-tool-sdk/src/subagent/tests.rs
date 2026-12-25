@@ -315,7 +315,7 @@ fn role_task_intersects_model_role_host_and_runtime_grants() {
         Arc::new(make("execute_command")),
         Arc::new(make("todo")),
     ]);
-    let role = nuo_protocol::AgentRoleProfile::with_identity("scout", Default::default())
+    let role = nuo_protocol::AgentDefinition::with_identity("scout", Default::default())
         .with_tools(ToolSelection::from_allowlist([
             "search_*",
             "read_url",
@@ -324,7 +324,7 @@ fn role_task_intersects_model_role_host_and_runtime_grants() {
             "todo",
             "code_query",
         ]));
-    let template = SpawnTemplate::from_role(role);
+    let template = SpawnTemplate::from_definition(role);
     let selected = template.resolve_tools(
         &pool,
         &test_model(),
@@ -348,10 +348,10 @@ fn role_task_intersects_model_role_host_and_runtime_grants() {
 #[test]
 fn aliases_cannot_grant_a_different_capability() {
     let tool = make("alias_only");
-    let role = nuo_protocol::AgentRoleProfile::with_identity("scout", Default::default());
-    let template = SpawnTemplate::from_role(role);
+    let role = nuo_protocol::AgentDefinition::with_identity("scout", Default::default());
+    let template = SpawnTemplate::from_definition(role);
     assert_eq!(tool.aliases(), ["search_web"]);
-    assert!(template.role.tools.scope.admits("search_web"));
+    assert!(template.definition.tools.scope.admits("search_web"));
     assert!(!template.tool_policy.admits(&tool));
     let pool = ToolSet::from_tools(vec![Arc::new(tool) as Arc<dyn Tool>]);
     assert!(

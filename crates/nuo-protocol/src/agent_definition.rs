@@ -1,6 +1,6 @@
-//! A role describes an identity and tool selection for an agent.
+//! An agent definition describes an identity and tool selection for an agent.
 //!
-//! The same [`AgentRoleProfile`] can staff a session or be constrained by
+//! The same [`AgentDefinition`] can staff a session or be constrained by
 //! a [`crate::SpawnTemplate`] for a delegated task. Agent lifetimes, spawning and
 //! role changes belong to the runtime. This module only carries data.
 use std::borrow::Cow;
@@ -8,8 +8,8 @@ use std::borrow::Cow;
 use serde::{Deserialize, Serialize};
 
 use crate::BuiltinTool;
-use crate::role_plugin::RolePermissions;
-use crate::{AgentIdentity, ResolvedRolePlugin, ToolSelection};
+use crate::agent_manifest::AgentPermissions;
+use crate::{AgentIdentity, ResolvedAgentDefinition, ToolSelection};
 
 /// User-tunable agent runtime behaviour.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -24,10 +24,10 @@ pub struct AgentRuntimeConfig {
     pub skip_interactive_input: bool,
 }
 
-/// A declarative agent role profile: an identity, its admitted tools, its
+/// An agent definition: an identity, its admitted tools, its
 /// instruction sources, and its execution knobs.
 #[derive(Debug, Clone)]
-pub struct AgentRoleProfile {
+pub struct AgentDefinition {
     /// The role's name, e.g. `"developer"`.
     pub name: Cow<'static, str>,
     /// Who this principal is and what it is for.
@@ -41,10 +41,10 @@ pub struct AgentRoleProfile {
     /// MCP server subscription patterns (e.g. `["*"]` or `["obsidian", "phil*"]`).
     pub admit_mcp: Vec<String>,
     /// Declared permission posture and host capability requirements.
-    pub permissions: RolePermissions,
+    pub permissions: AgentPermissions,
 }
 
-impl AgentRoleProfile {
+impl AgentDefinition {
     /// Build a role from an identity with full default scope and attended behaviour.
     pub fn with_identity(name: impl Into<Cow<'static, str>>, identity: AgentIdentity) -> Self {
         Self {
@@ -54,12 +54,12 @@ impl AgentRoleProfile {
             config: AgentRuntimeConfig::default(),
             unattended: false,
             admit_mcp: vec!["*".to_string()],
-            permissions: RolePermissions::default(),
+            permissions: AgentPermissions::default(),
         }
     }
 
     /// Attach declared permission requirements. Builder-style.
-    pub fn with_permissions(mut self, permissions: RolePermissions) -> Self {
+    pub fn with_permissions(mut self, permissions: AgentPermissions) -> Self {
         self.permissions = permissions;
         self
     }
@@ -77,7 +77,7 @@ impl AgentRoleProfile {
     /// developer session carries no role prose.
     pub fn developer() -> Self {
         Self::with_identity("developer", AgentIdentity::default())
-            .with_tools(MainAgentRole::Developer.tool_selection())
+            .with_tools(AgentSelection::Developer.tool_selection())
     }
 
     /// Narrow the capability scope. Builder-style.
@@ -98,10 +98,10 @@ impl AgentRoleProfile {
         self
     }
 
-    /// Materialize a [`MainAgentRole`] onto a product's base [`AgentIdentity`].
-    pub fn from_role(role: MainAgentRole, base: &AgentIdentity) -> Self {
+    /// Materialize a [`AgentSelection`] onto a product's base [`AgentIdentity`].
+    pub fn from_selection(role: AgentSelection, base: &AgentIdentity) -> Self {
         match role {
-            MainAgentRole::Developer => {
+            AgentSelection::Developer => {
                 let id = if base.preamble().is_empty() {
                     Self::developer().identity
                 } else {
@@ -114,19 +114,23 @@ impl AgentRoleProfile {
 
     /// Use the same resolved identity, permission rules and tool declaration
     /// for a session role and a role constrained by a spawn template.
-    pub fn from_plugin(plugin: &ResolvedRolePlugin) -> Self {
+    pub fn from_plugin(plugin: &ResolvedAgentDefinition) -> Self {
         Self::with_identity(plugin.manifest.id.clone(), plugin.identity())
-            .with_tools(ToolSelection::from_allowlist(
-                &plugin.manifest.capabilities.tools,
-            ))
+            .with_tools(
+                ToolSelection::from_allowlist(&plugin.manifest.capabilities.tools)
+                    .with_bindings(plugin.manifest.bindings.clone()),
+            )
             .with_permissions(plugin.manifest.permissions.clone())
     }
 
     /// Rehydrate a session's frozen role without consulting an installed
     /// package or re-applying current role defaults to its grants.
-    pub fn from_manifest(manifest: &ThreadRoleManifest) -> Self {
+    pub fn from_manifest(manifest: &ThreadAgentSnapshot) -> Self {
         Self::with_identity(manifest.role_id.clone(), manifest.identity.clone())
-            .with_tools(ToolSelection::from_allowlist(&manifest.tools))
+            .with_tools(
+                ToolSelection::from_allowlist(&manifest.tools)
+                    .with_bindings(manifest.bindings.clone()),
+            )
             .with_mcp_admission(manifest.admit_mcp.clone())
             .with_permissions(manifest.permissions.clone())
     }
@@ -134,9 +138,9 @@ impl AgentRoleProfile {
 
 /// An immutable, self-contained snapshot of a session's governing role manifest.
 /// Captured at session birth to guarantee hermetic restoration and deterministic prompt caching,
-/// completely decoupled from external mutable Role Plugin packages on disk.
+/// completely decoupled from external mutable agent definition packages on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ThreadRoleManifest {
+pub struct ThreadAgentSnapshot {
     pub role_id: String,
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -146,19 +150,24 @@ pub struct ThreadRoleManifest {
     pub identity: AgentIdentity,
     #[serde(default)]
     pub tools: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::extension_contract::Bindings::is_empty"
+    )]
+    pub bindings: crate::extension_contract::Bindings,
     #[serde(default)]
     pub admit_mcp: Vec<String>,
     #[serde(default)]
-    pub permissions: RolePermissions,
+    pub permissions: AgentPermissions,
     #[serde(default)]
     pub created_at_s: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memory: Option<crate::RoleMemoryPolicy>,
+    pub memory: Option<crate::AgentMemoryPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retrieval: Option<crate::RoleRetrievalPolicy>,
+    pub retrieval: Option<crate::AgentRetrievalPolicy>,
 }
 
-impl ThreadRoleManifest {
+impl ThreadAgentSnapshot {
     pub fn new(
         role_id: impl Into<String>,
         name: impl Into<String>,
@@ -172,7 +181,8 @@ impl ThreadRoleManifest {
             identity,
             tools: vec!["*".to_string()],
             admit_mcp: vec!["*".to_string()],
-            permissions: RolePermissions::default(),
+            permissions: AgentPermissions::default(),
+            bindings: Default::default(),
             created_at_s: 0,
             memory: None,
             retrieval: None,
@@ -206,7 +216,7 @@ impl ThreadRoleManifest {
 
     /// Build a manifest for standard developer role.
     pub fn developer() -> Self {
-        let profile = AgentRoleProfile::developer();
+        let profile = AgentDefinition::developer();
         Self {
             role_id: "developer".to_string(),
             name: "developer".to_string(),
@@ -215,12 +225,13 @@ impl ThreadRoleManifest {
             ),
             instructions: profile.identity.directive.clone(),
             identity: profile.identity,
-            tools: MainAgentRole::DEVELOPER_TOOLS
+            tools: AgentSelection::DEVELOPER_TOOLS
                 .iter()
                 .map(|t| t.as_str().to_string())
                 .collect(),
             admit_mcp: vec!["*".to_string()],
-            permissions: RolePermissions::default(),
+            permissions: AgentPermissions::default(),
+            bindings: Default::default(),
             created_at_s: 0,
             memory: None,
             retrieval: None,
@@ -239,30 +250,30 @@ impl ThreadRoleManifest {
 /// Built-in role for an interactive MainAgent.
 ///
 /// Nuo ships only `developer` as a compiled-in default; domain roles such as
-/// `philosophist` and `ops` live as standalone Role Plugin packages.
+/// `philosophist` and `ops` live as standalone agent definition packages.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum MainAgentRole {
+pub enum AgentSelection {
     /// The default developer role (full native capabilities with workspace).
     #[default]
     Developer,
 }
 
-impl MainAgentRole {
+impl AgentSelection {
     /// Every built-in main role in its canonical display order.
-    pub const ALL: &[MainAgentRole] = &[MainAgentRole::Developer];
+    pub const ALL: &[AgentSelection] = &[AgentSelection::Developer];
 
-    /// The stable string name used in `/role <name>`.
+    /// The stable string name used in `/agent <name>`.
     pub fn as_str(self) -> &'static str {
         match self {
-            MainAgentRole::Developer => "developer",
+            AgentSelection::Developer => "developer",
         }
     }
 
     /// Parse a built-in role name (case-insensitive). Returns `None` for an unknown name.
     pub fn parse(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
-            "developer" | "dev" | "code" | "coder" | "default" => Some(MainAgentRole::Developer),
+            "developer" | "dev" | "code" | "coder" | "default" => Some(AgentSelection::Developer),
             _ => None,
         }
     }
@@ -270,14 +281,14 @@ impl MainAgentRole {
     /// A short human description of what this role does, for confirmations.
     pub fn description(self) -> &'static str {
         match self {
-            MainAgentRole::Developer => "the default developer role (full native capabilities)",
+            AgentSelection::Developer => "the default developer role (full native capabilities)",
         }
     }
 
     /// Default confinement posture for this role when starting without an explicit override.
     pub fn default_confined(self) -> bool {
         match self {
-            MainAgentRole::Developer => true,
+            AgentSelection::Developer => true,
         }
     }
 
@@ -301,8 +312,8 @@ impl MainAgentRole {
 
     pub fn tool_selection(self) -> ToolSelection {
         match self {
-            MainAgentRole::Developer => {
-                ToolSelection::only_builtin(MainAgentRole::DEVELOPER_TOOLS.iter().copied())
+            AgentSelection::Developer => {
+                ToolSelection::only_builtin(AgentSelection::DEVELOPER_TOOLS.iter().copied())
             }
         }
     }
@@ -315,7 +326,7 @@ mod tests {
 
     #[test]
     fn with_identity_is_unrestricted_and_attended() {
-        let p = AgentRoleProfile::with_identity("developer", AgentIdentity::new("n", "m"));
+        let p = AgentDefinition::with_identity("developer", AgentIdentity::new("n", "m"));
         assert_eq!(p.name, "developer");
         assert!(!p.unattended);
         assert_eq!(p.tools.scope, crate::CapabilityScope::All);
@@ -331,7 +342,7 @@ mod tests {
 
     #[test]
     fn builders_override_defaults() {
-        let p = AgentRoleProfile::with_identity("ops", AgentIdentity::default())
+        let p = AgentDefinition::with_identity("ops", AgentIdentity::default())
             .with_unattended(true)
             .with_runtime_config(AgentRuntimeConfig {
                 hard_stop_turns: 7,
@@ -350,30 +361,33 @@ mod tests {
 
     #[test]
     fn role_round_trips_through_parse() {
-        for role in MainAgentRole::ALL {
-            let parsed = MainAgentRole::parse(role.as_str());
+        for role in AgentSelection::ALL {
+            let parsed = AgentSelection::parse(role.as_str());
             assert_eq!(parsed, Some(*role), "{} should parse back", role.as_str());
         }
         assert_eq!(
-            MainAgentRole::parse("Coder"),
-            Some(MainAgentRole::Developer)
+            AgentSelection::parse("Coder"),
+            Some(AgentSelection::Developer)
         );
-        assert_eq!(MainAgentRole::parse("dev"), Some(MainAgentRole::Developer));
+        assert_eq!(
+            AgentSelection::parse("dev"),
+            Some(AgentSelection::Developer)
+        );
         // Domain roles are external plugins, not built-in presets.
-        assert!(MainAgentRole::parse("philosophist").is_none());
-        assert!(MainAgentRole::parse("ops").is_none());
-        assert!(MainAgentRole::parse("wizard").is_none());
+        assert!(AgentSelection::parse("philosophist").is_none());
+        assert!(AgentSelection::parse("ops").is_none());
+        assert!(AgentSelection::parse("wizard").is_none());
     }
 
     #[test]
     fn developer_role_preserves_base_identity_and_default_is_preamble_free() {
         let base = AgentIdentity::from_mission("an expert AI coding assistant");
-        let dev = AgentRoleProfile::from_role(MainAgentRole::Developer, &base);
+        let dev = AgentDefinition::from_selection(AgentSelection::Developer, &base);
         assert_eq!(dev.identity.preamble(), base.preamble());
         assert_eq!(dev.name, "developer");
-        assert!(MainAgentRole::Developer.default_confined());
+        assert!(AgentSelection::Developer.default_confined());
 
-        let default_dev = AgentRoleProfile::developer();
+        let default_dev = AgentDefinition::developer();
         assert!(
             default_dev.identity.preamble().is_empty(),
             "the default developer role must not emit a persona directive"
@@ -383,7 +397,7 @@ mod tests {
     #[test]
     fn developer_role_excludes_ast_code_query_and_recall_memory() {
         let base = AgentIdentity::from_mission("coding assistant");
-        let dev = AgentRoleProfile::from_role(MainAgentRole::Developer, &base);
+        let dev = AgentDefinition::from_selection(AgentSelection::Developer, &base);
         let crate::CapabilityScope::Only(names) = &dev.tools.scope else {
             panic!("developer must be scoped with explicit tools");
         };
@@ -406,7 +420,7 @@ mod tests {
 
     #[test]
     fn frozen_role_keeps_its_empty_grants_and_deny_rules() {
-        let mut snapshot = ThreadRoleManifest::new(
+        let mut snapshot = ThreadAgentSnapshot::new(
             "reviewer",
             "Review",
             AgentIdentity::from_directive("Inspect the supplied text."),
@@ -414,7 +428,7 @@ mod tests {
         .with_tools(Vec::new())
         .with_admit_mcp(Vec::new());
         snapshot.permissions.deny.push("read".into());
-        let role = AgentRoleProfile::from_manifest(&snapshot);
+        let role = AgentDefinition::from_manifest(&snapshot);
         assert_eq!(role.name, snapshot.role_id);
         assert_eq!(role.identity, snapshot.identity);
         assert_eq!(role.permissions, snapshot.permissions);
@@ -424,9 +438,12 @@ mod tests {
 
     #[test]
     fn session_role_manifest_defaults_and_serde() {
-        let dev_manifest = ThreadRoleManifest::developer();
+        let dev_manifest = ThreadAgentSnapshot::developer();
         assert_eq!(dev_manifest.role_id, "developer");
-        assert_eq!(dev_manifest.builtin_tools(), MainAgentRole::DEVELOPER_TOOLS);
+        assert_eq!(
+            dev_manifest.builtin_tools(),
+            AgentSelection::DEVELOPER_TOOLS
+        );
         assert!(
             !dev_manifest
                 .tools
@@ -438,7 +455,7 @@ mod tests {
         );
 
         let serialized = serde_json::to_string(&dev_manifest).expect("serialize manifest");
-        let deserialized: ThreadRoleManifest =
+        let deserialized: ThreadAgentSnapshot =
             serde_json::from_str(&serialized).expect("deserialize manifest");
         assert_eq!(dev_manifest, deserialized);
     }

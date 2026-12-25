@@ -35,3 +35,8 @@ See [ADR-0029](0029-local-retrieval-contract.md) for the local retrieval contrac
 | [ADR-0029](0029-local-retrieval-contract.md) | Local retrieval through admitted tool plugins | Accepted | 2026-12-24 |
 | [ADR-0030](0030-server-and-client-plugins.md) | Server and client plugin ownership | Accepted | 2026-12-24 |
 | [ADR-0031](0031-role-and-spawn-catalog.md) | Shared role model and spawn catalog | Accepted | 2026-12-24 |
+| [ADR-0032](0032-agent-definitions.md) | Agent definitions and delegation relations | Accepted | 2026-12-25 |
+| [ADR-0033](0033-extension-naming.md) | Separate repository names from extension identity | Proposed | 2026-12-25 |
+| [ADR-0034](0034-extension-metadata.md) | Shared extension package metadata | Accepted | 2026-12-25 |
+| [ADR-0035](0035-extension-provides.md) | Describe extensions through provides | Accepted | 2026-12-25 |
+| [ADR-0036](0036-extension-member-binding.md) | Bind extension members at activation | Accepted | 2026-12-25 |

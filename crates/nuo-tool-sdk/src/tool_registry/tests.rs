@@ -309,6 +309,11 @@ struct CapTool {
 }
 #[async_trait]
 impl Tool for CapTool {
+    fn package(&self) -> Option<(&str, Option<&str>)> {
+        self.variant
+            .strip_prefix("plugin-")
+            .map(|id| (id, Some("1.2.0")))
+    }
     fn name(&self) -> &str {
         self.name
     }
@@ -547,7 +552,7 @@ fn tool_pool_declaration_and_resolution() {
 
     let decl = ToolDeclaration::new(
         "code_analyst",
-        nuo_protocol::AgentKind::Root,
+        nuo_protocol::AgentRelation::Root,
         CapabilityScope::only(["read", "search_text"]),
     );
     pool.declare(decl.clone());
@@ -670,4 +675,38 @@ fn builtin_tool_scope_and_typed_selection() {
     assert!(agent.scope.admits("execute_command"));
     assert!(!agent.scope.admits("unknown_tool"));
     assert!(!agent.scope.admits_builtin(BuiltinTool::Read));
+}
+
+#[test]
+fn package_binding_is_a_hard_constraint() {
+    let pool = ToolSet::from_tools([
+        cap("read_url", "plugin-b", false),
+        cap("read_url", "plugin-a", true),
+    ]);
+    let mut agent = ToolSelection::only(["read_url"]);
+    let limits = ToolSelection::unrestricted();
+    assert!(pool.default_view().is_empty());
+    assert!(pool.resolve_for(&model(true), &agent, &limits).is_empty());
+    for (id, req, vision, expected) in [
+        ("b", "^1", false, 1),
+        ("b", "^2", true, 0),
+        ("missing", "*", true, 0),
+        ("a", "*", false, 0),
+        ("a", "*", true, 1),
+    ] {
+        agent.bindings.tools.insert(
+            "read_url".into(),
+            nuo_protocol::extension_contract::ToolBinding {
+                package: id.into(),
+                version: Some(req.into()),
+            },
+        );
+        let tools = pool.resolve_for(&model(vision), &agent, &limits);
+        assert_eq!(tools.len(), expected);
+        let audit = ToolPool::new(pool.clone()).snapshot(&agent, &model(vision));
+        assert_eq!(audit.capabilities[0].admitted, expected == 1);
+        if let Some(tool) = tools.first() {
+            assert_eq!(tool.package().map(|p| p.0), Some(id));
+        }
+    }
 }
