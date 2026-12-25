@@ -41,6 +41,8 @@ pub struct Orchestration {
     pub strategy: Strategy,
     #[serde(default)]
     pub change_keys: bool,
+    #[serde(default)]
+    pub receipt_diagnostics: bool,
 }
 
 /// Host implementations share the guest's bounded event/action contract.
@@ -106,7 +108,7 @@ impl BundleManifest {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b))
             || o.abi != 2
-            || (!o.strategy.is_wasm() && o.change_keys)
+            || (!o.strategy.is_wasm() && (o.change_keys || o.receipt_diagnostics))
             || o.state_version == 0
             || !(1..=8).contains(&o.agents.len())
             || o.agents

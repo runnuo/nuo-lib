@@ -33,7 +33,8 @@ control-free strings up to 96 bytes. Versions follow the [shared package contrac
 and use SemVer. Declare 1–8 distinct roles, a positive
 state version and 1–16 actions with distinct IDs. The guest follows
 [decision ABI 2](app-v2.md). Set `orchestration.change_keys` to opt into
-change inputs.
+change inputs, and `orchestration.receipt_diagnostics` to opt into
+host-attested receipt statuses and observation timestamps.
 
 At the top level, `agent_templates` may list a subset of the declared
 roles. Each requires a confined, inline `agents/<id>/agent.toml`. Set
@@ -48,7 +49,8 @@ Installing a revision never makes its templates active.
 
 The optional `orchestration.strategy` selects one implementation. The
 default `wasm` requires `app.wasm`. Set `pipeline` or `parallel` for a
-data-only package. Omit the binary and keep `change_keys` disabled for
+data-only package. Omit the binary and keep `change_keys` and
+`receipt_diagnostics` disabled for
 both. All three use ABI 2 events, ordered receipts and host validation.
 
 * Pipeline requests one agent at a time in declaration order. Each agent
@@ -79,7 +81,11 @@ See [the Agent migration](../adr/0032-agent-definitions.md).
   plain-text fallback. Treat text as data. A stale binding can fail even
   after discovery succeeds. Refresh before offering another action.
 * `status` shows state and attempts. `report` returns the most recent
-  retained detail for the revision, including failure details. `trigger`
+  retained detail for the revision, including failure details. When the
+  workflow commits a host-verified `structured_report`, `report` renders it
+  as a structured `UiView` (with source provenance, verification status,
+  receipt diagnostics, and a consistent plain-text fallback). Plain-text and
+  legacy reports continue to return a text view. `trigger`
   requests processing through the schedule's dedicated topic. Reuse the
   event ID on retry within the host's deduplication window. Acceptance
   does not imply completion.

@@ -5,6 +5,7 @@ pub mod bundle;
 pub mod inputs;
 pub mod management;
 pub mod readiness;
+pub mod report;
 pub mod runtime;
 pub mod setup;
 use serde::{Deserialize, Serialize};

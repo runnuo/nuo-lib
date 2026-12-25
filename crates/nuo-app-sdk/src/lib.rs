@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 pub use serde_json::{Value, json};
 pub const ABI: u32 = 2;
+pub const WORKFLOW_REPORT_VERSION: u32 = 1;
 pub const MAX_STATE: usize = 64 * 1024;
 pub const MAX_INPUT: usize = 512 * 1024;
 pub const MAX_OUTPUT: usize = 96 * 1024;
@@ -39,12 +40,29 @@ pub struct Change {
     pub keys: Vec<String>,
 }
 
+/// Bounded host-observed read outcome for a task.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadStatus {
+    Confirmed,
+    NotCalled,
+    Truncated,
+    InvalidArticle,
+    InvalidSequence,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub role: String,
     pub answer: Option<String>,
     pub observation: Option<Observation>,
+    /// Present only when the workflow manifest opts into `receipt_diagnostics = true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_status: Option<ReadStatus>,
+    /// Host-attested Unix timestamp (seconds) when the task settled or page was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_at: Option<i64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -53,6 +71,119 @@ pub struct Observation {
     pub url: String,
     pub digest: String,
     pub quoted_fields: Vec<String>,
+}
+
+/// Semantic verification status of a conclusion or diagnostic.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceStatus {
+    Verified,
+    Conflict,
+    Expired,
+    Truncated,
+    Unverified,
+    Missing,
+}
+
+/// Read receipt status recorded on one evidence item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReceiptStatus {
+    Confirmed,
+    NotCalled,
+    Truncated,
+    InvalidArticle,
+    InvalidSequence,
+    Missing,
+}
+
+impl From<ReadStatus> for ReceiptStatus {
+    fn from(value: ReadStatus) -> Self {
+        match value {
+            ReadStatus::Confirmed => Self::Confirmed,
+            ReadStatus::NotCalled => Self::NotCalled,
+            ReadStatus::Truncated => Self::Truncated,
+            ReadStatus::InvalidArticle => Self::InvalidArticle,
+            ReadStatus::InvalidSequence => Self::InvalidSequence,
+        }
+    }
+}
+
+/// One traceable source observation backing a conclusion or explaining rejection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceRecord {
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
+    #[serde(default)]
+    pub quote_verified: bool,
+    pub receipt_status: ReceiptStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub receipt_digest: Option<String>,
+    pub observed_at: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// One conclusion (verified, conflicted, expired, truncated, unverified, or missing).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Conclusion {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    pub status: EvidenceStatus,
+    #[serde(default)]
+    pub changed: bool,
+    pub evidence_cycle: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence: Vec<EvidenceRecord>,
+}
+
+/// Source-level or cycle-level diagnostic entry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportDiagnostic {
+    pub status: EvidenceStatus,
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub receipt_status: Option<ReceiptStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_at: Option<i64>,
+}
+
+/// Bounded, self-contained structured report persisted per cycle by the host.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StructuredReport {
+    pub version: u32,
+    pub cycle: u64,
+    #[serde(default)]
+    pub deferred: bool,
+    #[serde(default)]
+    pub review_required: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub milestone: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conclusions: Vec<Conclusion>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<ReportDiagnostic>,
 }
 
 /// Independent model work. Results always follow the input order.
@@ -103,6 +234,8 @@ pub enum Action {
         success: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         findings: Vec<Finding>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        structured_report: Option<StructuredReport>,
     },
 }
 
@@ -113,6 +246,7 @@ impl Action {
             report: reason.into(),
             success: false,
             findings: vec![],
+            structured_report: None,
         }
     }
 }

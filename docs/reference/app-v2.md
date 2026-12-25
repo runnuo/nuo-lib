@@ -73,3 +73,20 @@ with local policy before starting work. The host supplies no upstream
 summary, URL, report, state or authorization through this member.
 A consumer can receive only the latest eligible update. There is no
 ordered backlog or guarantee of delivery of every intermediate change.
+
+## Optional receipt diagnostics and structured reports
+
+A WASM guest may declare `receipt_diagnostics = true` in the orchestration
+declaration to receive host-attested `read_status` and `observed_at` (Unix
+seconds) on each `Receipt`. Older strict ABI 2 guests omit this flag and keep
+the original receipt shape.
+
+Any ABI 2 guest may include an optional `structured_report` (`version = 1`) on
+`Action::Commit` alongside the plain-text `report` string. The host validates
+all bounds, identifiers, URLs, digests, cycle identity, and host-attested read
+receipts before persisting the structured report per cycle in the schedule
+ledger. A failed cycle cannot commit `verified` conclusions, and a guest cannot
+attest a fresh `confirmed` read receipt not observed by the host in that cycle.
+When present, `Operation::Report` projects the structured report into a bounded
+`UiView` with a matching plain-text fallback; plain-text workflows without
+`structured_report` keep their original text view.

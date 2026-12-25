@@ -31,6 +31,8 @@ pub struct RunSummary {
     pub changes: Option<usize>,
     pub report: Option<String>,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub structured: Option<super::report::WorkflowReport>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,7 +65,17 @@ impl ChangeReview {
                 run.outcome,
                 run.changes.unwrap_or_default()
             ));
-            if let Some(detail) = &run.report {
+            if let Some(structured) = &run.structured {
+                lines.extend(
+                    structured
+                        .lines()
+                        .into_iter()
+                        .map(|line| format!("Report | {line}")),
+                );
+                if run.truncated {
+                    lines.push("Report truncated".into());
+                }
+            } else if let Some(detail) = &run.report {
                 lines.extend(
                     detail
                         .lines()
