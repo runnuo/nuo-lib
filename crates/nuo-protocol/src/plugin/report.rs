@@ -31,6 +31,9 @@ const MAX_DIAGNOSTICS: usize = 32;
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceStatus {
     Verified,
+    /// Completed non-receipt workflow verdict (e.g. review or local triage)
+    /// that does not claim host-attested external read receipts.
+    Reported,
     Conflict,
     Expired,
     Truncated,
@@ -43,6 +46,7 @@ impl EvidenceStatus {
     pub fn label(self) -> &'static str {
         match self {
             Self::Verified => "verified",
+            Self::Reported => "reported",
             Self::Conflict => "conflict",
             Self::Expired => "expired",
             Self::Truncated => "truncated",
@@ -55,6 +59,7 @@ impl EvidenceStatus {
     pub fn tone(self) -> UiTone {
         match self {
             Self::Verified => UiTone::Success,
+            Self::Reported => UiTone::Accent,
             Self::Conflict | Self::Truncated => UiTone::Danger,
             Self::Expired | Self::Unverified => UiTone::Warning,
             Self::Missing => UiTone::Muted,
@@ -267,6 +272,9 @@ impl WorkflowReport {
                     }))
             {
                 return Err("verified conclusion requires confirmed evidence receipts".into());
+            }
+            if conclusion.status == EvidenceStatus::Reported && conclusion.value.is_none() {
+                return Err("reported conclusion requires a value".into());
             }
             for item in &conclusion.evidence {
                 if !valid_short_token(&item.source, 64)

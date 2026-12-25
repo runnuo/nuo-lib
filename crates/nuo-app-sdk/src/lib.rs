@@ -78,6 +78,9 @@ pub struct Observation {
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceStatus {
     Verified,
+    /// Completed non-receipt workflow verdict (e.g. code review or local audit)
+    /// that does not claim host-attested external read receipts.
+    Reported,
     Conflict,
     Expired,
     Truncated,

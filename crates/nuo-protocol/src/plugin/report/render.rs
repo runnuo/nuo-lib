@@ -143,19 +143,26 @@ fn format_diff_entry(entry: &ConclusionDiff) -> String {
 }
 
 impl WorkflowReport {
+    fn status_badge(&self) -> (&'static str, UiTone) {
+        if self.review_required {
+            ("review required", UiTone::Warning)
+        } else if self
+            .conclusions
+            .iter()
+            .any(|c| c.status == EvidenceStatus::Verified)
+        {
+            ("verified", UiTone::Success)
+        } else {
+            ("completed", UiTone::Accent)
+        }
+    }
+
     /// Deterministic plain-text lines shared by CLI and management projections.
     #[must_use]
     pub fn lines(&self) -> Vec<String> {
         let mut out = Vec::new();
-        let mut header = format!(
-            "Cycle {} · {}",
-            self.cycle,
-            if self.review_required {
-                "review required"
-            } else {
-                "verified"
-            }
-        );
+        let (status_label, _) = self.status_badge();
+        let mut header = format!("Cycle {} · {status_label}", self.cycle);
         if self.deferred {
             header.push_str(" · deferred");
         }
@@ -225,19 +232,8 @@ impl WorkflowReport {
         outcome: Option<WorkflowOutcome>,
     ) -> UiView {
         let mut children = Vec::new();
-        let mut badges = vec![UiNode::badge(
-            "status",
-            if self.review_required {
-                "review required"
-            } else {
-                "verified"
-            },
-            if self.review_required {
-                UiTone::Warning
-            } else {
-                UiTone::Success
-            },
-        )];
+        let (status_label, status_tone) = self.status_badge();
+        let mut badges = vec![UiNode::badge("status", status_label, status_tone)];
         if self.deferred {
             badges.push(UiNode::badge("deferred", "deferred", UiTone::Muted));
         }
@@ -445,13 +441,8 @@ impl WorkflowReport {
         }
 
         let summary_line = format!(
-            "Cycle {} · {} · {} conclusions",
+            "Cycle {} · {status_label} · {} conclusions",
             self.cycle,
-            if self.review_required {
-                "review required"
-            } else {
-                "verified"
-            },
             self.conclusions.len()
         );
         let fallback = self.render_text(schedule, finished, outcome);
@@ -478,13 +469,9 @@ impl WorkflowReport {
             sanitize_inline(schedule),
             self.cycle
         ));
+        let (status_label, _) = self.status_badge();
         out.push_str(&format!(
-            "- **Status**: {}{}\n",
-            if self.review_required {
-                "review required"
-            } else {
-                "verified"
-            },
+            "- **Status**: {status_label}{}\n",
             if self.deferred { " (deferred)" } else { "" }
         ));
         if let Some(outcome) = outcome {

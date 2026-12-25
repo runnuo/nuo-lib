@@ -142,8 +142,10 @@ impl WorkflowReport {
                 }
                 (Some(before), Some(after)) => {
                     if before.status != after.status {
-                        let kind = if before.status == EvidenceStatus::Verified
-                            && after.status == EvidenceStatus::Missing
+                        let kind = if matches!(
+                            before.status,
+                            EvidenceStatus::Verified | EvidenceStatus::Reported
+                        ) && after.status == EvidenceStatus::Missing
                         {
                             DiffKind::Removed
                         } else {

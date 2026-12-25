@@ -130,6 +130,65 @@ fn rejects_unconfirmed_verified_conclusion_and_malformed_fields() {
 }
 
 #[test]
+fn non_receipt_reported_conclusions_validate_render_and_stay_out_of_verified_only_export() {
+    let mut report = WorkflowReport {
+        version: WORKFLOW_REPORT_VERSION,
+        cycle: 1,
+        deferred: false,
+        review_required: false,
+        milestone: None,
+        summary: Some("Correctness and test coverage approved.".into()),
+        conclusions: vec![
+            Conclusion {
+                key: "recommendation".into(),
+                value: Some("approved".into()),
+                status: EvidenceStatus::Reported,
+                changed: true,
+                evidence_cycle: 1,
+                reason: None,
+                evidence: vec![],
+                owner_only: false,
+            },
+            Conclusion {
+                key: "correctness".into(),
+                value: Some("approved: boundary checked".into()),
+                status: EvidenceStatus::Reported,
+                changed: true,
+                evidence_cycle: 1,
+                reason: None,
+                evidence: vec![],
+                owner_only: false,
+            },
+        ],
+        diagnostics: vec![],
+    };
+    assert!(report.validate().is_ok());
+
+    let view = report.to_ui_view(
+        "audit",
+        Timestamp::from_second(1_700_000_120).ok(),
+        Some(WorkflowOutcome::Succeeded),
+    );
+    assert!(view.is_valid());
+    assert!(!view.failed);
+    assert!(view.fallback.contains("Cycle 1 · completed"));
+    assert!(!view.fallback.contains("Cycle 1 · verified"));
+    assert!(
+        view.fallback
+            .contains("[reported] recommendation = approved (cycle 1)")
+    );
+
+    // Public view retains public Reported conclusions; verified_only strips them
+    // so non-receipt model judgments are never conflated with host-attested facts.
+    assert_eq!(report.public_view().conclusions.len(), 2);
+    assert!(report.sanitized_for_export(true).conclusions.is_empty());
+
+    // Reported conclusions still require a non-empty value.
+    report.conclusions[0].value = None;
+    assert!(report.validate().is_err());
+}
+
+#[test]
 fn diff_and_owner_only_visibility_preserve_invariants() {
     let older = WorkflowReport {
         version: WORKFLOW_REPORT_VERSION,
