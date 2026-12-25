@@ -31,6 +31,7 @@ pub mod message;
 pub mod preview;
 pub mod residency;
 pub mod risk;
+pub mod room;
 pub mod scope;
 pub mod stream;
 pub mod todos;
@@ -70,6 +71,7 @@ pub use message::{
 pub use preview::{PREVIEW_TIMEOUT, PreviewResult};
 pub use residency::{CaptureEligibility, classify as classify_capture_eligibility};
 pub use risk::RiskProfile;
+pub use room::{FloorMode, RoomConfig, RoomMember};
 pub use scope::{ScopeTarget, ToolScope};
 pub use stream::{
     InputContract, InputExpectation, InputHandler, InputPrompt, ShellLine, ShellStream,

@@ -76,6 +76,8 @@ fn children_round_trip_through_json() {
             origin: None,
             timestamp: None,
             sent_at_ms: None,
+            speaker_id: None,
+            speaker_name: None,
         },
         inner_child,
     ];

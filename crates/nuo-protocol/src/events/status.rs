@@ -80,6 +80,9 @@ pub struct HarnessSnapshot {
     /// Bound workspace path for this session, or None for workspace-free sessions.
     #[serde(default)]
     pub workspace: Option<String>,
+    /// Active multi-agent group chat room roster, when this thread is a room ([ADR-0050]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<crate::RoomConfig>,
 }
 
 impl HarnessSnapshot {

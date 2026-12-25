@@ -221,6 +221,8 @@ pub fn into_message(
         origin: None,
         timestamp: Some(nuo_protocol::todos::unix_now()),
         sent_at_ms: None,
+        speaker_id: None,
+        speaker_name: None,
     }
 }
 

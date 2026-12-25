@@ -179,6 +179,12 @@ pub struct MessagePayload {
     /// Exact user-authored send time (milliseconds), UI sidecar.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sent_at_ms: Option<u64>,
+    /// Multi-agent room speaker canonical ID ([ADR-0050]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_id: Option<String>,
+    /// Multi-agent room speaker display name ([ADR-0050]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_name: Option<String>,
 }
 
 /// Kind-specific payload of an entry.
@@ -301,6 +307,8 @@ impl TranscriptEntry {
                 reasoning_content: message.reasoning_content.clone(),
                 injection,
                 sent_at_ms: message.sent_at_ms,
+                speaker_id: message.speaker_id.clone(),
+                speaker_name: message.speaker_name.clone(),
             })),
         }
     }
@@ -350,6 +358,8 @@ impl TranscriptEntry {
                 origin: payload.injection.clone(),
                 timestamp: Some(self.created_at_ms / 1000),
                 sent_at_ms: payload.sent_at_ms,
+                speaker_id: payload.speaker_id.clone(),
+                speaker_name: payload.speaker_name.clone(),
             }),
             EntryPayload::Compaction(meta) => {
                 let mut message = checkpoint_message(

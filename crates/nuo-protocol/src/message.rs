@@ -328,6 +328,15 @@ pub struct Message {
     /// requests, which continue to use [`Message::to_wire`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sent_at_ms: Option<u64>,
+    /// Canonical agent definition ID that authored this assistant message in a
+    /// multi-agent group chat room ([ADR-0050]). Storage/UI metadata only;
+    /// stripped by [`Message::to_wire`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_id: Option<String>,
+    /// Human-readable display name of the speaking agent at the time this
+    /// message was authored. Companion to [`Message::speaker_id`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_name: Option<String>,
 }
 
 /// Sidecar metadata for a subagent run. Lives next to
@@ -405,6 +414,8 @@ impl Message {
             origin: None,
             timestamp: Some(unix_now()),
             sent_at_ms: None,
+            speaker_id: None,
+            speaker_name: None,
         }
     }
 
@@ -484,6 +495,18 @@ impl Message {
         self
     }
 
+    /// Stamp the speaking agent's canonical ID and display name onto this
+    /// assistant message (used by multi-agent group chat rooms, [ADR-0050]).
+    pub fn with_speaker(
+        mut self,
+        speaker_id: impl Into<String>,
+        speaker_name: impl Into<String>,
+    ) -> Self {
+        self.speaker_id = Some(speaker_id.into());
+        self.speaker_name = Some(speaker_name.into());
+        self
+    }
+
     pub fn tool_result(call: &ToolCall, content: impl Into<String>) -> Self {
         Self {
             role: Role::Tool,
@@ -505,6 +528,8 @@ impl Message {
             origin: None,
             timestamp: Some(unix_now()),
             sent_at_ms: None,
+            speaker_id: None,
+            speaker_name: None,
         }
     }
 
@@ -570,6 +595,8 @@ impl Message {
             origin: None,
             timestamp: None,
             sent_at_ms: None,
+            speaker_id: None,
+            speaker_name: None,
         }
     }
 
@@ -601,6 +628,8 @@ impl Message {
             origin: self.origin.clone(),
             timestamp: self.timestamp,
             sent_at_ms: self.sent_at_ms,
+            speaker_id: self.speaker_id.clone(),
+            speaker_name: self.speaker_name.clone(),
         }
     }
 

@@ -453,6 +453,8 @@ fn request_drops_orphan_tool_results() {
         origin: None,
         timestamp: None,
         sent_at_ms: None,
+        speaker_id: None,
+        speaker_name: None,
     };
     let good_result = Message {
         role: Role::Tool,

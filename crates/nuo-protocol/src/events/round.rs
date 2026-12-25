@@ -378,6 +378,7 @@ impl RoundEvent {
             // ── telemetry ─────────────────────────────────────────────────
             Self::ContextTokens(_)
             | Self::TurnStarted
+            | Self::SpeakerStarted { .. }
             | Self::TurnPerformance(_)
             | Self::HarnessState(_)
             | Self::TodosUpdated(_)
@@ -472,6 +473,13 @@ pub enum RoundEvent {
     /// committed) and from [`RoundEvent::ToolCancelled`] (per-tool). This
     /// event covers the round as a whole on every interrupt phase.
     RoundInterrupted(RoundInterrupt),
+    /// A speaker began its turn inside a multi-agent group chat room ([ADR-0050]).
+    /// Emitted before the speaker's first token so clients start a clearly
+    /// attributed assistant block immediately during live streaming.
+    SpeakerStarted {
+        agent_id: String,
+        agent_name: String,
+    },
     Text(String),
     /// A typed slash-command result.
     ///

@@ -107,8 +107,8 @@ impl BundleManifest {
                 .version
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b))
-            || o.abi != 2
-            || (!o.strategy.is_wasm() && (o.change_keys || o.receipt_diagnostics))
+            || !matches!(o.abi, 2 | 3)
+            || (!o.strategy.is_wasm() && (o.abi != 2 || o.change_keys || o.receipt_diagnostics))
             || o.state_version == 0
             || !(1..=8).contains(&o.agents.len())
             || o.agents

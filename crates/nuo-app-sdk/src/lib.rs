@@ -1,8 +1,10 @@
 //! A guest decides one action from an immutable event. It owns no threads,
 //! credentials, clocks or persistent storage. The host enforces every limit.
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 use serde::{Deserialize, Serialize};
 pub use serde_json::{Value, json};
 pub const ABI: u32 = 2;
+pub const ABI_V3: u32 = 3;
 pub const WORKFLOW_REPORT_VERSION: u32 = 1;
 pub const MAX_STATE: usize = 64 * 1024;
 pub const MAX_INPUT: usize = 512 * 1024;
@@ -51,7 +53,7 @@ pub enum ReadStatus {
     InvalidSequence,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub role: String,
@@ -63,6 +65,17 @@ pub struct Receipt {
     /// Host-attested Unix timestamp (seconds) when the task settled or page was read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_at: Option<i64>,
+    /// Present on ABI 3 `Action::Tool` receipts: canonical tool name executed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    /// Present on ABI 3 `Action::Tool` and `Action::AwaitHuman` receipts: whether
+    /// the host operation succeeded (`Some(true)`) or failed/was declined (`Some(false)`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    /// Present on ABI 3 `Action::AwaitHuman` receipts: selected option label, or
+    /// `None` if cancelled or unavailable in autonomous/scheduled execution.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub human_choice: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -230,8 +243,19 @@ pub struct Finding {
     pub priority: Priority,
 }
 
+/// One selectable choice presented to a live operator by ABI 3 `Action::AwaitHuman`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HumanOption {
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+}
+
 /// `read` requests a model-free check of one owner-authorized page.
 /// `run` invokes a single approved role in an isolated child.
+/// `tool` (ABI 3) executes one deterministic read-only tool admitted to `role`.
+/// `await_human` (ABI 3) asks the live interactive operator a bounded choice.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
@@ -245,6 +269,17 @@ pub enum Action {
     Read {
         role: String,
         url: String,
+    },
+    Tool {
+        role: String,
+        tool: String,
+        arguments: Value,
+    },
+    AwaitHuman {
+        prompt: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        header: Option<String>,
+        options: Vec<HumanOption>,
     },
     Commit {
         state: Value,
@@ -273,8 +308,21 @@ impl Action {
 /// input, then output, so guests never dereference host-controlled pointers.
 #[doc(hidden)]
 pub fn dispatch(buffer: &mut Vec<u8>, decide: fn(&Event) -> Action) -> Option<i64> {
+    dispatch_abi(buffer, ABI, decide)
+}
+
+#[doc(hidden)]
+pub fn dispatch_v3(buffer: &mut Vec<u8>, decide: fn(&Event) -> Action) -> Option<i64> {
+    dispatch_abi(buffer, ABI_V3, decide)
+}
+
+fn dispatch_abi(
+    buffer: &mut Vec<u8>,
+    expected_abi: u32,
+    decide: fn(&Event) -> Action,
+) -> Option<i64> {
     let event: Event = serde_json::from_slice(buffer).ok()?;
-    if event.abi != ABI {
+    if event.abi != expected_abi {
         return None;
     }
     let result = decide(&event);
@@ -288,21 +336,124 @@ pub fn dispatch(buffer: &mut Vec<u8>, decide: fn(&Event) -> Action) -> Option<i6
 #[macro_export]
 macro_rules! export_app {
     ($decide:path) => {
-        #[cfg(target_arch="wasm32")]
+        #[cfg(target_arch = "wasm32")]
         mod wasm_exports {
             use super::*;
             std::thread_local! {
                 static BUFFER: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
             }
             #[unsafe(no_mangle)]
-            pub extern "C" fn nuo_input(len:u32) -> u32 {
-                if len as usize > $crate::MAX_INPUT {return 0}
-                BUFFER.with_borrow_mut(|v| {v.resize(len as usize,0); v.as_mut_ptr() as u32})
+            pub extern "C" fn nuo_input(len: u32) -> u32 {
+                if len as usize > $crate::MAX_INPUT {
+                    return 0;
+                }
+                BUFFER.with_borrow_mut(|v| {
+                    v.resize(len as usize, 0);
+                    v.as_mut_ptr() as u32
+                })
             }
             #[unsafe(no_mangle)]
             pub extern "C" fn nuo_decide() -> i64 {
-                BUFFER.with_borrow_mut(|v| $crate::dispatch(v,$decide).unwrap_or(0))
+                BUFFER.with_borrow_mut(|v| $crate::dispatch(v, $decide).unwrap_or(0))
             }
         }
     };
+}
+
+#[macro_export]
+macro_rules! export_app_v3 {
+    ($decide:path) => {
+        #[cfg(target_arch = "wasm32")]
+        mod wasm_exports {
+            use super::*;
+            std::thread_local! {
+                static BUFFER: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn nuo_input(len: u32) -> u32 {
+                if len as usize > $crate::MAX_INPUT {
+                    return 0;
+                }
+                BUFFER.with_borrow_mut(|v| {
+                    v.resize(len as usize, 0);
+                    v.as_mut_ptr() as u32
+                })
+            }
+            #[unsafe(no_mangle)]
+            pub extern "C" fn nuo_decide() -> i64 {
+                BUFFER.with_borrow_mut(|v| $crate::dispatch_v3(v, $decide).unwrap_or(0))
+            }
+        }
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn abi3_actions_and_receipts_roundtrip_without_changing_abi2_json() {
+        let abi2_receipt = Receipt {
+            role: "explore".into(),
+            answer: Some("ok".into()),
+            observation: None,
+            read_status: None,
+            observed_at: None,
+            tool: None,
+            ok: None,
+            human_choice: None,
+        };
+        let raw = serde_json::to_value(&abi2_receipt).unwrap();
+        assert!(raw.get("tool").is_none());
+        assert!(raw.get("ok").is_none());
+        assert!(raw.get("human_choice").is_none());
+
+        let tool_action = Action::Tool {
+            role: "explore".into(),
+            tool: "find_files".into(),
+            arguments: json!({"pattern": "*.rs"}),
+        };
+        let encoded = serde_json::to_string(&tool_action).unwrap();
+        let decoded: Action = serde_json::from_str(&encoded).unwrap();
+        assert!(matches!(decoded, Action::Tool { ref tool, .. } if tool == "find_files"));
+
+        let human_action = Action::AwaitHuman {
+            prompt: "Proceed with release?".into(),
+            header: Some("Release gate".into()),
+            options: vec![
+                HumanOption {
+                    label: "Approve".into(),
+                    description: Some("Continue".into()),
+                },
+                HumanOption {
+                    label: "Abort".into(),
+                    description: None,
+                },
+            ],
+        };
+        let encoded = serde_json::to_string(&human_action).unwrap();
+        let decoded: Action = serde_json::from_str(&encoded).unwrap();
+        assert!(matches!(decoded, Action::AwaitHuman { ref options, .. } if options.len() == 2));
+
+        let event = Event {
+            abi: ABI_V3,
+            instance: "test".into(),
+            cycle: 1,
+            started: 100,
+            now: 100,
+            interval_secs: None,
+            objective: "Check".into(),
+            settings: Value::Null,
+            state: Value::Null,
+            pages: vec![],
+            remaining: 2,
+            results: vec![],
+            change: None,
+        };
+        let mut buf = serde_json::to_vec(&event).unwrap();
+        assert!(dispatch(&mut buf.clone(), |e| Action::fail(e, "nope")).is_none());
+        let packed = dispatch_v3(&mut buf, |e| Action::fail(e, "v3-ok")).unwrap();
+        let len = (packed as u64) as u32 as usize;
+        assert_eq!(len, buf.len());
+    }
 }
