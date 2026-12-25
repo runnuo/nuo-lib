@@ -75,11 +75,23 @@ struct Piece {
     tokens: usize,
 }
 
+/// Token cost of a contiguous whitespace run.
+///
+/// Modern BPE vocabularies (o200k, DeepSeek, Claude, Qwen) fold a single ASCII
+/// space into the adjacent word/punctuation token at zero extra token cost.
+/// Only newlines and multi-space runs (indentation/alignment) emit standalone
+/// whitespace tokens.
+#[inline]
+fn whitespace_tokens(newlines: usize, spaces: usize) -> usize {
+    let nl_tokens = newlines.div_ceil(2);
+    let sp_tokens = spaces.saturating_sub(1).div_ceil(4);
+    nl_tokens + sp_tokens
+}
+
 /// Estimate the token cost of a contiguous run of characters within the same category.
 fn piece_tokens(category: CharCategory, slice: &str) -> usize {
     match category {
         CharCategory::Whitespace => {
-            // Count newlines vs spaces
             let mut newlines = 0usize;
             let mut spaces = 0usize;
             for b in slice.bytes() {
@@ -89,9 +101,7 @@ fn piece_tokens(category: CharCategory, slice: &str) -> usize {
                     spaces += 1;
                 }
             }
-            let nl_tokens = newlines.div_ceil(2);
-            let sp_tokens = spaces.div_ceil(4);
-            (nl_tokens + sp_tokens).max(1)
+            whitespace_tokens(newlines, spaces)
         }
         CharCategory::AsciiWord => {
             // For words: short words (1..5 chars) are 1 token. Longer words break into subwords.
@@ -231,9 +241,7 @@ pub fn count_tokens(text: &str) -> usize {
                         break;
                     }
                 }
-                let nl_tokens = newlines.div_ceil(2);
-                let sp_tokens = spaces.div_ceil(4);
-                total += (nl_tokens + sp_tokens).max(1);
+                total += whitespace_tokens(newlines, spaces);
             }
             CharCategory::Other => {
                 while let Some(&next_ch) = chars.peek() {
@@ -408,6 +416,17 @@ mod tests {
         let extended = "hello world";
         assert!(count_tokens(base) > 0);
         assert!(count_tokens(extended) >= count_tokens(base));
+    }
+
+    #[test]
+    fn english_prose_does_not_double_count_inter_word_spaces() {
+        // 9 short English words + 1 trailing period = ~10 tokens in modern BPE.
+        let sentence = "The quick brown fox jumps over the lazy dog.";
+        assert_eq!(count_tokens(sentence), 10);
+        // Multi-space indentation and newlines still accrue tokens.
+        assert_eq!(count_tokens("    "), 1);
+        assert_eq!(count_tokens("\n"), 1);
+        assert_eq!(count_tokens(" "), 0);
     }
 
     #[test]
