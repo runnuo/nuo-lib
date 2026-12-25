@@ -28,6 +28,20 @@ semantics. The spawn catalog is an owner-controlled selection of
 definitions under child-task restrictions. Installing a definition does
 not insert it into that catalog.
 
+## User-facing identity
+
+Runtime and definition IDs (especially opaque `nx-*` IDs derived for activated
+extension members under [ADR-0036](0036-extension-member-binding.md)) are
+machine identifiers for routing, persistence, and permission scoping—never UI
+labels. `AgentDefinition::display_label()`, `HarnessSnapshot::agent_name`,
+and `SubagentEvent::Started::agent_name` carry the authentic human-readable
+display name (with fallback to `role` / `profile` on older peers). Frontends
+render that display name verbatim (sanitized and width-bounded) in thread
+headers and subagent badges instead of uppercasing opaque IDs or inventing a
+separate "Super Agent" class. Multi-agent rooms/channels remain an independent
+future collaboration model over ACP groups rather than overloading single-agent
+thread headers.
+
 ## Compatibility
 
 New agent packages use agent.toml with the existing v5 schema. The host

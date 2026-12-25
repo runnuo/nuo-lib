@@ -69,14 +69,66 @@ pub struct HarnessSnapshot {
     /// instead of scanning the transcript for error notices.
     #[serde(default)]
     pub retry_pending: bool,
-    /// Active staffing role for this session (e.g. "developer", "philosophist").
+    /// Active agent definition/runtime ID for this session (e.g. `"developer"`,
+    /// `"philosophist"`, or an opaque activated member ID `"nx-scout-..."`).
     #[serde(default)]
     pub role: Option<String>,
+    /// Human-readable display name for the active agent (e.g. `"Software Developer"`,
+    /// `"Article scout"`). Omitted on legacy servers; clients fall back to `role`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_name: Option<String>,
     /// Bound workspace path for this session, or None for workspace-free sessions.
     #[serde(default)]
     pub workspace: Option<String>,
 }
 
+impl HarnessSnapshot {
+    /// Human-readable display label for the active agent, preferring `agent_name`
+    /// and falling back to the runtime ID `role` when omitted.
+    #[must_use]
+    pub fn active_agent_label(&self) -> Option<&str> {
+        self.agent_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                self.role
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            })
+    }
+}
+
 const fn default_confined() -> bool {
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn harness_snapshot_prefers_agent_name_and_decodes_legacy_wire_without_it() {
+        let legacy_json = r#"{
+            "loop_status": "idle",
+            "round_counter": 2,
+            "unattended": false,
+            "confined": true,
+            "role": "developer",
+            "workspace": "/tmp/ws"
+        }"#;
+        let legacy: HarnessSnapshot = serde_json::from_str(legacy_json).expect("decode legacy");
+        assert_eq!(legacy.agent_name, None);
+        assert_eq!(legacy.active_agent_label(), Some("developer"));
+        let reencoded = serde_json::to_string(&legacy).expect("encode legacy");
+        assert!(!reencoded.contains("agent_name"));
+
+        let modern = HarnessSnapshot {
+            role: Some("nx-scout-7b80d0fa0688679ddd8281f8b45c21bd".into()),
+            agent_name: Some("Article scout".into()),
+            ..legacy
+        };
+        assert_eq!(modern.active_agent_label(), Some("Article scout"));
+    }
 }

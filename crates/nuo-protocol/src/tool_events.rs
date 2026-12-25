@@ -152,11 +152,15 @@ pub enum NoticeSource {
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SubagentEvent {
-    /// Emitted once at subagent start, carrying the bound profile's name
-    /// (e.g. `"explore"`, `"plan"`, `"verify"`). Lets the TUI label the
-    /// subagent by its role rather than a generic "Subagent", so a user can
-    /// tell a planning subagent from a research one at a glance.
-    Started { profile: String },
+    /// Emitted once at subagent start, carrying the bound template's runtime ID
+    /// (`profile`, e.g. `"explore"` or `"nx-scout-..."`) and optional human
+    /// display name (`agent_name`, e.g. `"Explore"` or `"Article scout"`).
+    /// Frontends prefer `agent_name` and fall back to `profile`.
+    Started {
+        profile: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        agent_name: Option<String>,
+    },
     /// A user-visible notice from the subagent.
     Notice(AgentNotice),
     /// The subagent started a new response stream. `round`/`turn` carry the
@@ -525,5 +529,43 @@ impl AgentNotice {
             Some(body) => format!("{}\n{}", self.title, body),
             None => self.title.clone(),
         }
+    }
+}
+
+impl SubagentEvent {
+    /// Human-readable label for a [`SubagentEvent::Started`] event, preferring
+    /// `agent_name` when present and falling back to the runtime `profile` ID.
+    #[must_use]
+    pub fn started_label<'a>(profile: &'a str, agent_name: Option<&'a str>) -> &'a str {
+        agent_name
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(profile)
+    }
+}
+
+#[cfg(test)]
+mod subagent_started_tests {
+    use super::*;
+
+    #[test]
+    fn subagent_started_prefers_agent_name_and_decodes_legacy_json() {
+        let legacy: SubagentEvent =
+            serde_json::from_str(r#"{"Started":{"profile":"explore"}}"#).expect("decode legacy");
+        assert_eq!(
+            legacy,
+            SubagentEvent::Started {
+                profile: "explore".into(),
+                agent_name: None,
+            }
+        );
+        assert_eq!(SubagentEvent::started_label("explore", None), "explore");
+        assert_eq!(
+            SubagentEvent::started_label(
+                "nx-scout-7b80d0fa0688679ddd8281f8b45c21bd",
+                Some("Article scout")
+            ),
+            "Article scout"
+        );
     }
 }

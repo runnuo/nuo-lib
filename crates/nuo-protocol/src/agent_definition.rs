@@ -28,8 +28,12 @@ pub struct AgentRuntimeConfig {
 /// instruction sources, and its execution knobs.
 #[derive(Debug, Clone)]
 pub struct AgentDefinition {
-    /// The role's name, e.g. `"developer"`.
+    /// The agent definition's runtime identifier, e.g. `"developer"` or an
+    /// opaque activated extension member ID (`"nx-scout-..."`).
     pub name: Cow<'static, str>,
+    /// Human-readable display name for UI headers and subagent badges (e.g.
+    /// `"Software Developer"`, `"Article scout"`). Falls back to `name`.
+    pub display_name: Option<Cow<'static, str>>,
     /// Who this principal is and what it is for.
     pub identity: AgentIdentity,
     /// The tools this role admits from the pool.
@@ -45,10 +49,11 @@ pub struct AgentDefinition {
 }
 
 impl AgentDefinition {
-    /// Build a role from an identity with full default scope and attended behaviour.
+    /// Build an agent definition from an identity with full default scope and attended behaviour.
     pub fn with_identity(name: impl Into<Cow<'static, str>>, identity: AgentIdentity) -> Self {
         Self {
             name: name.into(),
+            display_name: None,
             identity,
             tools: ToolSelection::unrestricted(),
             config: AgentRuntimeConfig::default(),
@@ -56,6 +61,25 @@ impl AgentDefinition {
             admit_mcp: vec!["*".to_string()],
             permissions: AgentPermissions::default(),
         }
+    }
+
+    /// Attach a human-readable display name. Builder-style.
+    pub fn with_display_name(mut self, display_name: impl Into<Cow<'static, str>>) -> Self {
+        let name = display_name.into();
+        if !name.trim().is_empty() {
+            self.display_name = Some(name);
+        }
+        self
+    }
+
+    /// Human-readable display label for UI surfaces, falling back to the runtime ID.
+    #[must_use]
+    pub fn display_label(&self) -> &str {
+        self.display_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(self.name.as_ref())
     }
 
     /// Attach declared permission requirements. Builder-style.
@@ -77,6 +101,7 @@ impl AgentDefinition {
     /// developer session carries no role prose.
     pub fn developer() -> Self {
         Self::with_identity("developer", AgentIdentity::default())
+            .with_display_name("Developer")
             .with_tools(AgentSelection::Developer.tool_selection())
     }
 
@@ -107,7 +132,9 @@ impl AgentDefinition {
                 } else {
                     base.clone()
                 };
-                Self::with_identity("developer", id).with_tools(role.tool_selection())
+                Self::with_identity("developer", id)
+                    .with_display_name("Developer")
+                    .with_tools(role.tool_selection())
             }
         }
     }
@@ -116,6 +143,7 @@ impl AgentDefinition {
     /// for a session role and a role constrained by a spawn template.
     pub fn from_plugin(plugin: &ResolvedAgentDefinition) -> Self {
         Self::with_identity(plugin.manifest.id.clone(), plugin.identity())
+            .with_display_name(plugin.manifest.name.clone())
             .with_tools(
                 ToolSelection::from_allowlist(&plugin.manifest.capabilities.tools)
                     .with_bindings(plugin.manifest.bindings.clone()),
@@ -127,6 +155,7 @@ impl AgentDefinition {
     /// package or re-applying current role defaults to its grants.
     pub fn from_manifest(manifest: &ThreadAgentSnapshot) -> Self {
         Self::with_identity(manifest.role_id.clone(), manifest.identity.clone())
+            .with_display_name(manifest.display_label().to_string())
             .with_tools(
                 ToolSelection::from_allowlist(&manifest.tools)
                     .with_bindings(manifest.bindings.clone()),
@@ -214,12 +243,28 @@ impl ThreadAgentSnapshot {
         self
     }
 
+    /// Human-readable agent display label for UI surfaces.
+    ///
+    /// Normalizes legacy built-in `"developer"` snapshots where `name` mirrored
+    /// the lowercase ID, while preserving custom manifest names verbatim.
+    #[must_use]
+    pub fn display_label(&self) -> &str {
+        let trimmed = self.name.trim();
+        if self.role_id == "developer" && (trimmed.is_empty() || trimmed == "developer") {
+            "Developer"
+        } else if !trimmed.is_empty() {
+            trimmed
+        } else {
+            self.role_id.as_str()
+        }
+    }
+
     /// Build a manifest for standard developer role.
     pub fn developer() -> Self {
         let profile = AgentDefinition::developer();
         Self {
             role_id: "developer".to_string(),
-            name: "developer".to_string(),
+            name: "Developer".to_string(),
             description: Some(
                 "the default developer role (full native capabilities with workspace)".to_string(),
             ),
@@ -440,6 +485,25 @@ mod tests {
     fn session_role_manifest_defaults_and_serde() {
         let dev_manifest = ThreadAgentSnapshot::developer();
         assert_eq!(dev_manifest.role_id, "developer");
+        assert_eq!(dev_manifest.display_label(), "Developer");
+        assert_eq!(AgentDefinition::developer().display_label(), "Developer");
+
+        let mut legacy = dev_manifest.clone();
+        legacy.name = "developer".to_string();
+        assert_eq!(legacy.display_label(), "Developer");
+        assert_eq!(
+            AgentDefinition::from_manifest(&legacy).display_label(),
+            "Developer"
+        );
+
+        let ext_snapshot = ThreadAgentSnapshot::new(
+            "nx-scout-7b80d0fa0688679ddd8281f8b45c21bd",
+            "Article scout",
+            AgentIdentity::from_directive("Read assigned pages."),
+        );
+        let ext_def = AgentDefinition::from_manifest(&ext_snapshot);
+        assert_eq!(ext_def.name, "nx-scout-7b80d0fa0688679ddd8281f8b45c21bd");
+        assert_eq!(ext_def.display_label(), "Article scout");
         assert_eq!(
             dev_manifest.builtin_tools(),
             AgentSelection::DEVELOPER_TOOLS

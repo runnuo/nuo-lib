@@ -51,10 +51,18 @@ impl SpawnTemplate {
 
 impl From<&SubAgentProfile> for SpawnTemplate {
     fn from(preset: &SubAgentProfile) -> Self {
+        let display = match preset.name {
+            "explore" => "Explore",
+            "debug" => "Debug",
+            "skill" => "Skill",
+            "title" => "Title",
+            other => other,
+        };
         let mut role = AgentDefinition::with_identity(
             preset.name,
             AgentIdentity::from_directive(preset.system_prompt),
         )
+        .with_display_name(display)
         .with_tools(preset.selection())
         .with_mcp_admission(Vec::new())
         .with_unattended(preset.unattended);
