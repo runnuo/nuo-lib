@@ -21,6 +21,11 @@ pub enum Input {
         label: String,
         max_bytes: usize,
     },
+    List {
+        label: String,
+        max_items: usize,
+        max_bytes: usize,
+    },
     Records {
         label: String,
         min: usize,
@@ -61,6 +66,13 @@ pub fn validate(inputs: &Inputs, preset: bool) -> Result<(), String> {
             Input::Text { label, max_bytes } => {
                 valid_label(label) && (1..=4096).contains(max_bytes)
             }
+            Input::List {
+                label,
+                max_items,
+                max_bytes,
+            } => {
+                valid_label(label) && (1..=32).contains(max_items) && (1..=4096).contains(max_bytes)
+            }
             Input::Records {
                 label,
                 min,
@@ -99,6 +111,21 @@ pub fn fields(inputs: &Inputs, values: &Values) -> Vec<(String, String)> {
             }
             Input::Text { label, max_bytes } => {
                 out.push((k.clone(), format!("{label} (up to {max_bytes} bytes)")))
+            }
+            Input::List {
+                label, max_items, ..
+            } => {
+                let count = format!("{k}.count");
+                let n = values
+                    .get(&count)
+                    .and_then(|s| s.parse::<usize>().ok())
+                    .unwrap_or(0)
+                    .min(*max_items)
+                    .min(32);
+                out.push((count, format!("{label} (0–{max_items})")));
+                for i in 1..=n {
+                    out.push((format!("{k}.{i}"), format!("{i} · {label}")));
+                }
             }
             Input::Records {
                 label,
@@ -147,6 +174,19 @@ pub fn defaults(inputs: &Inputs, settings: &Value) -> Result<Values, String> {
             }
             Input::Text { .. } => {
                 values.insert(key.clone(), v.as_str().ok_or_else(bad)?.into());
+            }
+            Input::List { max_items, .. } => {
+                let rows = v.as_array().ok_or_else(bad)?;
+                if rows.len() > *max_items {
+                    return Err(bad());
+                }
+                values.insert(format!("{key}.count"), rows.len().to_string());
+                for (i, row) in rows.iter().enumerate() {
+                    values.insert(
+                        format!("{key}.{}", i + 1),
+                        row.as_str().ok_or_else(bad)?.into(),
+                    );
+                }
             }
             Input::Records {
                 columns, min, max, ..
@@ -204,6 +244,28 @@ pub fn configure(
                     return Err(invalid());
                 }
                 Value::String(s)
+            }
+            Input::List {
+                max_items,
+                max_bytes,
+                ..
+            } => {
+                let n = take(&format!("{key}.count"))?
+                    .parse::<usize>()
+                    .map_err(|_| invalid())?;
+                if n > *max_items || n > 32 {
+                    return Err(invalid());
+                }
+                let mut rows = Vec::with_capacity(n);
+                for i in 1..=n {
+                    let path = format!("{key}.{i}");
+                    let s = take(&path)?;
+                    if !text(&s, *max_bytes) {
+                        return Err(format!("invalid input {path}"));
+                    }
+                    rows.push(Value::String(s));
+                }
+                Value::Array(rows)
             }
             Input::Records {
                 min, max, columns, ..
@@ -268,6 +330,7 @@ mod tests {
             "title":{"kind":"text","label":"Title","max_bytes":16},
             "enabled":{"kind":"boolean","label":"Active"},
             "age":{"kind":"integer","label":"Age","min":0,"max":10},
+            "tags":{"kind":"list","label":"Tags","max_items":3,"max_bytes":32},
             "items":{"kind":"records","label":"Items","min":1,"max":2,"columns":{
                 "url":{"label":"Page","max_bytes":128,"page":true},
                 "name":{"label":"Name","max_bytes":16}
@@ -300,10 +363,14 @@ mod tests {
     #[test]
     fn typed_fields_round_trip_with_exact_page_projection() {
         let inputs = schema();
-        let mut settings = json!({"private":5,"title":"old","age":1,"enabled":false,"items":[{"url":"https://a.example/","name":"a"}]});
+        let mut settings = json!({"private":5,"title":"old","age":1,"enabled":false,"tags":[],"items":[{"url":"https://a.example/","name":"a"}]});
         let mut pages = vec![];
         let mut values = defaults(&inputs, &settings).unwrap();
         assert!(!values.contains_key("private"));
+        assert_eq!(values["tags.count"], "0");
+        values.insert("tags.count".into(), "1".into());
+        assert!(fields(&inputs, &values).iter().any(|(k, _)| k == "tags.1"));
+        values.insert("tags.1".into(), "alpha".into());
         values.insert("items.count".into(), "2".into());
         assert!(
             fields(&inputs, &values)
@@ -325,10 +392,13 @@ mod tests {
         assert_eq!(settings["private"], 5);
         assert_eq!(settings["enabled"], true);
         assert_eq!(settings["age"], 10);
+        assert_eq!(settings["tags"], json!(["alpha"]));
         assert_eq!(pages, ["https://a.example/", "https://b.example/"]);
         for (k, v) in [
             ("items.3.url", "https://x.example/"),
             ("items.count", "9"),
+            ("tags.count", "4"),
+            ("tags.2", "stray"),
             ("age", "-1"),
             ("title", "a\nb"),
             ("enabled", "1"),

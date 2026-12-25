@@ -202,6 +202,8 @@ page = true
 
 - `boolean` accepts `true` or `false`. An `integer` requires inclusive signed
   64-bit `min` and `max`. A `text` field requires `max_bytes` from 1 to 4096.
+- A `list` field declares a bounded string array (`max_items` 1–32,
+  `max_bytes` 1–4096) addressed via `KEY.count` and one-based `KEY.1..=KEY.n`.
 - One `records` group may define 1–8 rows and 1–8 text columns. Every row
   must contain exactly those columns. Use nonempty, trimmed text without
   control characters. At most one column can set `page = true`. Its values
