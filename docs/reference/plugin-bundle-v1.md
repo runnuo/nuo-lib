@@ -250,6 +250,10 @@ timeline for active or archived workflows:
   `removed`, `status_changed`) between two retained structured cycles (or the
   two newest structured cycles by default).
 - `export` renders a permission-filtered Markdown or JSON document solely from
-  validated, sanitized structured reports and diffs. It excludes session IDs,
-  credentials, cost/usage charges, internal `app.state`, raw unstructured text
-  reports, and unapproved discovery nominations (`owner_review_required`).
+  validated, sanitized structured reports and diffs. It supports
+  `verified_only` filtering, reports range capping via `truncated`, and
+  excludes session IDs, credentials, cost/usage charges, internal `app.state`,
+  raw unstructured text reports, and `owner_only` entries (such as unapproved
+  discovery nominations or private owner feedback). Remote shared
+  `Operation::Report` actions apply the same `owner_only` projection via
+  `WorkflowReport::public_view()`.

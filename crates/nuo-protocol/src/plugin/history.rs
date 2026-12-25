@@ -47,6 +47,9 @@ pub enum HistoryOperation {
         from_cycle: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         to_cycle: Option<u64>,
+        /// When true, include only `verified` public conclusions and omit diagnostics.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        verified_only: bool,
     },
 }
 
@@ -58,6 +61,10 @@ pub struct HistoryQuery {
     pub operation: HistoryOperation,
 }
 
+fn is_zero(v: &usize) -> bool {
+    *v == 0
+}
+
 /// Explicit hot/cold history retention accounting for a workflow schedule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HistoryRetention {
@@ -65,6 +72,10 @@ pub struct HistoryRetention {
     pub archive_limit: usize,
     pub hot_count: usize,
     pub archived_count: usize,
+    /// Number of damaged cold-archive entries skipped during inspection so
+    /// cold corruption never blocks live workflow management.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub corrupt_archived_count: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub oldest_cycle: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -84,8 +95,16 @@ impl HistoryRetention {
             (Some(lo), Some(hi)) => format!(" · cycles {lo}..={hi}"),
             _ => String::new(),
         };
+        let damaged = if self.corrupt_archived_count > 0 {
+            format!(
+                " · {} damaged archived skipped",
+                self.corrupt_archived_count
+            )
+        } else {
+            String::new()
+        };
         format!(
-            "History retention · {} hot (max {}) · {} archived (max {}){range}",
+            "History retention · {} hot (max {}) · {} archived (max {}){damaged}{range}",
             self.hot_count, self.hot_limit, self.archived_count, self.archive_limit
         )
     }
@@ -97,6 +116,9 @@ pub struct WorkflowExport {
     pub format: ExportFormat,
     pub content: String,
     pub cycles: Vec<u64>,
+    /// True when the requested range matched more runs than the per-export bound.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub truncated: bool,
     pub redacted: Vec<String>,
 }
 
@@ -147,8 +169,13 @@ impl HistoryResponse {
             }
         }
         if let Some(export) = &self.export {
+            let suffix = if export.truncated {
+                " · truncated"
+            } else {
+                ""
+            };
             lines.push(format!(
-                "Export ({:?}) · {} cycles · redacted: {}",
+                "Export ({:?}) · {} cycles{suffix} · redacted: {}",
                 export.format,
                 export.cycles.len(),
                 export.redacted.join(", ")
@@ -186,12 +213,13 @@ mod tests {
     }
 
     #[test]
-    fn retention_summary_reports_hot_and_archived_bounds() {
-        let r = HistoryRetention {
+    fn retention_summary_reports_hot_archived_and_damaged_bounds() {
+        let mut r = HistoryRetention {
             hot_limit: 10,
             archive_limit: 200,
             hot_count: 10,
             archived_count: 14,
+            corrupt_archived_count: 0,
             oldest_cycle: Some(1),
             newest_cycle: Some(24),
         };
@@ -200,5 +228,54 @@ mod tests {
             r.summary(),
             "History retention · 10 hot (max 10) · 14 archived (max 200) · cycles 1..=24"
         );
+        let wire = serde_json::to_string(&r).unwrap();
+        assert!(!wire.contains("corrupt_archived_count"));
+
+        r.corrupt_archived_count = 2;
+        assert_eq!(
+            r.summary(),
+            "History retention · 10 hot (max 10) · 14 archived (max 200) · 2 damaged archived skipped · cycles 1..=24"
+        );
+    }
+
+    #[test]
+    fn export_query_and_payload_preserve_verified_only_and_truncated_flags() {
+        let query = HistoryQuery {
+            schedule: "survey".into(),
+            operation: HistoryOperation::Export {
+                format: ExportFormat::Markdown,
+                cycle: None,
+                from_cycle: Some(1),
+                to_cycle: Some(80),
+                verified_only: true,
+            },
+        };
+        let decoded: HistoryQuery =
+            serde_json::from_str(&serde_json::to_string(&query).unwrap()).unwrap();
+        assert_eq!(decoded, query);
+
+        let export = WorkflowExport {
+            format: ExportFormat::Json,
+            content: "{}".into(),
+            cycles: vec![31, 80],
+            truncated: true,
+            redacted: vec!["owner_only_entries".into(), "unverified_entries".into()],
+        };
+        let resp = HistoryResponse {
+            schedule: "survey".into(),
+            retention: HistoryRetention {
+                hot_limit: 10,
+                archive_limit: 200,
+                hot_count: 10,
+                archived_count: 70,
+                corrupt_archived_count: 0,
+                oldest_cycle: Some(1),
+                newest_cycle: Some(80),
+            },
+            runs: vec![],
+            diff: None,
+            export: Some(export),
+        };
+        assert!(resp.lines().iter().any(|l| l.contains("truncated")));
     }
 }

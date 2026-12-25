@@ -127,6 +127,10 @@ pub struct EvidenceRecord {
     pub observed_at: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// When true, visible only to the local owner and stripped from remote
+    /// shared report actions and public exports.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub owner_only: bool,
 }
 
 /// One conclusion (verified, conflicted, expired, truncated, unverified, or missing).
@@ -144,6 +148,10 @@ pub struct Conclusion {
     pub reason: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence: Vec<EvidenceRecord>,
+    /// When true, visible only to the local owner and stripped from remote
+    /// shared report actions and public exports.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub owner_only: bool,
 }
 
 /// Source-level or cycle-level diagnostic entry.
@@ -164,9 +172,16 @@ pub struct ReportDiagnostic {
     pub receipt_status: Option<ReceiptStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_at: Option<i64>,
+    /// When true, visible only to the local owner and stripped from remote
+    /// shared report actions and public exports.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub owner_only: bool,
 }
 
 /// Bounded, self-contained structured report persisted per cycle by the host.
+///
+/// `summary` is public-facing and included in shared reports and exports;
+/// never place owner-private prompts, unapproved nominations, or secrets in it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StructuredReport {
