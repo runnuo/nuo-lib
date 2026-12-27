@@ -38,6 +38,8 @@ pub struct AgentDefinition {
     pub identity: AgentIdentity,
     /// The tools this role admits from the pool.
     pub tools: ToolSelection,
+    /// Package requests only. Delegation also requires a matching host grant.
+    pub delegation: crate::agent_manifest::AgentDelegation,
     /// Runtime execution knobs (hard stop, doom guard, model stdin).
     pub config: AgentRuntimeConfig,
     /// Whether this principal runs in unattended execution mode.
@@ -56,6 +58,7 @@ impl AgentDefinition {
             display_name: None,
             identity,
             tools: ToolSelection::unrestricted(),
+            delegation: Default::default(),
             config: AgentRuntimeConfig::default(),
             unattended: false,
             admit_mcp: vec!["*".to_string()],
@@ -142,13 +145,15 @@ impl AgentDefinition {
     /// Use the same resolved identity, permission rules and tool declaration
     /// for a session role and a role constrained by a spawn template.
     pub fn from_plugin(plugin: &ResolvedAgentDefinition) -> Self {
-        Self::with_identity(plugin.manifest.id.clone(), plugin.identity())
+        let mut role = Self::with_identity(plugin.manifest.id.clone(), plugin.identity())
             .with_display_name(plugin.manifest.name.clone())
             .with_tools(
                 ToolSelection::from_allowlist(&plugin.manifest.capabilities.tools)
                     .with_bindings(plugin.manifest.bindings.clone()),
             )
-            .with_permissions(plugin.manifest.permissions.clone())
+            .with_permissions(plugin.manifest.permissions.clone());
+        role.delegation = plugin.manifest.delegation.clone();
+        role
     }
 
     /// Rehydrate a session's frozen role without consulting an installed
@@ -270,9 +275,8 @@ impl ThreadAgentSnapshot {
             ),
             instructions: profile.identity.directive.clone(),
             identity: profile.identity,
-            tools: AgentSelection::DEVELOPER_TOOLS
-                .iter()
-                .map(|t| t.as_str().to_string())
+            tools: AgentSelection::developer_tools()
+                .map(str::to_owned)
                 .collect(),
             admit_mcp: vec!["*".to_string()],
             permissions: AgentPermissions::default(),
@@ -355,11 +359,18 @@ impl AgentSelection {
         BuiltinTool::SpawnAgent,
     ];
 
+    // Include configured MCP servers in the built-in role's explicit tool list.
+    // Restoring a snapshot must never infer grants from the role name alone.
+    fn developer_tools() -> impl Iterator<Item = &'static str> {
+        Self::DEVELOPER_TOOLS
+            .iter()
+            .map(|tool| tool.as_str())
+            .chain(["mcp__*"])
+    }
+
     pub fn tool_selection(self) -> ToolSelection {
         match self {
-            AgentSelection::Developer => {
-                ToolSelection::only_builtin(AgentSelection::DEVELOPER_TOOLS.iter().copied())
-            }
+            AgentSelection::Developer => ToolSelection::from_allowlist(Self::developer_tools()),
         }
     }
 }
@@ -461,6 +472,20 @@ mod tests {
             !dev.tools.scope.admits_builtin(BuiltinTool::RecallMemory),
             "recall_memory is reserved for conversational/philosophical roles"
         );
+    }
+
+    #[test]
+    fn developer_mcp_access_is_explicit_in_the_frozen_tool_list() {
+        let snapshot = ThreadAgentSnapshot::developer();
+        let live = AgentDefinition::developer();
+        let restored = AgentDefinition::from_manifest(&snapshot);
+        assert_eq!(live.tools.scope, restored.tools.scope);
+        assert!(restored.tools.scope.admits("mcp__docs__read_resource"));
+        assert!(!restored.tools.scope.admits("custom_plugin"));
+
+        let narrowed = snapshot.with_tools(vec!["read".into()]);
+        let restored = AgentDefinition::from_manifest(&narrowed);
+        assert!(!restored.tools.scope.admits("mcp__docs__read_resource"));
     }
 
     #[test]

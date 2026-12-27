@@ -1,0 +1,11 @@
+schema_version = 2
+id = "reorder-desk"
+name = "Reorder desk"
+version = "1.0.0"
+description = "Read a sample inventory and review a replenishment plan without placing an order."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["stock-reader"]
+agents = ["coordinator", "counter", "planner", "reviewer"]
+workflows = ["reorder-plan"]

@@ -1,0 +1,11 @@
+schema_version = 1
+id = "studio-voice"
+name = "Studio Voice"
+version = "1.0.0"
+description = "Stream consented mono PCM over a dedicated voice connection."
+root_url = "https://studio.example/v1"
+catalog = { source = "none" }
+
+[voice]
+model = "echo-1"
+formats = ["pcm16_16000", "pcm16_24000"]

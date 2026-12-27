@@ -40,3 +40,5 @@ See [ADR-0029](0029-local-retrieval-contract.md) for the local retrieval contrac
 | [ADR-0034](0034-extension-metadata.md) | Shared extension package metadata | Accepted | 2026-12-25 |
 | [ADR-0035](0035-extension-provides.md) | Describe extensions through provides | Accepted | 2026-12-25 |
 | [ADR-0036](0036-extension-member-binding.md) | Bind extension members at activation | Accepted | 2026-12-25 |
+| [ADR-0037](0037-delegated-tools-and-workflow-data.md) | Delegated read tools and structured workflow results | Accepted | 2026-12-26 |
+| [ADR-0038](0038-durable-workflow-decisions.md) | Durable workflow decisions and effect receipts | Accepted | 2026-12-26 |

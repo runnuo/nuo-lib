@@ -1,0 +1,13 @@
+schema_version = 1
+id = "sealed-math"
+name = "Sealed Math"
+version = "1.0.0"
+description = "Multiply two integers in a single isolated process."
+runtime = "isolated-stdio"
+command = ["bin/sealed-math"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["sealed_math"]

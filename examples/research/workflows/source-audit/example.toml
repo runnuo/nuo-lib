@@ -1,0 +1,25 @@
+[[schedules]]
+id = "source-check"
+session = "REPLACE_SESSION"
+enabled = false
+role = "reviewer"
+prompt = "Which version of the format is the default? Quote only the version identifier."
+on_event = "source-check-request"
+cooldown_secs = 1
+max_runs = 3
+
+[schedules.app]
+id = "source-audit"
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+state_version = 1
+delegates = ["reader"]
+max_tasks = 3
+pages = ["https://one.example/announcement", "https://two.example/migration"]
+
+[[schedules.app.settings.sources]]
+url = "https://one.example/announcement"
+publisher = "one"
+
+[[schedules.app.settings.sources]]
+url = "https://two.example/migration"
+publisher = "two"

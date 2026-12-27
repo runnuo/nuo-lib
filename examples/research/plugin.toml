@@ -1,0 +1,13 @@
+schema_version = 2
+id = "source-review"
+name = "Release source review"
+version = "1.0.0"
+description = "Investigate conflicting release notes and check quotations against source reads."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+agents = ["investigator", "reader", "reviewer"]
+workflows = ["source-audit"]
+
+[dependencies]
+tools = ["web"]

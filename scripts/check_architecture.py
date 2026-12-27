@@ -6,6 +6,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = {
     "nuo-app-sdk": [],
+    "nuo-conformance": ["nuo-app-sdk", "nuo-protocol", "nuo-tool-sdk"],
     "nuo-file-walk": [],
     "nuo-host": ["nuo-protocol"],
     "nuo-model-wire": ["nuo-protocol", "nuo-tool-sdk"],

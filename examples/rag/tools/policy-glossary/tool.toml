@@ -1,0 +1,13 @@
+schema_version = 1
+id = "policy-glossary"
+name = "Public glossary"
+version = "1.0.0"
+description = "Read bilingual payment definitions from a fixed offline glossary."
+runtime = "stdio"
+command = ["bin/policy_glossary"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["lookup_policy_term"]

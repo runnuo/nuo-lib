@@ -1,5 +1,9 @@
 # Orchestration plugin package v1
 
+For ABI 3 read-only calls and ABI 4 structured tool receipts, see [delegated tools](delegated-tools.md).
+For ABI 4 owner forms in scheduled workflows, see [durable workflows](durable-workflows.md#requesting-a-set-of-fields)
+and the [dispatch example](../../examples/application-ui/README.md).
+
 The portable contract lives in `nuo_protocol::plugin::bundle`. A package
 provides a decision module and named host actions. It can include role
 templates and one paused schedule preset. Clients need only the protocol

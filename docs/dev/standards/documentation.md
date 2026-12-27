@@ -1,9 +1,25 @@
-# 文档规范
+# Documentation contracts
 
-决策权限见[项目治理](../../governance.md)。每项规则只在归属处维护。使用文档应能独立完成任务，避免依赖开发文档。教程帮助入门，操作指南解决具体问题，参考资料描述接口，解释文档阐明原理。按需建立目录。
+Use the [charter](../../governance.md) for decision authority. Each rule has one owner.
+Keep user tasks complete without contributor links. Teach through tutorials,
+solve tasks in how-to guides, describe interfaces in reference material and
+explain models in explanations. Create a section only when it has content.
 
-## 工程文档
+## Engineering documentation
 
-开发根目录保留跨领域地图。可验证约束归入 `standards/`，可重复操作归入 `guides/`，机制和可复用的排查经验归入 `internals/`。标明未决问题及下一步验证。事故影响、复发风险或检测缺口值得长期追踪时再创建 `postmortems/`，记录影响、原因、预防措施、负责人和验证办法。流程更新应保留事故原貌。
+Keep shared maps at the developer root. Route enforceable constraints to
+`standards/`, repeatable procedures to `guides/` and mechanisms or reusable
+investigations to `internals/`. Record open questions and next checks explicitly.
+Create `postmortems/` for incidents whose impact, recurrence or detection gap
+merits review. Record impact, causes and preventive actions with owners and
+verification. Keep incident history intact when updating a procedure.
 
-索引只在需要帮助读者选择路径时建立。避免手工枚举文件，保留带有独立元数据的决策登记表。迁移时同步更新引用、锚点、检查和打包清单。
+Use an index only to help readers choose a path. Avoid hand-maintained file
+inventories. Preserve decision registers and other records with independent
+metadata. On moves, update inbound links, fragments, checks and packaging.
+
+## Language
+
+This is an international project. Write all documentation and code comments in
+English. Only `README` files may add a Chinese companion using the `.zh.md`
+suffix (`README.zh.md`).

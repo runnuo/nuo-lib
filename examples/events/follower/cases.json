@@ -1,0 +1,118 @@
+[
+  {
+    "name": "Use the local objective for a matching key",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 100,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 1, "pages": [],
+      "results": [],
+      "change": {"source":"stock-feed","attempt":9,"at":99,"keys":["bulletin","stock-a1"]}
+    },
+    "expect": {
+      "action": "run",
+      "role": "explore",
+      "prompt": "Check local stock for warehouse 7. Reply with one word only (ready or hold)."
+    }
+  },
+  {
+    "name": "Save a local reading with the upstream attempt",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"ready"}],
+      "change": {"source":"stock-feed","attempt":9,"at":99,"keys":["bulletin","stock-a1"]}
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "source_attempt": 9,
+        "status": "ready"
+      },
+      "report": "Local stock ready",
+      "success": true
+    }
+  },
+  {
+    "name": "Skip an unrelated change with no task remaining",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 100,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 0, "pages": [],
+      "results": [],
+      "change": {"source":"stock-feed","attempt":9,"at":99,"keys":["bulletin"]}
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "source_attempt": 3,
+        "status": "hold"
+      },
+      "report": "No A1 stock change",
+      "success": true
+    }
+  },
+  {
+    "name": "Reject the same key from a different source",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 100,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 1, "pages": [],
+      "results": [],
+      "change": {"source":"another-feed","attempt":9,"at":99,"keys":["bulletin","stock-a1"]}
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "source_attempt": 3,
+        "status": "hold"
+      },
+      "report": "Invalid inventory change",
+      "success": false
+    }
+  },
+  {
+    "name": "Reject a duplicate change key",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 100,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 1, "pages": [],
+      "results": [],
+      "change": {"source":"stock-feed","attempt":9,"at":99,"keys":["stock-a1","stock-a1"]}
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "source_attempt": 3,
+        "status": "hold"
+      },
+      "report": "Invalid inventory change",
+      "success": false
+    }
+  },
+  {
+    "name": "Do not substitute the upstream observation for a local answer",
+    "workflow": "stock-follow",
+    "event": {
+      "abi": 4, "instance": "stock-check", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": {"source_attempt":3,"status":"hold"},
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"low"}],
+      "change": {"source":"stock-feed","attempt":9,"at":99,"keys":["bulletin","stock-a1"]}
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "source_attempt": 3,
+        "status": "hold"
+      },
+      "report": "Invalid local stock receipt",
+      "success": false
+    }
+  }
+]

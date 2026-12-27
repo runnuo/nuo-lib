@@ -1,0 +1,11 @@
+schema_version = 2
+id = "stock"
+name = "Stock checks"
+version = "1.0.0"
+description = "Check a local inventory using a read-only tool and an ABI 4 workflow."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["stock-reader"]
+agents = ["storekeeper", "auditor"]
+workflows = ["stock-audit"]

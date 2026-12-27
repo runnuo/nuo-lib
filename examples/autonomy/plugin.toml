@@ -1,0 +1,21 @@
+schema_version = 1
+id = "release-watch"
+name = "Release Watch"
+version = "1.0.0"
+description = "Check release readiness twice and let the owner review each result."
+preset = true
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["explore"]
+
+[[actions]]
+id = "report"
+title = "View release checks"
+operation = "report"
+
+[[actions]]
+id = "run"
+title = "Check release readiness"
+operation = "trigger"

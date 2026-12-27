@@ -78,7 +78,17 @@ impl SubAgentProfileExt for SpawnTemplate {
                 // Alias lookup supports user-facing tool selection, but a tool
                 // cannot obtain a task grant just by advertising a read alias.
                 self.definition.tools.scope.admits(tool.name())
-                    && self.tool_policy.admits(tool.as_ref())
+                    && (self.tool_policy.admits(tool.as_ref())
+                        || (self.definition.delegation.tools.iter().any(|n| n == tool.name())
+                            // resolve_for selected the versioned package binding. Require
+                            // host admission as well as the tool's read-only contract.
+                            && tool.allows_delegated_read()
+                            && tool.aliases().is_empty()
+                            && tool.risk_profile().is_read_only()
+                            && tool.effect_class() == nuo_protocol::EffectClass::None
+                            && !tool.requires_user()
+                            && !tool.uses_child_admission()
+                            && self.tool_policy.admits_runtime(tool.as_ref())))
             })
             .collect()
     }

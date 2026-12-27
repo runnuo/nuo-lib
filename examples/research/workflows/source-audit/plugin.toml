@@ -1,0 +1,37 @@
+schema_version = 1
+id = "source-audit"
+name = "Release source audit"
+version = "1.0.0"
+description = "Compare verbatim quotations from two publications using host read receipts."
+preset = true
+
+[orchestration]
+abi = 2
+state_version = 1
+agents = ["reader", "reviewer"]
+receipt_diagnostics = true
+
+[[actions]]
+id = "run"
+title = "Check both sources"
+operation = "trigger"
+
+[[actions]]
+id = "report"
+title = "Source comparison"
+operation = "report"
+
+[inputs.sources]
+kind = "records"
+label = "Source count"
+min = 2
+max = 2
+
+[inputs.sources.columns.url]
+label = "Public HTTPS page"
+max_bytes = 2048
+page = true
+
+[inputs.sources.columns.publisher]
+label = "Publisher ID"
+max_bytes = 64

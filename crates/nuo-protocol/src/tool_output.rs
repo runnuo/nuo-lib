@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 
 pub use nuo_ui_view::PatchOp;
 
+mod payload;
+pub use payload::ToolPayload;
 mod projection;
 
 /// Typed result of a tool invocation.
@@ -212,7 +214,11 @@ pub enum ToolOutput {
     /// array instead of flattening it to text.
     Media {
         parts: Vec<MediaPart>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "payload::deserialize_structured"
+        )]
         structured: Option<serde_json::Value>,
         #[serde(default)]
         failed: bool,

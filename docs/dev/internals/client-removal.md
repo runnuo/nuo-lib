@@ -1,51 +1,51 @@
-# 移除 nuo-client 后的职责划分
+# Responsibility split after removing `nuo-client`
 
-2026-12-20 · 已实施，以下为历史交接任务。当前职责、兼容性与测试入口见 [ADR-0022](../../adr/0022-wire-consumers.md)、[ADR-0023](../../adr/0023-wire-routing.md) 和 [Wire 50](../../reference/wire-50.md)。旧包已删除，以下旧命令仅供理解迁移基线。
+2026-12-20 · Implemented; the following is a historical handoff record. For current ownership, compatibility, and test entry points, see [ADR-0022](../../adr/0022-wire-consumers.md), [ADR-0023](../../adr/0023-wire-routing.md), and [Wire 52](../../reference/wire-52.md). The old crate has been deleted; the legacy commands below are preserved only to explain the migration baseline.
 
-## 迁移目标
+## Migration goal
 
-以协议作为互操作契约，连接、调度和展示由各消费者负责。新前端应能独立完成连接、订阅、请求和断开，无需依赖 CLI 的通道结构、全局状态或 UI。
+Use the protocol as the interoperability contract while each consumer owns its own connection, scheduling, and presentation. A new frontend should be able to connect, subscribe, send requests, and disconnect independently without depending on CLI channel layouts, global state, or UI code.
 
-## 迁移前的证据
+## Pre-migration evidence
 
-路径相对迁移前的共同工作区根目录。
+Paths are relative to the pre-migration shared workspace root.
 
-| 入口 | 原行为与迁移风险 |
+| Entry point | Legacy behavior and migration risk |
 |---|---|
-| 库入口 和 transport | 根模块与 transport 逐层通配导出，混合 Wire 类型、日志、连接与通道。只搜索包名会漏掉间接使用。 |
-| [协议定义](../../../crates/nuo-protocol/src/wire.rs) | Wire 48 已定义帧、握手、版本和原生编解码。Cargo 的 `wire` 是可选 feature，目前由客户端库启用。 |
-| 连接实现 | 分配请求 ID、关联并发控制响应、按线程过滤旧 generation、区分服务排空与异常断开、结束等待中的请求。这些行为需要逐项保留。 |
-| 远程目标 | `POSTURE_OVERRIDE` 是进程全局状态。按各连接的 Hello 参数传递交互模式，避免同进程的两条连接互相影响。 |
-| [客户端发现](../../../crates/nuo-host/src/discovery.rs) 与 服务端发现 | 交接时两份文件逐字相同。客户端只需读取，发布、租约和有条件清理属于服务端。 |
-| CLI | 经 `pub use nuo_client::transport` 再导出，调用方大量使用 `client::` 和 `transport::` 别名。检查交互会话、非交互执行、状态监控与诊断。 |
-| [Desktop](../../../../nuo-desktop/src/backend/mod.rs) | 直接解构 `ServerLink`，使用 `ClientTarget`、`ClientOutbound`、订阅事件与控制回复。保留本地和远程连接，不能将 Desktop 改成依赖 CLI。 |
-| Server 管理命令 | 通过发现与 `control_with_reply` 操作运行中的实例。迁移后仍走所有者本地 IPC，禁止直接改运行实例的插件状态。 |
+| Crate root and `transport` | The root module and `transport` used layered glob re-exports, mixing Wire types, logging, connections, and channels. Searching only for the crate name would miss indirect usage. |
+| [Protocol definition](../../../crates/nuo-protocol/src/wire.rs) | Wire 48 already defined frames, handshake, version, and native codec. Cargo's `wire` feature was optional and previously enabled via the client crate. |
+| Connection implementation | Allocated request IDs, correlated concurrent control responses, filtered stale generations per thread, distinguished server draining from abnormal disconnects, and terminated pending requests. Each behavior had to be preserved individually. |
+| Remote targets | `POSTURE_OVERRIDE` was process-global state. Pass interaction posture as a per-connection `Hello` parameter so two connections in the same process do not interfere. |
+| [Client discovery](../../../crates/nuo-host/src/discovery.rs) and server discovery | At handoff, the two files were byte-for-byte identical. Clients only need reading; publishing, leases, and conditional cleanup belong to the server. |
+| CLI | Re-exported via `pub use nuo_client::transport`; callers heavily used `client::` and `transport::` aliases. Check interactive sessions, non-interactive execution, status monitoring, and diagnostics. |
+| [Desktop](../../../../nuo-desktop/src/backend/mod.rs) | Directly destructured `ServerLink`, using `ClientTarget`, `ClientOutbound`, subscription events, and control replies. Keep local and remote connections without making Desktop depend on CLI. |
+| Server admin commands | Operated on running instances via discovery and `control_with_reply`. After migration, continue using owner local IPC and forbid directly mutating a running instance's plugin state. |
 
-## 评估门槛
+## Evaluation gates
 
-1. **协议是否自足**。列出每条跨实现必须一致的规则及其定义位置。重点看握手顺序、版本拒绝、请求 ID、订阅代次、未知帧与关闭。只存在于 Rust 客户端实现里的互操作规则，先补协议说明和可执行测试。
-2. **删除后实际消失了什么**。按删除、下沉共享、回迁应用三类列出符号及消费者。若 CLI 与 Desktop 各自复制整套读写循环和握手状态机，说明职责划分仍需调整。优先抽取少量纯状态转换或已有传输原语。
-3. **新增依赖与维护成本**。比较迁移前后各工作区 Cargo 图。检查协议层有没有引入网络连接、文件系统、日志订阅器或任务调度，宿主层有没有开始理解线程订阅、控制请求或 UI。用真实构建验证 feature 独立性。
-4. **外部兼容性**。核查发布标签、清单、CI、示例、下游仓库与可见消费者。删除 crate 会破坏依赖它的 Rust 源码，网络兼容性需要单独验证。未知外部使用面要在交付中说明，保留既有发布和历史标签。
-5. **失败语义**。逐项验证慢消费者、连接取消、控制响应乱序、服务排空、断线与重连。队列容量、超时和重连由应用明确选择。不得静默丢失终态事件或自动重放有副作用的请求。
+1. **Is the protocol self-sufficient?** List every rule that must match across implementations and where it is defined. Focus on handshake order, version rejection, request IDs, subscription generations, unknown frames, and shutdown. Interoperability rules that existed only in the Rust client implementation must be documented in the protocol spec and covered by executable tests first.
+2. **What actually disappears after deletion?** Classify symbols and consumers into deleted, pushed down into shared crates, or moved back into applications. If CLI and Desktop end up duplicating the entire read/write loop and handshake state machine, revisit the boundary. Prefer extracting small pure state transitions or reusing existing transport primitives.
+3. **New dependencies and maintenance cost.** Compare Cargo dependency graphs across workspaces before and after migration. Verify that the protocol layer introduces no networking, filesystem, logging subscriber, or task scheduling, and that the host layer does not start understanding thread subscriptions, control requests, or UI. Verify feature independence with real builds.
+4. **External compatibility.** Audit release tags, manifests, CI, examples, downstream repositories, and visible consumers. Deleting the crate breaks Rust source depending on it; wire compatibility must be verified separately. State unknown external surface areas in the handoff and preserve existing releases and historical tags.
+5. **Failure semantics.** Verify slow consumers, connection cancellation, out-of-order control responses, server draining, disconnects, and reconnections item by item. Queue capacities, timeouts, and reconnection policies are chosen explicitly by each application. Never silently drop terminal events or automatically replay side-effecting requests.
 
-## 目标归属
+## Target ownership
 
-| 现有内容 | 目标位置与边界 |
+| Existing component | Target location and boundary |
 |---|---|
-| Wire、版本、发现记录格式、错误码、原生帧编解码 | 复用 `nuo-protocol`。跨实现一致的纯规则可放在协议层，能够独立测试，无需启动网络或 OS 服务。 |
-| 发现文件路径、安全读取、进程身份、平台 IPC | 优先复用 `nuo-host` 的 `paths`、`ipc`、`process`、`secure_file`。只补缺失的通用能力。 |
-| `write_global`、`DiscoveryLease`、按进程身份清理 | 保留在 `nuo-runtime` 服务端。读取过期或损坏记录的客户端不删除文件。 |
-| `attach`、`control`、`monitor`、`remote`、`ready`、`lifecycle` | 分解后分配。应用持有连接、任务、队列、订阅、取消和重连。网络传输复用现有 netune、原生 IPC 与 codec。仅在两个调用方确实需要相同规则时提取共享逻辑。 |
-| `ServerLink`、`ClientOutbound`、`LinkEvent`、`LinkLostMarker` | 逐个判断是否仍需要。它们描述当前进程内实现，不应成为协议消息或要求第三方实现的接口。 |
-| 状态输出、启动进度文案、诊断建议、日志初始化 | 对应应用入口。先核查调用方，无消费者的辅助函数直接删除。日志目录、订阅器与进程角色由宿主应用选择。 |
-| `rows.rs` 的更新与排序 | 仅 CLI 使用时放 CLI 的监控状态模块。已有跨视图复用需求时再进 `nuo-view`。 |
+| Wire, version, discovery record format, error codes, native frame codec | Reuse `nuo-protocol`. Pure rules that must agree across implementations live in the protocol layer and can be unit-tested without starting network or OS services. |
+| Discovery file path, secure read, process identity, platform IPC | Prefer reusing `nuo-host` modules (`paths`, `ipc`, `process`, `secure_file`). Add only missing general-purpose primitives. |
+| `write_global`, `DiscoveryLease`, process-identity-based cleanup | Keep in `nuo-runtime` on the server. Clients reading stale or corrupted records never delete files. |
+| `attach`, `control`, `monitor`, `remote`, `ready`, `lifecycle` | Split and assign by caller. Applications own connections, tasks, queues, subscriptions, cancellation, and reconnection. Reuse existing netune, native IPC, and codecs for transport. Extract shared logic only when two callers genuinely need identical rules. |
+| `ServerLink`, `ClientOutbound`, `LinkEvent`, `LinkLostMarker` | Evaluate each individually. They describe an in-process implementation and must not become protocol messages or required third-party interfaces. |
+| Status output, startup progress copy, diagnostic hints, log initialization | Own in each application entry point. Audit callers first and delete unused helpers. Log directories, subscribers, and process roles are chosen by the host application. |
+| `rows.rs` updates and sorting | Keep in CLI's monitor state module while CLI-only. Move to `nuo-view` only when cross-view reuse actually exists. |
 
-## 历史实施计划
+## Historical implementation plan
 
-### 1. 固定基线
+### 1. Pin the baseline
 
-在共同工作区根目录运行。以下命令是接手后的验证清单，本次文档交付没有运行这些迁移测试。
+Run from the shared workspace root. The commands below served as the handoff verification checklist and were not run during the initial documentation delivery.
 
 ```sh
 rg -n --hidden -g '!target' -g '!.git' 'nuo-client|nuo_client|ClientOutbound|ServerLink|ClientTarget|pub use .*transport' nuo-lib nuo-server nuo-cli nuo-desktop
@@ -56,36 +56,36 @@ done
 python3 nuo-lib/scripts/check_architecture.py
 ```
 
-盘点 原测试，为每个测试记录迁移目标。保留与未知帧、拒绝码、发现记录、WebSocket 往返和存活相关的断言。先建立行为基线再动实现，记录已有失败。
+Inventory the original tests and record a migration destination for each. Preserve assertions covering unknown frames, rejection codes, discovery records, WebSocket round trips, and liveness. Establish a behavioral baseline before editing code and note any pre-existing failures.
 
-### 2. 拆出协议规则和发现职责
+### 2. Separate protocol rules and discovery ownership
 
-先复用已有的 `nuo_protocol::wire`。对必须共享的握手与帧处理规则补充最小往返示例。迁移发现读写职责，消除重复文件。同步清理日志和视图辅助函数。保持这一步可独立编译。
+Reuse the existing `nuo_protocol::wire`. Add minimal round-trip examples for shared handshake and frame-handling rules. Migrate discovery read/write ownership to eliminate duplicate files. Clean up logging and view helpers in parallel. Keep this step independently compilable.
 
-### 3. 按消费者迁移
+### 3. Migrate consumer by consumer
 
-先处理仅需要本地控制请求的 Server 管理命令，再处理 CLI 和 Desktop 的长连接。迁移第二个长连接消费者时复核第一次切分，避免复制整套状态机。每迁完一端就移除其旧依赖并单独构建。需要编解码的消费者直接声明 `nuo-protocol` 的 `wire` feature，不依赖其他包偶然启用。
+Start with Server management commands that only need local control requests, then migrate the long-lived connections in CLI and Desktop. When migrating the second long-lived consumer, review the first split to avoid duplicating the entire state machine. After finishing each consumer, remove its old dependency and build it standalone. Consumers needing the codec declare `nuo-protocol`'s `wire` feature directly instead of relying on another crate enabling it transitively.
 
-### 4. 删除包和清理约束
+### 4. Remove the crate and clean up constraints
 
-- 清理 `nuo-lib/Cargo.toml` 的 `default-members` 及实际成员声明，检查各工作区的 Cargo.toml、Cargo.lock 和构建脚本。用 Cargo 更新受影响锁文件，避免无关依赖升级。
-- 移除 CLI 的旧通配重导出及兼容别名。确认无消费者后删除 crate。
-- 各工作区独立检查自己的依赖边界，防止引入反向依赖。
-- 更新 README、示例、发布清单与当前架构说明。新增决策记录说明对 ADR-0012、0014、0017、0020 的影响，保留历史背景。本文中的旧源码链接是迁移前定位信息，收尾时补上替代位置。
+- Remove `nuo-client` from `nuo-lib/Cargo.toml`'s `default-members` and workspace members, and check `Cargo.toml`, `Cargo.lock`, and build scripts across workspaces. Update affected lockfiles via Cargo without upgrading unrelated dependencies.
+- Remove legacy glob re-exports and compatibility aliases in CLI. Delete the crate once zero consumers remain.
+- Independently check dependency boundaries in each workspace to prevent reverse dependencies.
+- Update READMEs, examples, release manifests, and current architecture docs. Add a decision record documenting the impact on ADR-0012, 0014, 0017, and 0020 while preserving historical context. Legacy source links in this document are pre-migration pointers; fill in replacement locations on wrap-up.
 
-## 验收矩阵
+## Acceptance matrix
 
-| 场景 | 通过标准 |
+| Scenario | Pass criteria |
 |---|---|
-| 独立协议实现 | 最小测试客户端直接使用协议和基础传输完成 Hello、订阅、请求、接收事件及断开。无需导入任一应用的内部模块。 |
-| 本地发现 | 缺失、损坏、过期记录可诊断。被动查询不主动激活服务，不清理他人记录。旧进程退出不会误删新实例记录。 |
-| 本地与远程 | CLI 和 Desktop 都能使用本地 IPC 和远程 WebSocket。保留自定义路径、认证、版本拒绝码、未知帧容忍及连接关闭行为。日志不输出令牌。 |
-| 并发与隔离 | 并发控制请求乱序返回仍对应正确等待者。旧订阅代次的迟到事件不污染新会话。不同连接可采用不同交互模式。 |
-| 失败与资源回收 | 断开后所有等待者得到终态，后台任务可退出。区分主动关闭、服务排空与网络故障。无重复提交或无界重试。 |
-| 权限 | 插件管理保留所有者本地 IPC 限制，远程连接及回环 WebSocket 都不能获得同等权限。 |
-| 迁移完整性 | 四个工作区独立构建，依赖图无旧包，代码与当前构建约束无旧入口。历史 ADR、变更记录和本交接文档可保留旧名称。 |
+| Standalone protocol implementation | A minimal test client completes `Hello`, subscribe, request, event receipt, and disconnect using only the protocol and basic transport, without importing any application's internal modules. |
+| Local discovery | Missing, corrupted, and stale records are diagnosable. Passive queries never activate services or delete another process's record. An old process exiting never removes a newer instance's record. |
+| Local and remote | Both CLI and Desktop work over local IPC and remote WebSocket. Custom paths, authentication, version rejection codes, unknown-frame tolerance, and shutdown behavior are preserved. Tokens never appear in logs. |
+| Concurrency and isolation | Out-of-order concurrent control responses still match the right waiter. Late events from an old subscription generation do not pollute a new session. Separate connections can use different interaction postures. |
+| Failure and resource reclamation | All waiters reach a terminal state after disconnect and background tasks exit cleanly. Active close, server draining, and network failure are distinguished. No duplicate submission or unbounded retries. |
+| Privileges | Plugin management retains its owner local IPC restriction; neither remote connections nor loopback WebSocket receive equivalent privileges. |
+| Migration completeness | All four workspaces build independently, the dependency graph contains no legacy crate, and code and active build constraints contain no legacy entry points. Historical ADRs, changelogs, and this handoff doc may retain the old name. |
 
-建议收尾命令如下。按实际平台补齐跨进程测试，无法运行的项目说明原因。
+Recommended wrap-up commands are listed below. Add cross-process tests per platform and explain any tests that cannot run.
 
 ```sh
 (cd nuo-lib && cargo test --locked -p nuo-protocol --features wire && cargo test --locked -p nuo-host)
@@ -99,4 +99,4 @@ python3 nuo-lib/scripts/check_architecture.py
 rg -n --hidden -g '!target' -g '!.git' -g '!*.md' 'nuo-client|nuo_client' nuo-lib nuo-server nuo-cli nuo-desktop
 ```
 
-最后一条搜索无匹配时退出码为 1。另行检查活跃 Markdown 与锁文件。不要为了通过检查而删除测试、放宽权限或扩大依赖白名单。
+The final search exits with status 1 when there are no matches. Inspect active Markdown files and lockfiles separately. Do not delete tests, weaken permissions, or widen dependency allowlists just to make checks pass.

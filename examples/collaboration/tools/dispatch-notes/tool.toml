@@ -1,0 +1,13 @@
+schema_version = 1
+id = "dispatch-notes"
+name = "Dispatch notes"
+version = "1.0.0"
+description = "Look up a dispatch date and an internal bin in an offline sample order."
+runtime = "stdio"
+command = ["bin/dispatch_notes"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["lookup_dispatch"]

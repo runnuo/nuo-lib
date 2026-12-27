@@ -8,25 +8,25 @@ superseded_by: null
 negative_knowledge: true
 ---
 
-# 0023. Wire 49 与订阅所有权
+# 0023. Wire 49 and subscription ownership
 
-[ADR-0022](0022-wire-consumers.md) 确立各应用独立管理连接。本决策废止其中保留 Wire 48 的约定。共同发布客户端与服务端，拒绝降级、旧发现记录及无地址请求。旧客户端必须升级。会话存储格式与此决策无关。
+[ADR-0022](0022-wire-consumers.md) established that each application manages its own connections independently. This decision retires its interim Wire 48 compatibility clause. Clients and server ship together and reject version downgrades, legacy discovery records, and address-less requests. Older clients must upgrade. Session storage formats are unaffected by this decision.
 
-## 取舍
+## Trade-offs
 
-| 问题 | 决策与理由 |
+| Issue | Decision and rationale |
 | --- | --- |
-| 版本准入 | 仅接受协议号 49。产品版本用于诊断。按产品版本猜测协议能力会误拒相同协议的不同构建。 |
-| 发现与工作目录 | 宿主发现机器上的实例，运行时发布记录。项目只参与线程选择与创建。读取旧地址别名会让不同程序选中不同端点。 |
-| 路由 | 每个请求和响应携带线程 ID。服务端在连接内递增分配订阅代次。事件在进入共享队列前绑定来源。按出队时的当前订阅补写代次会把积压事件交给新订阅。 |
-| 线程重命名 | 仅允许已验证旧路由的切换事件转移代次，移除被替换的路由。无需永久别名表。重新订阅获得新代次。 |
-| 结束与拥塞 | 结束请求按事件通道核对实例身份。所有观察者从同一分发器接收 Exit，终态立即清除路由。转发任务及交互凭证由订阅持有，取消和失败都走析构路径。 |
-| 交互可用性 | 协议只定义声明。安全策略按活跃交互凭证数判断，自动化连接不影响计数。只记录总数无法判断离开者是谁。 |
-| 线程构建 | 用同一临界区登记接收器和读取阶段。发布首次快照及 Ready 时持有对应写锁。取消与晋升互斥，过期任务不得移除后来者的注册和邮箱。 |
-| 端点查询 | 每个监听实例持有只读状态。查询走连接级 GetServerEndpoints，只有所有者 IPC 可见本地地址，任何端点报告都不携带凭据。移除进程全局 TCP 管理对象和失效的控制命令。 |
-| 桌面操作 | 单视图按订阅确认串行切换。删除使用仅含目标 ID 的 PurgeThreads，并检查结果中的跳过原因。停止驱动不删除历史。 |
-| 包边界 | 保留协议纯规则、宿主 I/O、运行时订阅和应用事件循环的分工。将转发器和路由表放在同一运行时模块，避免暴露它们的协作细节。没有独立消费者的内部状态不单独发包。 |
+| Version admission | Accept only protocol number 49. Product version is diagnostic only. Guessing protocol capability from product version falsely rejects different builds speaking the same protocol. |
+| Discovery and working directory | Host discovers the machine-wide instance, and runtime publishes the record. Project paths participate only in thread selection and creation. Reading legacy address aliases can cause different programs to select different endpoints. |
+| Routing | Every request and response carries a thread ID. The server assigns monotonically increasing subscription generations per connection. Events bind their source before entering the shared queue; stamping the current subscription's generation at dequeue time would misdeliver queued events to a newer subscription. |
+| Thread renaming | Only switching events verified against the old route may transfer a generation, removing the replaced route. No permanent alias table is needed. Resubscribing allocates a fresh generation. |
+| Termination and congestion | Termination requests check instance identity against the event channel. All observers receive `Exit` from the same dispatcher, and terminal states clear routes immediately. Forwarding tasks and interactive leases are owned by the subscription so both cancellation and failure run cleanup paths. |
+| Interactive availability | The protocol only defines declarations. Security policies evaluate the count of active interactive leases; automated connections do not affect the count. Tracking only a raw counter cannot identify which client departed. |
+| Thread construction | Register the receiver and read the phase inside the same critical section. Hold the corresponding write lock when publishing the initial snapshot and `Ready`. Cancellation and promotion are mutually exclusive; a stale task must never remove a successor's registration or mailbox. |
+| Endpoint queries | Each listener instance holds read-only state. Queries use connection-level `GetServerEndpoints`; only owner IPC sees local addresses, and no endpoint report carries credentials. Process-global TCP management objects and obsolete control commands are removed. |
+| Desktop operations | Single-view switches serialize on subscription confirmation. Deletion uses `PurgeThreads` with explicit target IDs and checks skip reasons in the result. Stopping a driver does not delete history. |
+| Crate boundaries | Keep the split between pure protocol rules, host I/O, runtime subscriptions, and application event loops. Place forwarders and routing tables in the same runtime module to avoid exposing their coordination internals. Internal state without an independent consumer is not split into its own crate. |
 
-每次订阅增加一个转发任务，路由表大小与活跃订阅数成正比。断线后重新握手和订阅，不恢复旧代次。重试有副作用的操作仍需先确认结果。
+Each subscription adds one forwarding task, and routing table size scales linearly with active subscriptions. After disconnect, clients re-handshake and resubscribe without resuming prior generations. Retrying side-effecting operations still requires checking outcomes first.
 
-[接入与验证](../reference/wire-50.md)包含独立客户端和隔离守护进程测试。本仓库的依赖边界由[本地检查](../../scripts/check_architecture.py)验证。
+[Onboarding and verification](../reference/wire-52.md) includes standalone client and isolated daemon tests. Dependency boundaries in this repository are verified by the [local architecture check](../../scripts/check_architecture.py).

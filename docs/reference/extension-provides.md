@@ -1,26 +1,28 @@
-# 扩展提供的能力
+# Extension capabilities (`provides`)
 
-扩展是用户获取和分发功能的单位。一个扩展可以提供多种能力。宿主从实际成员推导分类，清单没有唯一的 `type` 字段。
+For workflows calling custom read-only tools, see [delegated permissions and ABI 4 structured receipts](delegated-tools.md).
 
-| 问题 | 在哪里声明 |
+An extension is the unit through which users obtain and distribute functionality. One extension can provide multiple capabilities. Hosts infer categories from actual members; manifests have no single `type` field.
+
+| Question | Where it is declared |
 | --- | --- |
-| 这是什么扩展 | [公共元数据](extension-metadata.md) |
-| 它提供什么 | 组合包的 `[provides]` 或单独发布的成员清单 |
-| 它还需要什么 | `[dependencies]` 引用外部成员 ID |
-| 它请求哪些权限 | 每个成员的 `[permissions]`，宿主按成员汇总 |
+| What is this extension? | [Shared metadata](extension-metadata.md) |
+| What does it provide? | `[provides]` in a composite package, or a standalone member manifest |
+| What else does it need? | `[dependencies]` referencing external member IDs |
+| Which permissions does it request? | Each member's `[permissions]`, aggregated per member by the host |
 
-## 创建组合包
+## Creating a composite package
 
 ```sh
 nuo-server plugin init nuo-ext-demo --kind extension --id demo
 nuo-server plugin check nuo-ext-demo
 ```
 
-模板包含一个 Agent、一个顺序工作流、暂停计划及[发布前验证用例](extension-verification.md)。默认 Agent 仅处理输入文本，无需安装外部工具。目录名、扩展 ID 与成员 ID 独立。
+The template contains one Agent, one sequential workflow, a paused schedule preset, and [pre-release verification cases](extension-verification.md). The default Agent only processes input text and requires no external tools. Directory name, extension ID, and member IDs are independent.
 
-## 组合包
+## Composite packages
 
-Scout 的根目录包含以下 `plugin.toml`。
+Scout's root directory contains the following `plugin.toml`:
 
 ```toml
 schema_version = 2
@@ -38,20 +40,20 @@ workflows = ["scout"]
 tools = ["web"]
 ```
 
-宿主从组名和 ID 推导固定目录。成员使用各自已有的协议和版本，允许独立发布。声明用 ID，禁止任意路径、空组合包和同组重复 ID。一个组合包最多 64 个成员，成员 ID 最多 96 字节，仍须满足各自更严格的限制。不同组可以使用相同 ID。
+The host derives fixed paths from the group name and ID. Members use their existing protocols and schema versions and can also be published standalone. Declarations use IDs; arbitrary paths, empty composite packages, and duplicate IDs within the same group are rejected. A composite package can contain at most 64 members, with member IDs up to 96 bytes (still subject to stricter member-specific limits). Different groups may share the same ID.
 
-| 组 | 成员入口 | 用途 |
+| Group | Member entry point | Purpose |
 | --- | --- | --- |
-| `agents` | `agents/<id>/agent.toml`，兼容 `role.toml` | Agent 定义 |
-| `tools` | `tools/<id>/tool.toml` | 可复用的工具包 |
-| `providers` | `providers/<id>/provider.toml` | 模型服务 |
-| `workflows` | `workflows/<id>/plugin.toml` | [工作流 v1](plugin-bundle-v1.md)，包含动作和运行策略 |
+| `agents` | `agents/<id>/agent.toml` (`role.toml` also accepted for compatibility) | Agent definitions |
+| `tools` | `tools/<id>/tool.toml` | Reusable tool packages |
+| `providers` | `providers/<id>/provider.toml` | Model providers |
+| `workflows` | `workflows/<id>/plugin.toml` | [Workflow v1](plugin-bundle-v1.md), including actions and execution strategies |
 
-组合包只允许一层。工作流引用 Agent ID，配套定义在组合包的 agents 组声明。独立工作流 v1 继续支持原有模板。工具包中的 `provides.tools` 列举调用名，例如 `read_url`。组合包中的 `provides.tools` 列举工具包 ID，例如 `web`。
+Composite packages allow only one nesting level. Workflows reference Agent IDs whose definitions are declared in the composite package's `agents` group. Standalone workflow v1 packages continue to support legacy templates. In a tool package, `provides.tools` lists tool call names such as `read_url`. In a composite package, `provides.tools` lists tool package IDs such as `web`.
 
-根清单的依赖必须等于所有 Agent 依赖的工具包和工作流依赖的 Agent 的并集，扣除包内成员。宿主校验声明一致性，不自动联网安装依赖。运行前仍须安装所需成员并核对授权。权限声明留在拥有权限的成员中，避免重复维护。根清单不接受 `permissions`、`trusted` 或其他未知字段。
+The root manifest's dependencies must equal the union of all tool packages required by its Agents and all Agents required by its workflows, minus members provided inside the package. The host verifies declaration consistency and does not download dependencies automatically. Required members must still be installed and their grants verified before execution. Permission declarations stay on the owning members to avoid duplication. The root manifest rejects `permissions`, `trusted`, and any other unknown fields.
 
-## 检查与启用
+## Checking and activating
 
 ```sh
 nuo-server plugin check .
@@ -60,9 +62,9 @@ nuo-server plugin install dist/scout
 nuo-server plugin list --json
 ```
 
-检查和打包回执包含 `metadata`、`provides`、`dependencies`、`permissions` 与 `digest`。权限按 `agents/scout` 等限定名列出。根清单、图标和所有已声明成员的内容摘要共同确定组合包修订。
+Check and pack receipts contain `metadata`, `provides`, `dependencies`, `permissions`, and `digest`. Permissions are listed under qualified names such as `agents/scout`. The content digests of the root manifest, icon, and all declared members together determine the composite package revision.
 
-安装会将组合包暂存为不可变修订。使用本机所有者连接，从 `extensions[]` 选择修订，将其摘要作为下列命令的 `REV`。也可以在 Desktop 的 Server plugins 中逐项启用。
+Installing stages the composite package as an immutable revision. Over a local owner connection, select the revision from `extensions[]` and pass its digest as `REV` in the commands below. Members can also be activated individually in Desktop under **Server plugins**.
 
 ```sh
 nuo-server plugin activate "$REV" agents scout
@@ -71,14 +73,14 @@ nuo-server plugin activate "$REV" workflows scout
 nuo-server plugin list --json
 ```
 
-启用前先安装外部工具包，如 Scout 所需的 Web。宿主再次验证整包，从私有副本调用普通安装流程。不同扩展或修订的同名成员可以共存。独立运行包位于 `entries[]`，工作流修订位于 `bundles[]`。创建计划时使用工作流修订的摘要。启用不会自动批准工具、创建会话或启动计划。
+Install external tool packages first (such as `web` for Scout). Activation re-validates the whole package and invokes the normal installation flow from the private staged copy. Same-named members from different extensions or revisions can coexist. Standalone runtime packages appear under `entries[]`, and workflow revisions appear under `bundles[]`. Use the workflow revision digest when creating a schedule. Activation does not automatically approve tools, create sessions, or start schedules.
 
-`nuo-server plugin uninstall revision "$REV"` 移除暂存副本，保留已经独立安装的成员。按普通包或工作流的卸载流程分别管理它们。替换已授权的包仍需按内容摘要重新审核。
+`nuo-server plugin uninstall revision "$REV"` removes the staged copy while keeping already activated standalone members. Manage those via the normal package or workflow uninstall flows. Replacing an authorized package still requires re-reviewing its content digest.
 
-## 兼容性与绑定
+## Compatibility and binding
 
-根清单可声明 `requires_host = ">=0.0.2, <1"`。宿主按 SemVer 校验自身版本。
-Agent 可在 agent.toml 中绑定具体工具实现。
+The root manifest can declare `requires_host = ">=0.0.2, <1"`, which the host validates against its own SemVer version.
+An Agent can bind a specific tool implementation in `agent.toml`:
 
 ```toml
 [dependencies]
@@ -91,16 +93,16 @@ tools = ["read_url"]
 read_url = { package = "web", version = ">=0.0.1, <1" }
 ```
 
-绑定必须同时声明精确调用名与包依赖。启用时检查包、版本和导出的调用名。
-执行时只从获准且模型可用的实现中选择。绑定失效时禁用该调用。
-多个已挂载包提供同名调用且未指定绑定时，也禁用该调用。
-开发者运行 `plugin tools DIR read_url` 时，组合包工具以 `扩展ID/tools/成员ID` 为索引，独立包使用包 ID。
+A binding must declare both the exact call name and the package dependency. Activation checks the package, version range, and exported call name.
+At execution time, the host selects only from approved implementations available to the model. If the binding fails validation, the call is disabled.
+If multiple mounted packages expose the same call name without an explicit binding, the call is also disabled.
+When developers run `plugin tools DIR read_url`, tools inside composite packages are indexed as `<extension-id>/tools/<member-id>`, while standalone packages use the package ID.
 
-每个组内的成员由 `origin.extension`、`origin.revision` 和 `origin.member` 标识。
-工作流的 `manifest.agent_bindings` 将包内名称映射到宿主分配的运行时 ID。
-计划草稿和授权使用运行时 ID，WASM 客体使用包内名称。
-禁止原地覆盖已激活成员。先移除工作流，再移除其 Agent，最后移除不再共享的工具。
-显式强制卸载会跳过依赖检查，可能使保留的计划无法执行。
+Members in each group are identified by `origin.extension`, `origin.revision`, and `origin.member`.
+A workflow's `manifest.agent_bindings` maps package-local names to host-assigned runtime IDs.
+Schedule presets and grants use runtime IDs, while the WASM guest uses package-local names.
+Overwriting an active member in place is forbidden. Remove the workflow first, then its Agents, and finally any tools that are no longer shared.
+An explicit forced uninstall skips dependency checks and can leave remaining schedules unable to execute.
 
-升级时并排启用新修订，使用新计划 ID 验证。保留原工作流、计划、授权和外部依赖。
-回退时暂停新计划，再恢复原计划。宿主不会自动迁移状态或回滚共享的外部工具。
+To upgrade, activate the new revision side by side and validate it with a new schedule ID while keeping the original workflow, schedule, grants, and external dependencies intact.
+To roll back, pause the new schedule and resume the original one. The host does not automatically migrate state or roll back shared external tools.

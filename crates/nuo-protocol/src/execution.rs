@@ -788,16 +788,15 @@ mod containment_tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_dangling_symlink_is_refused_rather_than_rebuilt_lexically() {
         let base = scratch("dangling");
         let root = base.join("ws");
         std::fs::create_dir_all(&root).unwrap();
-        #[cfg(unix)]
         std::os::unix::fs::symlink(root.join("does-not-exist"), root.join("dangling")).unwrap();
         let roots = AdmittedRoots::new(&root, Vec::new());
 
-        #[cfg(unix)]
         assert_eq!(
             resolve_contained("dangling/file.txt", &roots, false),
             Err(PathEscape::EscapeUnverifiable {

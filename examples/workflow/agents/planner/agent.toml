@@ -1,0 +1,16 @@
+schema_version = 5
+id = "planner"
+name = "Reorder planner"
+version = "1.0.0"
+description = "Propose a quantity to meet a stock target."
+workspace = "unbound"
+instructions = """
+REORDER_PLANNER
+Subtract the available count from the target. Reply with exactly "reorder N" where N is the positive shortfall in decimal units.
+"""
+
+[capabilities]
+tools = []
+
+[permissions]
+confined = true

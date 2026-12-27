@@ -1,0 +1,10 @@
+schema_version = 2
+id = "column-analysis"
+name = "Integer column analysis"
+version = "1.0.0"
+description = "Compute an exact mean from the host's authorized integer-column summary."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["column-math"]
+agents = ["analyst"]

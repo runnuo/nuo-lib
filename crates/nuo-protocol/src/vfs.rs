@@ -108,18 +108,17 @@ pub fn resolve_physical_spool_path(path: &str) -> Option<std::path::PathBuf> {
     if !canonical_target.is_file() {
         return None;
     }
-    let mut allowed_roots = vec![spool_root_dir()];
+    let primary = spool_root_dir();
+    let allowed_roots = std::iter::once(primary.as_path());
     #[cfg(unix)]
-    {
-        for extra in ["/dev/shm/nuo/spool", "/tmp/nuo/spool"] {
-            let root = std::path::PathBuf::from(extra);
-            if !allowed_roots.contains(&root) {
-                allowed_roots.push(root);
-            }
-        }
-    }
+    let allowed_roots = allowed_roots.chain(
+        ["/dev/shm/nuo/spool", "/tmp/nuo/spool"]
+            .into_iter()
+            .map(std::path::Path::new)
+            .filter(|root| *root != primary),
+    );
     for root in allowed_roots {
-        if let Ok(canonical_root) = std::fs::canonicalize(&root)
+        if let Ok(canonical_root) = std::fs::canonicalize(root)
             && canonical_target.starts_with(&canonical_root)
         {
             return Some(canonical_target);

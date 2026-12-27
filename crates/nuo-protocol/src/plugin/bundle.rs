@@ -107,7 +107,7 @@ impl BundleManifest {
                 .version
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b))
-            || !matches!(o.abi, 2 | 3)
+            || !matches!(o.abi, 2..=4)
             || (!o.strategy.is_wasm() && (o.abi != 2 || o.change_keys || o.receipt_diagnostics))
             || o.state_version == 0
             || !(1..=8).contains(&o.agents.len())
@@ -197,6 +197,27 @@ pub fn text_view(text: String) -> UiView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_wasm_can_opt_into_structured_tool_receipts() {
+        let mut manifest: BundleManifest = serde_json::from_value(serde_json::json!({
+            "schema_version":1,"id":"demo","name":"Demo","version":"1.0.0",
+            "orchestration":{"abi":4,"agents":["explore"],"state_version":1},
+            "actions":[{"id":"show","title":"Details","operation":"status"}]
+        }))
+        .unwrap();
+        for abi in 1..=5 {
+            manifest.orchestration.abi = abi;
+            for strategy in [Strategy::Wasm, Strategy::Parallel, Strategy::Pipeline] {
+                manifest.orchestration.strategy = strategy;
+                assert_eq!(
+                    manifest.validate().is_ok(),
+                    abi == 2 || (strategy.is_wasm() && matches!(abi, 3 | 4))
+                );
+            }
+        }
+    }
+
     #[test]
     fn rejects_ambiguous_or_executable_commands() {
         let mut v = serde_json::json!({"schema_version":1,"id":"demo","name":"Demo","version":"1.0.0",

@@ -38,7 +38,7 @@ pub use interactions::GoogleInteractionsProvider;
 
 /// Official Google REST base, versioned. The provider appends the per-call
 /// model path (`/models/{id}:generateContent` / `:streamGenerateContent`), so a
-/// 中转站/relay overrides this with its own host carrying the `/v1beta` prefix.
+/// relay overrides this with its own host carrying the `/v1beta` prefix.
 pub const GOOGLE_DEFAULT_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
 fn google_completion(
@@ -309,7 +309,7 @@ impl GoogleProvider {
     /// A Google thought signature only validates on the backend that issued it,
     /// and the model id alone cannot express that — the same id is served by
     /// Google AI Studio, by the Cloud Code `v1internal` surface, and by any
-    /// relay/中转站 configured through `with_base_url`. Comparing only the model
+    /// relay configured through `with_base_url`. Comparing only the model
     /// would let a token minted by one backend be replayed to another, which is
     /// precisely the cross-backend case answered with
     /// `400 "Corrupted thought signature."`.

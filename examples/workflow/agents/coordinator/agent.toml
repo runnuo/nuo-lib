@@ -1,0 +1,23 @@
+schema_version = 5
+id = "coordinator"
+name = "Reorder coordinator"
+version = "1.0.0"
+description = "Request the installed reorder workflow and relay its outcome."
+workspace = "unbound"
+instructions = """
+REORDER_COORDINATOR
+Use run_workflow to run reorder-plan for A1. Report the workflow result. If it fails, report the failure. Never place an order or bypass review.
+"""
+
+[dependencies]
+tools = ["stock-reader"]
+
+[bindings.tools.lookup_stock]
+package = "stock-reader"
+version = "^1"
+
+[capabilities]
+tools = ["run_workflow", "spawn_agent", "lookup_stock"]
+
+[permissions]
+confined = true

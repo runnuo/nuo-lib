@@ -1,0 +1,179 @@
+[
+  {
+    "name": "Ask for a baseline check",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 100,
+      "objective": "the release candidate", "settings": {}, "state": null,
+      "remaining": 2, "pages": [],
+      "results": []
+    },
+    "expect": {
+      "action": "run",
+      "role": "explore",
+      "prompt": "Baseline check for the release candidate. Reply with one word only (green, amber or red)."
+    }
+  },
+  {
+    "name": "Review the baseline before any follow-up",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 101,
+      "objective": "the release candidate", "settings": {}, "state": null,
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"}
+      ]
+    },
+    "expect": {
+      "action": "await_human",
+      "header": "Baseline review",
+      "prompt": "Baseline was amber. Run a follow-up check?",
+      "options": [
+        {
+          "label": "Recheck"
+        },
+        {
+          "label": "Stop"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Recheck independently after the owner's choice",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 102,
+      "objective": "the release candidate", "settings": {}, "state": null,
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Recheck"}
+      ]
+    },
+    "expect": {
+      "action": "run",
+      "role": "explore",
+      "prompt": "Follow-up check for the release candidate. Reply with one word only (green, amber or red)."
+    }
+  },
+  {
+    "name": "Review both results after the last model task",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 103,
+      "objective": "the release candidate", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Recheck"},
+        {"role":"explore","answer":"green"}
+      ]
+    },
+    "expect": {
+      "action": "await_human",
+      "header": "Final review",
+      "prompt": "Baseline was amber. Follow-up was green. Keep both results?",
+      "options": [
+        {
+          "label": "Keep"
+        },
+        {
+          "label": "Discard"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Keep the reviewed pair",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 104,
+      "objective": "the release candidate", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Recheck"},
+        {"role":"explore","answer":"green"},
+        {"role":"human","ok":true,"human_choice":"Keep"}
+      ]
+    },
+    "expect": {
+      "action": "commit",
+      "success": true,
+      "state": {
+        "baseline": "amber",
+        "follow_up": "green"
+      },
+      "report": "Release checks retained"
+    }
+  },
+  {
+    "name": "Stop before a second task",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 102,
+      "objective": "the release candidate", "settings": {}, "state": {"baseline":"red","follow_up":"amber"},
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Stop"}
+      ]
+    },
+    "expect": {
+      "action": "commit",
+      "success": true,
+      "state": {
+        "baseline": "red",
+        "follow_up": "amber"
+      },
+      "report": "Follow-up skipped"
+    }
+  },
+  {
+    "name": "Discard the pair while preserving prior state",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 104,
+      "objective": "the release candidate", "settings": {}, "state": {"baseline":"red","follow_up":"amber"},
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Recheck"},
+        {"role":"explore","answer":"green"},
+        {"role":"human","ok":true,"human_choice":"Discard"}
+      ]
+    },
+    "expect": {
+      "action": "commit",
+      "success": true,
+      "state": {
+        "baseline": "red",
+        "follow_up": "amber"
+      },
+      "report": "Release checks discarded"
+    }
+  },
+  {
+    "name": "Reject an early keep decision",
+    "workflow": "release-watch",
+    "event": {
+      "abi": 4, "instance": "watch-example", "cycle": 1, "started": 100, "now": 102,
+      "objective": "the release candidate", "settings": {}, "state": {"baseline":"red","follow_up":"amber"},
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role":"explore","answer":"amber"},
+        {"role":"human","ok":true,"human_choice":"Keep"}
+      ]
+    },
+    "expect": {
+      "action": "commit",
+      "success": false,
+      "state": {
+        "baseline": "red",
+        "follow_up": "amber"
+      },
+      "report": "Invalid release check history"
+    }
+  }
+]

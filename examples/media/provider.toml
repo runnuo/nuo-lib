@@ -1,0 +1,11 @@
+schema_version = 1
+id = "studio-media"
+name = "Studio Media"
+version = "1.0.0"
+description = "Submit image and video jobs and retrieve their results from the studio."
+root_url = "https://studio.example/v1"
+catalog = { source = "none" }
+
+[media]
+image = "paint-1"
+video = "clip-1"

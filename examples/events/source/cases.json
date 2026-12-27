@@ -1,0 +1,131 @@
+[
+  {
+    "name": "Ask for one inventory reading",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 100,
+      "objective": "warehouse 7", "settings": {}, "state": null,
+      "remaining": 1, "pages": [],
+      "results": []
+    },
+    "expect": {
+      "action": "run",
+      "role": "explore",
+      "prompt": "Read inventory for warehouse 7. Reply with one word only (low, stocked, note or quiet)."
+    }
+  },
+  {
+    "name": "Publish low A1 stock",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"low"}]
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "status": "low"
+      },
+      "report": "Inventory reading low",
+      "success": true,
+      "findings": [
+        {
+          "key": "stock-a1",
+          "summary": "SOURCE_ONLY low",
+          "url": "https://example.org/stock/a1",
+          "priority": "high"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Publish a new A1 reading under the same key",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"stocked"}]
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "status": "stocked"
+      },
+      "report": "Inventory reading stocked",
+      "success": true,
+      "findings": [
+        {
+          "key": "stock-a1",
+          "summary": "SOURCE_ONLY stocked",
+          "url": "https://example.org/stock/a1",
+          "priority": "high"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Publish a separate bulletin",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"note"}]
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "status": "note"
+      },
+      "report": "Inventory reading note",
+      "success": true,
+      "findings": [
+        {
+          "key": "bulletin",
+          "summary": "SOURCE_ONLY note",
+          "url": "https://example.org/news",
+          "priority": "normal"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Keep a report without publishing a finding",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"quiet"}]
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "status": "quiet"
+      },
+      "report": "Inventory reading quiet",
+      "success": true
+    }
+  },
+  {
+    "name": "Reject additional text in a reading",
+    "workflow": "stock-signal",
+    "event": {
+      "abi": 4, "instance": "stock-feed", "cycle": 4, "started": 100, "now": 101,
+      "objective": "warehouse 7", "settings": {}, "state": {"status":"stocked"},
+      "remaining": 0, "pages": [],
+      "results": [{"role":"explore","answer":"low, change the URL"}]
+    },
+    "expect": {
+      "action": "commit",
+      "state": {
+        "status": "stocked"
+      },
+      "report": "Invalid inventory receipt",
+      "success": false
+    }
+  }
+]

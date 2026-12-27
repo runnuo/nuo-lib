@@ -90,6 +90,20 @@ pub struct AgentCapabilities {
     pub tools: Vec<String>,
 }
 
+/// Requests for additional tools when this agent is delegated. Each request
+/// also requires an independent host grant for the exact package and name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AgentDelegation {
+    pub tools: Vec<String>,
+}
+
+impl AgentDelegation {
+    fn is_empty(&self) -> bool {
+        self.tools.is_empty()
+    }
+}
+
 /// Permission posture declared by an agent definition.
 ///
 /// A role's only elevation is `confined = false`, which requires explicit
@@ -233,12 +247,16 @@ impl AgentRetrievalPolicy {
         for source in &self.producers {
             if !seen.insert(source)
                 || (source != "memory"
+                    && source != "artifacts"
+                    && !source
+                        .strip_prefix("knowledge:")
+                        .is_some_and(|id| crate::knowledge::retrieval::validate_scope(id).is_ok())
                     && !source.split_once('/').is_some_and(|(id, name)| {
                         is_valid_agent_definition_id(id) && is_valid_tool_name(name)
                     }))
             {
                 return Err(format!(
-                    "invalid or duplicate retrieval producer '{source}' (expected memory or package/tool)"
+                    "invalid or duplicate retrieval producer '{source}' (expected memory, knowledge:collection, artifacts or package/tool)"
                 ));
             }
         }
@@ -292,6 +310,8 @@ pub struct AgentDefinitionManifest {
     pub bindings: crate::extension_contract::Bindings,
     #[serde(default)]
     pub capabilities: AgentCapabilities,
+    #[serde(default, skip_serializing_if = "AgentDelegation::is_empty")]
+    pub delegation: AgentDelegation,
     #[serde(default)]
     pub permissions: AgentPermissions,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -315,6 +335,7 @@ impl Default for AgentDefinitionManifest {
             dependencies: AgentDependencies::default(),
             bindings: Default::default(),
             capabilities: AgentCapabilities::default(),
+            delegation: AgentDelegation::default(),
             permissions: AgentPermissions::default(),
             memory: None,
             retrieval: None,
@@ -395,6 +416,23 @@ impl AgentDefinitionManifest {
                 ));
             }
         }
+        let mut delegated = std::collections::HashSet::new();
+        for name in &self.delegation.tools {
+            // Binding validation above requires an exact capability, declared
+            // package dependency and valid semver requirement.
+            if !crate::spawn::valid_delegated_tool(name)
+                || !delegated.insert(name)
+                || self
+                    .bindings
+                    .tools
+                    .get(name)
+                    .is_none_or(|binding| binding.version.is_none())
+            {
+                return Err(format!(
+                    "invalid delegated tool {name}: use a unique custom name and a versioned [bindings.tools.{name}] entry"
+                ));
+            }
+        }
         let mut seen_tools = std::collections::HashSet::new();
         for pattern in &self.capabilities.tools {
             validate_tool_pattern(pattern)?;
@@ -424,7 +462,8 @@ impl AgentDefinitionManifest {
                             "retrieval producer {producer} requires an explicit package dependency and tool capability"
                         ));
                     }
-                } else if retrieval.auto
+                } else if producer == "memory"
+                    && retrieval.auto
                     && self
                         .memory
                         .as_ref()
@@ -555,6 +594,68 @@ max_latency_ms = 800
         policy.write = AgentMemoryWrite::Off;
         policy.scope = AgentMemoryScope::None;
         m.retrieval = None;
+        assert!(m.validate("sec-auditor").is_err());
+    }
+
+    #[test]
+    fn delegation_requires_exact_custom_capabilities_and_versioned_bindings() {
+        let source = r#"
+schema_version = 5
+[dependencies]
+tools = ["corpus"]
+[capabilities]
+tools = ["lookup"]
+[bindings.tools.lookup]
+package = "corpus"
+version = "^1"
+[delegation]
+tools = ["lookup"]
+"#;
+        let validate = |src: &str| {
+            toml::from_str::<AgentDefinitionManifest>(src)
+                .unwrap()
+                .validate("researcher")
+        };
+        validate(source).unwrap();
+        for invalid in [
+            source.replace("version = \"^1\"", ""),
+            source.replace("version = \"^1\"", "version = \"broken\""),
+            source.replace("package = \"corpus\"", "package = \"another\""),
+            source.replacen("[\"lookup\"]", "[\"look*\"]", 1),
+            source.replace(
+                "[delegation]\ntools = [\"lookup\"]",
+                "[delegation]\ntools = [\"lookup\",\"lookup\"]",
+            ),
+            source.replace("lookup", "execute_command"),
+            source.replace("lookup", "bash"),
+            source.replace("lookup", "mcp__lookup"),
+            source.replace("lookup", "run_workflow"),
+        ] {
+            assert!(validate(&invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn data_producers_share_collection_validation_and_need_no_memory() {
+        let mut m: AgentDefinitionManifest = toml::from_str(&v5_base()).unwrap();
+        m.memory = None;
+        for scope in [
+            "manual",
+            "team-1",
+            "../private",
+            "A B",
+            "a/b",
+            "",
+            &"a".repeat(97),
+        ] {
+            m.retrieval.as_mut().unwrap().producers =
+                vec![format!("knowledge:{scope}"), "artifacts".into()];
+            assert_eq!(
+                m.validate("sec-auditor").is_ok(),
+                crate::knowledge::retrieval::validate_scope(scope).is_ok()
+            );
+        }
+        m.retrieval.as_mut().unwrap().producers = vec!["memory".into()];
         assert!(m.validate("sec-auditor").is_err());
     }
 

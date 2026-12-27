@@ -1,0 +1,21 @@
+schema_version = 1
+id = "dual-review"
+name = "Two-step review"
+version = "1.0.0"
+description = "Draft a response, then review it with the original objective and publish the second answer as the report."
+
+[orchestration]
+abi = 2
+state_version = 1
+strategy = "pipeline"
+agents = ["explore", "skill"]
+
+[[actions]]
+id = "report"
+title = "Latest review"
+operation = "report"
+
+[[actions]]
+id = "run"
+title = "Request a review"
+operation = "trigger"

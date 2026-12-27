@@ -13,7 +13,9 @@
 // process-group/IPC FFI). Every other shipped crate inherits `unsafe_code = "deny"`.
 #![allow(unsafe_code)]
 
+pub mod artifact;
 pub mod clipboard;
+pub mod data;
 pub mod diagnostics;
 pub mod discovery;
 pub mod environment;
@@ -25,6 +27,8 @@ pub mod fsutil;
 #[cfg(feature = "image")]
 pub mod image;
 pub mod ipc;
+pub mod isolated_tool;
+pub mod knowledge;
 pub mod lock;
 pub mod paths;
 pub mod process;
@@ -35,6 +39,7 @@ pub mod supervised;
 pub mod update;
 #[cfg(feature = "websocket")]
 pub mod websocket;
+pub mod workflow;
 pub mod workspace_sandbox;
 
 pub use environment::{detect_device_fingerprint, detect_runtime_environment, generate_session_id};

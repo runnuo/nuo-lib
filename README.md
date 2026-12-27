@@ -1,44 +1,70 @@
-# Nuo 共享库（`nuo-lib`）
+# Nuo Shared Libraries (`nuo-lib`)
 
-Runnuo 生态的纯共享 Rust 库工作区：没有二进制、没有 UI、没有部署清单。各宿主与插件仓库通过路径依赖或发布版本消费本工作区；共享契约只在这里维护一份。
+[English](README.md) | [简体中文](README.zh.md)
 
-Rust 版本由 `rust-toolchain.toml` 指定。架构决策记录位于 `docs/adr/`。
+Pure shared Rust library workspace for the Runnuo ecosystem: no binaries, no UI, and no deployment manifests. Host and plugin repositories consume this workspace via path dependencies or published releases; shared contracts are maintained in a single place here.
 
-[分层测试与本地验证](docs/dev/guides/local-verification.md)
+The Rust toolchain version is pinned in `rust-toolchain.toml`. Architecture decision records live in `docs/adr/`.
 
-## 分层与 crate
+[Layered testing and local verification](docs/dev/guides/local-verification.md) · [AI scenario acceptance and cross-platform reports](conformance/README.md)
 
-共享智能体业务归同级的 `nuo-agent` 工作区。应用按需选择模型适配器，直接依赖协议不会引入模型客户端。
+## Layers and crates
 
-### 对外通用库
+Shared agent business logic lives in the sibling `nuo-agent` workspace. Applications choose model adapters on demand; depending directly on the protocol does not pull in model clients.
 
-| 层 | crate | 职责 |
+### Public shared libraries
+
+| Layer | Crate | Responsibility |
 | --- | --- | --- |
-| 领域与线协议 | `nuo-protocol` | 不依赖其他 `nuo-*` 包的底层领域模型、事件、策略词汇、模型 wire 词汇（`::inference`）与可选 Wire 50 编解码（`wire` feature） |
-| 工具 SDK | `nuo-tool-sdk` | `Tool` trait、参数派生宏（`#[derive(ToolArgs)]`，由伴生 `nuo-tool-macros` 提供）、JSON Schema 校验、stdio v2 协议与可选 `plugin-runtime`、工具注册表 |
-| 模型协议 | `nuo-model-wire` | OpenAI、Anthropic、Google 请求编码、响应解析及 HTTP 流式传输 |
-| 应用 SDK | `nuo-app-sdk` | [应用事件、动作与 WASM 导出契约](docs/reference/app-v2.md) |
-| Provider SDK | `nuo-provider-sdk` | Provider WASM ABI（`::abi`）、guest 调用约定与导出宏（`no_std` 友好） |
-| 文件遍历 | `nuo-file-walk` | 目录遍历、忽略规则及路径模式匹配 |
-| OS 原语 | `nuo-host` | 路径、进程、IPC、锁、安全文件等轻量 OS 原语、只读实例发现与可选 WebSocket 拨号（`websocket` / `clipboard` / `image` / `fs-watcher` 按 feature 按需启用） |
+| Domain & wire protocol | `nuo-protocol` | Core domain models, events, policy vocabulary, model wire vocabulary (`::inference`), and optional Wire 52 codec (`wire` feature) with no dependencies on other `nuo-*` crates |
+| Tool SDK | `nuo-tool-sdk` | `Tool` trait, argument derive macro (`#[derive(ToolArgs)]`, provided by companion `nuo-tool-macros`), JSON Schema validation, stdio v2 protocol, optional `plugin-runtime`, and tool registry |
+| Model wire | `nuo-model-wire` | Request encoding, response parsing, and HTTP streaming transport for OpenAI, Anthropic, and Google |
+| App SDK | `nuo-app-sdk` | [Application events, actions, and WASM export contract](docs/reference/app-v2.md) |
+| Provider SDK | `nuo-provider-sdk` | Provider WASM ABI (`::abi`), guest calling convention, and export macros (`no_std`-friendly) |
+| File walking | `nuo-file-walk` | Directory traversal, ignore rules, and path pattern matching |
+| OS primitives | `nuo-host` | Lightweight OS primitives for paths, processes, IPC, locks, and secure files, read-only instance discovery, and optional WebSocket dialing (`websocket` / `clipboard` / `image` / `fs-watcher` enabled on demand via features) |
 
-新前端接入见 [Wire 50](docs/reference/wire-50.md)。客户端的连接与调度由各应用维护，见 [ADR-0022](docs/adr/0022-wire-consumers.md) 和 [ADR-0023](docs/adr/0023-wire-routing.md)。
+For onboarding new frontends, see [Wire 52](docs/reference/wire-52.md). Client connections and scheduling are maintained by each application; see [ADR-0022](docs/adr/0022-wire-consumers.md) and [ADR-0023](docs/adr/0023-wire-routing.md).
 
-### 编译期支持
+### Compile-time support
 
-`nuo-tool-macros` 为工具 SDK 提供独立的 proc-macro。工具执行决策由实际执行宿主负责，项目资产清单及准入由服务端负责。协议只表达跨边界共享的状态和请求。
+`nuo-tool-macros` provides a standalone proc-macro crate for the Tool SDK. Tool execution decisions belong to the executing host, and project asset catalogs and admission belong to the server. The protocol only expresses state and requests shared across boundaries.
 
-宿主仓库：`../nuo-server`（无头 daemon）、`../nuo-cli`（终端客户端）、`../nuo-desktop`（桌面宿主）。每个插件独立建仓，详见[插件构建与验证](https://github.com/runnuo/nuo-server/blob/main/docs/dev/internals/plugins.md)。
+Host repositories: `../nuo-server` (headless daemon), `../nuo-cli` (terminal client), `../nuo-desktop` (desktop host). Each plugin lives in its own repository; see [plugin building and verification](https://github.com/runnuo/nuo-server/blob/main/docs/dev/internals/plugins.md).
 
-新建扩展仓库或选择包 ID 时，请参阅[扩展命名规范](docs/reference/extension-naming.md)。
+When creating a new extension repository or choosing a package ID, see the [extension naming conventions](docs/reference/extension-naming.md).
 
-## 测试
+To make custom tools usable by sub-agents, interactive workflows, and background schedules alike, start with [read-only delegation and ABI 4 receipts](docs/reference/delegated-tools.md). The [stock example](examples/stock/) includes a native tool, agent manifests, a WASM workflow, and offline contract cases.
+
+Workflows can [durably await operator replies and reconcile write outcomes](docs/reference/durable-workflows.md).
+The [draft review example](examples/human-review/) shows how to preserve the original task and cost accounting across restarts.
+The [dispatch application example](examples/application-ui/README.md) shows how to let a local user fill in and confirm a set of fields in CLI or Desktop.
+The [multi-turn conversation example](examples/conversation/README.md) uses a local streaming service to demonstrate session continuation, restart recovery, reply cancellation, and revoking provider permissions.
+The [scheduled monitoring example](examples/monitoring/README.md) demonstrates installing read-only observer and reviewer agents, setting up a monitoring schedule, inspecting cross-cycle evidence, and revoking dispatch permissions.
+The [deep research example](examples/research/README.md) demonstrates investigating conflicting sources in parallel, checking citations with read receipts, and re-investigating when the question changes.
+The [multi-agent collaboration example](examples/collaboration/README.md) shows how to delegate a read-only lookup, share just the date with a reviewer, and revoke a queued assignment.
+The [automated workflow example](examples/workflow/README.md) turns a structured stock receipt into a reviewed replenishment recommendation, on demand or on a schedule.
+The [order approval example](examples/business/README.md) saves an order draft, asks the local owner to approve the exact submission and recovers lost replies from a simulated order system.
+The [long-running workflow example](examples/autonomy/README.md) resumes two owner reviews across daemon restarts and preserves the original attempt, deadline and charges.
+The [event-driven workflow example](examples/events/README.md) connects two installed guests, filters changes by key and keeps each subscriber's progress separate from the owner's inbox.
+The [local search example](examples/local-search/README.md) combines a bilingual handbook, a glossary and a private manual. Completed citations remain available when another reader fails or times out.
+The [dual-model review example](examples/multi-model/README.md) demonstrates how an owner authorizes models per step, caps spending, and verifies rate-limit fallback.
+The [async media example](examples/media/README.md) demonstrates submitting image or video jobs, resuming polling after restart, canceling jobs, and revoking download permissions.
+The [realtime voice example](examples/voice/README.md) uses synthetic audio to verify capture consent, bidirectional streaming, interruption, and re-authorization after disconnection.
+The [controlled operation example](examples/computer-use/README.md) demonstrates sharing only designated form controls, approving changes one by one, or taking over mid-session to finish manually.
+
+The [third-party plugin isolation example](examples/marketplace/README.md) demonstrates installing, approving, and upgrading a static calculation tool on Linux x86_64 while verifying that file access, network access, and spawning child processes are all denied.
+
+## Testing
+
+Developers can reuse [`nuo-conformance` contract cases](crates/nuo-conformance/README.md)
+and link verification results across shared contracts, host execution, and standalone plugins through the [scenario catalog](conformance/catalog.json).
 
 ```bash
 cargo test --locked --workspace
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-运行时组装、SQLite、插件宿主和 Provider 测试夹具由 `../nuo-server` 管理。引擎通过端口访问宿主能力。真实持久化测试见 Server 的 `nuo-runtime` 和 `nuo-persistence`。
+Runtime assembly, SQLite, plugin hosting, and Provider test fixtures are managed by `../nuo-server`. The engine accesses host capabilities through ports. For real persistence tests, see `nuo-runtime` and `nuo-persistence` in Server.
 
-[项目治理](docs/governance.md)
+[Project governance](docs/governance.md)

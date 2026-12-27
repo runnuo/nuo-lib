@@ -1,0 +1,13 @@
+schema_version = 1
+id = "handbook"
+name = "Payments handbook"
+version = "1.0.0"
+description = "Rank bilingual handbook sections and return cited passages from a fixed edition."
+runtime = "stdio"
+command = ["bin/handbook_search"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["search_handbook"]

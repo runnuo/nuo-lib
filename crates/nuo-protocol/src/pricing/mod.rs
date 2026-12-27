@@ -20,7 +20,9 @@
 mod registry;
 mod schedule;
 
-pub use registry::{declared_pricing, resolve_model_pricing, set_declared_pricing};
+pub use registry::{
+    declared_pricing, resolve_declared_model_pricing, resolve_model_pricing, set_declared_pricing,
+};
 pub use schedule::{
     CivilDate, HolidayRange, MINUTES_PER_DAY, PeakWindow, RateSchedule, RateWindow, RatingInstant,
     Weekday, WeekdayMask,

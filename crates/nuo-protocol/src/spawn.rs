@@ -14,6 +14,64 @@ use crate::{
     ToolPolicy, is_valid_agent_definition_id,
 };
 
+/// A workflow may request canonical read-only capabilities or a custom
+/// name. Host grants and the resolved tool contract are checked separately.
+pub fn is_workflow_tool_name(name: &str) -> bool {
+    valid_delegated_tool(name) || READ_ONLY_TOOLS.iter().any(|tool| tool.as_str() == name)
+}
+
+/// Built-ins, their aliases and coordination endpoints keep their own policies.
+pub(crate) fn valid_delegated_tool(name: &str) -> bool {
+    crate::is_valid_tool_name(name)
+        && crate::BuiltinTool::from_name(name).is_none()
+        && !is_coordination_tool_name(name)
+}
+
+/// Engine coordination names stay reserved even when not mounted.
+pub fn is_coordination_tool_name(name: &str) -> bool {
+    crate::BuiltinTool::SpawnAgent.matches(name)
+        || matches!(
+            name,
+            "run_workflow"
+                | "delegate_to_peer"
+                | "list_peers"
+                | "publish_to_channel"
+                | "update_channel_task"
+                | "read_channel"
+                | "list_channels"
+                | "open_channel"
+                | "subscribe_to_channel"
+        )
+}
+
+/// One owner grant in `agent/package/tool` form, using installed runtime IDs.
+/// No wildcard, compatibility alias or implicit package resolution.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "String")]
+pub struct DelegatedToolGrant(String);
+
+impl TryFrom<String> for DelegatedToolGrant {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let mut parts = value.split('/');
+        if !parts.next().is_some_and(is_valid_agent_definition_id)
+            || !parts.next().is_some_and(is_valid_agent_definition_id)
+            || !parts.next().is_some_and(valid_delegated_tool)
+            || parts.next().is_some()
+        {
+            return Err("expected an exact delegated tool grant agent/package/tool".into());
+        }
+        Ok(Self(value))
+    }
+}
+
+impl DelegatedToolGrant {
+    pub fn matches(&self, agent: &str, package: &str, name: &str) -> bool {
+        self.0.split('/').eq([agent, package, name])
+    }
+}
+
 /// A role and the constraints imposed by its task execution environment.
 /// The parent tool pool and model restrictions are applied at dispatch.
 #[derive(Debug, Clone)]
@@ -24,11 +82,34 @@ pub struct SpawnTemplate {
 }
 
 impl SpawnTemplate {
+    /// Static role admission shared by offline cases, readiness and execution.
+    /// Custom tools require a separate grant and live read-only checks.
+    pub fn supports_schedule(&self) -> bool {
+        !self.tool_policy.allow_user_interaction
+            && !self.definition.config.allow_model_stdin
+            && self
+                .tool_policy
+                .allowed_tools
+                .is_some_and(|tools| tools.iter().all(|tool| READ_ONLY_TOOLS.contains(tool)))
+    }
+
     /// Derive a non-interactive, read-only task from an admitted role.
     /// No role plugin can opt into automatic approval, interactive stdin,
     /// or the parent's dynamic connectors. Expand patterns against the
     /// finite set of read-only capabilities before consulting the tool pool.
     pub fn from_definition(mut role: AgentDefinition) -> Self {
+        // Keep the original requests on the pinned definition so a reload
+        // can revoke and restore grants without re-reading package contents.
+        role.delegation.tools.retain(|name| {
+            valid_delegated_tool(name)
+                && role.tools.scope.admits(name)
+                && role
+                    .tools
+                    .bindings
+                    .tools
+                    .get(name)
+                    .is_some_and(|b| b.version.is_some())
+        });
         role.tools.scope = CapabilityScope::from_builtin(
             READ_ONLY_TOOLS
                 .iter()
@@ -94,7 +175,8 @@ impl SpawnCatalog {
 
     /// Register an admitted role. Reserved names stay reserved even when
     /// a caller has no grant for the corresponding built-in task.
-    pub fn insert(&mut self, template: SpawnTemplate) -> Result<(), String> {
+    pub fn insert(&mut self, template: impl Into<Arc<SpawnTemplate>>) -> Result<(), String> {
+        let template = template.into();
         let name = template.definition.name.as_ref();
         if !is_valid_agent_definition_id(name) {
             return Err(format!("invalid spawn role id '{name}'"));
@@ -104,7 +186,7 @@ impl SpawnCatalog {
         }
         match self.templates.entry(name.to_owned()) {
             Entry::Vacant(entry) => {
-                entry.insert(Arc::new(template));
+                entry.insert(template);
                 Ok(())
             }
             Entry::Occupied(_) => Err(format!("duplicate spawn role id '{name}'")),
@@ -114,6 +196,36 @@ impl SpawnCatalog {
     /// Restrict the grant set before exposing the catalog.
     pub fn retain(&mut self, mut admit: impl FnMut(&str) -> bool) {
         self.templates.retain(|name, _| admit(name));
+    }
+
+    /// Replace the independent custom tool grants on already admitted agents.
+    /// Never adds a new agent or changes a built-in tool grant.
+    pub fn apply_delegated_tools(&mut self, grants: &[DelegatedToolGrant]) {
+        for (id, template) in &mut self.templates {
+            if template.definition.delegation.tools.is_empty() {
+                continue;
+            }
+            let role = &template.definition;
+            let CapabilityScope::Only(scope) = &role.tools.scope else {
+                continue;
+            };
+            let mut updated = scope.clone();
+            for name in &role.delegation.tools {
+                if let Some(binding) = role.tools.bindings.tools.get(name)
+                    && binding.version.is_some()
+                    && grants.iter().any(|g| g.matches(id, &binding.package, name))
+                {
+                    updated.insert(name.clone());
+                } else {
+                    updated.remove(name);
+                }
+            }
+            // Queued calls pin the admitted template. Preserve their identity
+            // when only an unrelated grant changed.
+            if &updated != scope {
+                Arc::make_mut(template).definition.tools.scope = CapabilityScope::Only(updated);
+            }
+        }
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
@@ -139,6 +251,38 @@ mod tests {
             name.to_owned(),
             AgentIdentity::from_mission("a scout"),
         ))
+    }
+
+    #[test]
+    fn delegation_grants_require_exact_runtime_ids_and_custom_names() {
+        let raw = "nx-reader-123/nx-catalog-456/lookup";
+        let grant = DelegatedToolGrant::try_from(raw.to_owned()).unwrap();
+        assert!(grant.matches("nx-reader-123", "nx-catalog-456", "lookup"));
+        assert!(!grant.matches("reader", "catalog", "lookup"));
+        assert_eq!(serde_json::to_value(grant).unwrap(), raw);
+        for invalid in [
+            "reader/lookup",
+            "reader/catalog/lookup/more",
+            "reader/*/lookup",
+            "*/catalog/lookup",
+            "reader/catalog/*",
+            "reader/catalog/mcp__lookup",
+            "reader/catalog/read",
+            "reader/catalog/fetch",
+            "reader/catalog/execute_command",
+            "reader/catalog/run_workflow",
+            "reader/catalog/delegate_to_peer",
+        ] {
+            assert!(
+                DelegatedToolGrant::try_from(invalid.to_owned()).is_err(),
+                "{invalid}"
+            );
+        }
+        assert!(is_workflow_tool_name("lookup"));
+        assert!(is_workflow_tool_name("read"));
+        for name in ["execute_command", "fetch", "run_workflow", "mcp__tool"] {
+            assert!(!is_workflow_tool_name(name));
+        }
     }
 
     #[test]

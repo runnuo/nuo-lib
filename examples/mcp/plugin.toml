@@ -1,0 +1,9 @@
+schema_version = 2
+id = "mcp-handbook"
+name = "MCP handbook"
+version = "1.0.0"
+description = "Consult the resources and prompt templates of a user-configured handbook server."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+agents = ["guide"]

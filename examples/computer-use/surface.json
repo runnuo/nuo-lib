@@ -1,0 +1,8 @@
+{
+  "id": "dispatch",
+  "controls": [
+    {"id": "note", "row": 1, "label": "Packing note", "state": {"kind": "text", "value": ""}},
+    {"id": "ready", "row": 3, "label": "Ready for review", "state": {"kind": "checkbox", "value": false}},
+    {"id": "private", "row": 5, "label": "Local memo", "state": {"kind": "text", "value": "Owner only"}}
+  ]
+}

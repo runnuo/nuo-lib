@@ -74,6 +74,11 @@ summary, URL, report, state or authorization through this member.
 A consumer can receive only the latest eligible update. There is no
 ordered backlog or guarantee of delivery of every intermediate change.
 
+[Inventory Relay](../../examples/events/README.md) demonstrates this contract
+with two installed ABI 4 workflows. Each follower consumes an update when
+the host saves the attempt. It can then skip an unrelated key without a
+model call. The owner's inbox acknowledgement is a separate operation.
+
 ## Optional receipt diagnostics and structured reports
 
 A WASM guest may declare `receipt_diagnostics = true` in the orchestration

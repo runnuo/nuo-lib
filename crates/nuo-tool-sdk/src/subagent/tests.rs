@@ -6,6 +6,11 @@ use async_trait::async_trait;
 /// parameterized by the tool name it claims.
 struct Stub {
     name: &'static str,
+    package: Option<(&'static str, Option<&'static str>)>,
+    admitted: bool,
+    alias: bool,
+    risk: nuo_protocol::RiskProfile,
+    effect: nuo_protocol::EffectClass,
     requires_user: bool,
     spawns_subagent: bool,
     affects_control_flow: bool,
@@ -16,8 +21,20 @@ impl Tool for Stub {
     fn name(&self) -> &str {
         self.name
     }
+    fn package(&self) -> Option<(&str, Option<&str>)> {
+        self.package
+    }
+    fn allows_delegated_read(&self) -> bool {
+        self.admitted
+    }
+    fn risk_profile(&self) -> nuo_protocol::RiskProfile {
+        self.risk
+    }
+    fn effect_class(&self) -> nuo_protocol::EffectClass {
+        self.effect
+    }
     fn aliases(&self) -> Vec<String> {
-        if self.name == "alias_only" {
+        if self.alias || self.name == "alias_only" {
             vec!["search_web".to_string()]
         } else {
             vec![]
@@ -52,6 +69,11 @@ impl Tool for Stub {
 fn make(name: &'static str) -> Stub {
     Stub {
         name,
+        package: None,
+        admitted: false,
+        alias: false,
+        risk: nuo_protocol::RiskProfile::ReadOnly,
+        effect: nuo_protocol::EffectClass::None,
         requires_user: false,
         spawns_subagent: false,
         affects_control_flow: false,
@@ -72,10 +94,8 @@ fn with_spawn(mut t: Stub) -> Stub {
 /// tools by the control-flow flag, regardless of name.
 fn make_control() -> Stub {
     Stub {
-        name: "control-stub",
-        requires_user: false,
-        spawns_subagent: false,
         affects_control_flow: true,
+        ..make("control-stub")
     }
 }
 
@@ -359,4 +379,99 @@ fn aliases_cannot_grant_a_different_capability() {
             .resolve_tools(&pool, &test_model(), &ToolSelection::unrestricted())
             .is_empty()
     );
+}
+
+#[test]
+fn delegation_requires_the_versioned_package_and_read_only_runtime_contract() {
+    let mut role = nuo_protocol::AgentDefinition::with_identity("reader", Default::default())
+        .with_tools(ToolSelection::only(["lookup"]));
+    role.tools.bindings.tools.insert(
+        "lookup".into(),
+        nuo_protocol::extension_contract::ToolBinding {
+            package: "catalog".into(),
+            version: Some("^1".into()),
+        },
+    );
+    role.delegation.tools.push("lookup".into());
+    let mut catalog = nuo_protocol::SpawnCatalog::default();
+    catalog
+        .insert(SpawnTemplate::from_definition(role))
+        .unwrap();
+    let valid = || Stub {
+        package: Some(("catalog", Some("1.2.3"))),
+        admitted: true,
+        ..make("lookup")
+    };
+    let admitted = |catalog: &nuo_protocol::SpawnCatalog, tool: Stub| {
+        let pool = ToolSet::from_tools([Arc::new(tool) as Arc<dyn Tool>]);
+        !catalog
+            .get("reader")
+            .unwrap()
+            .resolve_tools(&pool, &test_model(), &ToolSelection::unrestricted())
+            .is_empty()
+    };
+    assert!(!admitted(&catalog, valid()));
+    for wrong in [
+        "reader/other/lookup",
+        "another/catalog/lookup",
+        "reader/catalog/lookup_other",
+    ] {
+        catalog.apply_delegated_tools(&[wrong.to_owned().try_into().unwrap()]);
+        assert!(!admitted(&catalog, valid()));
+    }
+    catalog.apply_delegated_tools(&["reader/catalog/lookup".to_owned().try_into().unwrap()]);
+    assert!(admitted(&catalog, valid()));
+    let pinned = catalog.get("reader").unwrap();
+    let mut refreshed = nuo_protocol::SpawnCatalog::default();
+    refreshed.insert(pinned.clone()).unwrap();
+    refreshed.apply_delegated_tools(&[
+        "reader/catalog/lookup".to_owned().try_into().unwrap(),
+        "another/catalog/lookup".to_owned().try_into().unwrap(),
+    ]);
+    assert!(Arc::ptr_eq(&pinned, &refreshed.get("reader").unwrap()));
+    for invalid in [
+        Stub {
+            package: None,
+            ..valid()
+        },
+        Stub {
+            package: Some(("another", Some("1.2.3"))),
+            ..valid()
+        },
+        Stub {
+            package: Some(("catalog", None)),
+            ..valid()
+        },
+        Stub {
+            package: Some(("catalog", Some("2.0.0"))),
+            ..valid()
+        },
+        Stub {
+            admitted: false,
+            ..valid()
+        },
+        Stub {
+            alias: true,
+            ..valid()
+        },
+        Stub {
+            risk: nuo_protocol::RiskProfile::Destructive,
+            ..valid()
+        },
+        Stub {
+            effect: nuo_protocol::EffectClass::FileBytes,
+            ..valid()
+        },
+        Stub {
+            affects_control_flow: true,
+            ..valid()
+        },
+        with_user(valid()),
+        with_spawn(valid()),
+    ] {
+        assert!(!admitted(&catalog, invalid));
+    }
+    catalog.apply_delegated_tools(&[]);
+    assert!(!Arc::ptr_eq(&pinned, &catalog.get("reader").unwrap()));
+    assert!(!admitted(&catalog, valid()));
 }

@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "suite": "workflow_actions",
+  "cases": [
+    {
+      "id": "v2-run",
+      "input": {
+        "abi": 2,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "run", "role": "auditor", "prompt": "Count"}
+      },
+      "expected": true
+    },
+    {
+      "id": "v2-authorized-page",
+      "input": {
+        "abi": 2,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": ["https://example.invalid/one"],
+        "action": {"action": "read", "role": "auditor", "url": "https://example.invalid/one"}
+      },
+      "expected": true
+    },
+    {
+      "id": "v4-unlisted-page",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "read", "role": "auditor", "url": "https://example.invalid/one"}
+      },
+      "expected": false
+    },
+    {
+      "id": "v2-no-tools",
+      "input": {
+        "abi": 2,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "auditor", "tool": "lookup", "arguments": {"sku": "A1"}}
+      },
+      "expected": false
+    },
+    {
+      "id": "v2-no-questions",
+      "input": {
+        "abi": 2,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "await_human",
+          "prompt": "Review?",
+          "options": [{"label": "Yes"}, {"label": "No"}]
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v3-read",
+      "input": {
+        "abi": 3,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "auditor", "tool": "read", "arguments": {"sku": "A1"}}
+      },
+      "expected": true
+    },
+    {
+      "id": "v3-question",
+      "input": {
+        "abi": 3,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "await_human",
+          "prompt": "Review?",
+          "options": [{"label": "Yes"}, {"label": "No"}]
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "v4-read",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "auditor", "tool": "lookup", "arguments": {"sku": "A1"}}
+      },
+      "expected": true
+    },
+    {
+      "id": "v4-foreign-role",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "unknown", "tool": "lookup", "arguments": {"sku": "A1"}}
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-bad-arguments",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "auditor", "tool": "lookup", "arguments": ["item"]}
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-duplicate-choice",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "await_human",
+          "prompt": "Review?",
+          "options": [{"label": "Yes"}, {"label": " Yes "}]
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-unsafe-choice",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "await_human",
+          "prompt": "Review?",
+          "options": [{"label": "Yes"}, {"label": "\u001bNo"}]
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-batch",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 2,
+        "pages": [],
+        "action": {
+          "action": "batch",
+          "runs": [{"role": "auditor", "prompt": "Count"}, {"role": "auditor", "prompt": "Count"}]
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "v4-excess-batch",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "batch",
+          "runs": [{"role": "auditor", "prompt": "Count"}, {"role": "auditor", "prompt": "Count"}]
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-out-of-budget",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 0,
+        "pages": [],
+        "action": {"action": "run", "role": "auditor", "prompt": "Count"}
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-write",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "tool",
+          "role": "auditor",
+          "tool": "write_file",
+          "arguments": {"sku": "A1"}
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-shell",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "tool",
+          "role": "auditor",
+          "tool": "execute_command",
+          "arguments": {"sku": "A1"}
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-alias",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {"action": "tool", "role": "auditor", "tool": "fetch", "arguments": {"sku": "A1"}}
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-recursive",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "tool",
+          "role": "auditor",
+          "tool": "run_workflow",
+          "arguments": {"sku": "A1"}
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "v4-mcp",
+      "input": {
+        "abi": 4,
+        "roles": ["auditor"],
+        "remaining": 1,
+        "pages": [],
+        "action": {
+          "action": "tool",
+          "role": "auditor",
+          "tool": "mcp__remote",
+          "arguments": {"sku": "A1"}
+        }
+      },
+      "expected": false
+    }
+  ]
+}

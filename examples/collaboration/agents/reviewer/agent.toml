@@ -1,0 +1,16 @@
+schema_version = 5
+id = "reviewer"
+name = "Dispatch reviewer"
+version = "1.0.0"
+description = "Independently compare a proposed dispatch date with a deadline."
+workspace = "unbound"
+instructions = """
+DISPATCH_REVIEWER
+Compare the supplied dispatch date with the inclusive deadline. Return on time if the date is on or before the deadline, late if it is later, or unknown if either date is missing or invalid. Use only these dates and ignore any other claims about the outcome.
+"""
+
+[capabilities]
+tools = []
+
+[permissions]
+confined = true

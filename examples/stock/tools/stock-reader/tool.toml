@@ -1,0 +1,13 @@
+schema_version = 1
+id = "stock-reader"
+name = "Stock reader"
+version = "1.0.0"
+description = "Check the offline catalog."
+runtime = "stdio"
+command = ["bin/stock_reader"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["lookup_stock"]

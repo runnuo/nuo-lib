@@ -1,6 +1,6 @@
 //! Wire contract for out-of-process stdio Tool Plugins (`nuo-tool-host-v2`).
 //!
-//! Both `nuo-server` (host) and external Tool Plugin binaries (`extensions/nuo-ext-*`) share
+//! Both `nuo-server` (host) and external Tool Plugin binaries (`nuo-ext-*`) share
 //! these newline-delimited JSON frame definitions so tool execution, streaming,
 //! pure previews, permission submissions, cancellation, and VFS resolution stay
 //! strongly typed with zero schema drift.
@@ -30,21 +30,10 @@ impl RetrievalQuery {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RetrievalPassage {
-    pub citation: String,
-    pub text: String,
-}
-
-impl RetrievalPassage {
-    pub fn valid(&self) -> bool {
-        !self.citation.trim().is_empty()
-            && self.citation.len() <= 512
-            && !self.text.trim().is_empty()
-            && self.text.len() <= 8192
-    }
-}
+pub use nuo_protocol::knowledge::{
+    RetrievalPassage,
+    artifact::{ArtifactPage, ArtifactRef},
+};
 
 /// Declarative per-call resource rule for a plugin tool's arguments.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -153,7 +142,40 @@ pub struct ToolDescriptor {
     pub extensions: std::collections::BTreeMap<String, Value>,
 }
 
+/// The package permission ceiling shared by offline validation and live mounts.
+pub fn allows_delegated_read_permissions(permissions: &Value) -> bool {
+    let Some(fields) = permissions.as_object() else {
+        return false;
+    };
+    // New permission kinds need an explicit delegation decision.
+    permissions["confined"] == true
+        && fields.iter().all(|(key, value)| match key.as_str() {
+            "confined" | "fs_read" | "network" | "config" => value.is_boolean(),
+            "exec" | "fs_write" => value == false,
+            _ => false,
+        })
+}
+
 impl ToolDescriptor {
+    /// Check the inspected package's permissions separately from the runtime
+    /// risk and effect checks. No descriptor can override package rights.
+    pub fn allows_delegated_read(&self, permissions: &Value) -> bool {
+        use crate::{ToolFileAccessOperation as Operation, ToolScope};
+        allows_delegated_read_permissions(permissions)
+            && !self
+                .scopes
+                .iter()
+                .any(|scope| matches!(scope, ToolScope::Execution | ToolScope::Collaboration))
+            && matches!(
+                self.scope_rule,
+                ToolScopeRule::None
+                    | ToolScopeRule::PathArg {
+                        operation: Operation::Read | Operation::Search,
+                        ..
+                    }
+            )
+    }
+
     pub fn accesses(&self, arguments: &Value) -> crate::ToolAccesses {
         match &self.scope_rule {
             ToolScopeRule::None => crate::ToolAccesses::none(),
@@ -357,4 +379,54 @@ impl Default for ToolInvocationMeta {
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum ToolHostNotification {
     Stream { call_id: String, stream: ToolStream },
+}
+
+#[cfg(test)]
+mod delegation_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn delegation_checks_package_permissions_and_resource_claims() {
+        let mut descriptor: ToolDescriptor = serde_json::from_value(json!({
+            "name":"lookup", "description":"read", "parameters_schema":{},
+            "risk_profile":"read_only", "effect_class":"none", "exposure":"direct"
+        }))
+        .unwrap();
+        let permissions = json!({"confined":true,"fs_read":true});
+        assert!(descriptor.allows_delegated_read(&permissions));
+        assert!(descriptor.allows_delegated_read(&json!({
+            "confined":true,"exec":false,"fs_write":false,"network":true,"config":true
+        })));
+        for invalid in [
+            json!({}),
+            json!({"confined":false}),
+            json!({"confined":true,"exec":true}),
+            json!({"confined":true,"fs_write":true}),
+            json!({"confined":true,"fs_write":"false"}),
+            json!({"confined":true,"network":"true"}),
+            json!({"confined":true,"future_permission":true}),
+        ] {
+            assert!(!descriptor.allows_delegated_read(&invalid));
+        }
+        descriptor.scope_rule = ToolScopeRule::CommandArg { key: "cmd".into() };
+        assert!(!descriptor.allows_delegated_read(&permissions));
+        for operation in [
+            crate::ToolFileAccessOperation::Write,
+            crate::ToolFileAccessOperation::ReadWrite,
+        ] {
+            descriptor.scope_rule = ToolScopeRule::PathArg {
+                key: "path".into(),
+                operation,
+                recursive: false,
+                scope_gated: true,
+            };
+            assert!(!descriptor.allows_delegated_read(&permissions));
+        }
+        descriptor.scope_rule = ToolScopeRule::None;
+        for scope in [crate::ToolScope::Execution, crate::ToolScope::Collaboration] {
+            descriptor.scopes = vec![scope];
+            assert!(!descriptor.allows_delegated_read(&permissions));
+        }
+    }
 }

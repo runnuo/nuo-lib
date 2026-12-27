@@ -1,0 +1,21 @@
+schema_version = 1
+id = "dispatch-form"
+name = "Dispatch request"
+version = "1.0.0"
+description = "Collect the team's request in workflow state and show it in a shared report."
+preset = true
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["explore"]
+
+[[actions]]
+id = "report"
+title = "Dispatch report"
+operation = "report"
+
+[[actions]]
+id = "run"
+title = "Enter dispatch details"
+operation = "trigger"

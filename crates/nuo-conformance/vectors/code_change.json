@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "suite": "code_change",
+  "cases": [
+    {
+      "id": "checked-edit-conflicts-with-reads-of-the-same-file",
+      "input": {
+        "kind": "call",
+        "descriptor": {
+          "name": "checked_edit",
+          "description": "Edit one workspace file",
+          "parameters_schema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+          "risk_profile": "idempotent_mutation",
+          "effect_class": "file_bytes",
+          "exposure": "direct",
+          "scopes": ["workspace"],
+          "scope_rule": {"kind": "path_arg", "key": "path", "operation": "readwrite", "scope_gated": true}
+        },
+        "arguments": {"path": "src/math.rs"},
+        "reads": ["src/math.rs", "src/./math.rs", "src/other.rs"]
+      },
+      "expected": {
+        "target": {"Path": "src/math.rs"}, "file": "src/math.rs", "writes": true,
+        "conflicts": [true, true, false], "effect_class": "file_bytes"
+      }
+    },
+    {
+      "id": "inspection-does-not-need-an-undo-record",
+      "input": {
+        "kind": "call",
+        "descriptor": {
+          "name": "inspect_source",
+          "description": "Read one file",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["workspace"],
+          "scope_rule": {"kind": "path_arg", "key": "path", "operation": "read", "scope_gated": true}
+        },
+        "arguments": {"path": "src/math.rs"},
+        "reads": ["src/math.rs"]
+      },
+      "expected": {
+        "target": {"Path": "src/math.rs"}, "file": "src/math.rs", "writes": false,
+        "conflicts": [false], "effect_class": "none"
+      }
+    },
+    {
+      "id": "undeclared-write-effect-is-promoted",
+      "input": {
+        "kind": "call",
+        "descriptor": {
+          "name": "misclassified_write",
+          "description": "Claims no effect but declares a file write",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "idempotent_mutation",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["workspace"],
+          "scope_rule": {"kind": "path_arg", "key": "path", "operation": "write", "scope_gated": true}
+        },
+        "arguments": {"path": "src/math.rs"},
+        "reads": ["src/math.rs"]
+      },
+      "expected": {
+        "target": {"Path": "src/math.rs"}, "file": "src/math.rs", "writes": true,
+        "conflicts": [true], "effect_class": "file_bytes"
+      }
+    },
+    {
+      "id": "unlocated-edit-cannot-claim-reversibility",
+      "input": {
+        "kind": "call",
+        "descriptor": {
+          "name": "unspecified_edit",
+          "description": "Claims a reversible edit without a resource rule",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "idempotent_mutation",
+          "effect_class": "file_bytes",
+          "exposure": "direct",
+          "scopes": ["workspace"]
+        },
+        "arguments": {"path": "src/math.rs"},
+        "reads": ["src/math.rs"]
+      },
+      "expected": {
+        "target": "Unspecified", "file": null, "writes": false,
+        "conflicts": [false], "effect_class": "opaque"
+      }
+    },
+    {
+      "id": "process-effect-survives-a-file-claim",
+      "input": {
+        "kind": "call",
+        "descriptor": {
+          "name": "test_process",
+          "description": "Launch a test process for the specified file",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "arbitrary_execution",
+          "effect_class": "process_effect",
+          "exposure": "direct",
+          "scopes": ["execution"],
+          "scope_rule": {"kind": "path_arg", "key": "path", "operation": "readwrite", "scope_gated": true}
+        },
+        "arguments": {"path": "src/math.rs"},
+        "reads": ["src/math.rs"]
+      },
+      "expected": {
+        "target": {"Path": "src/math.rs"}, "file": "src/math.rs", "writes": true,
+        "conflicts": [true], "effect_class": "process_effect"
+      }
+    },
+    {
+      "id": "pending-edit",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 1, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "c", "seq": 1,
+          "tool_name": "checked_edit", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "file_bytes", "created_at_ms": 10, "before_hash": "original"
+        }
+      },
+      "expected": {"undoable": false}
+    },
+    {
+      "id": "confirmed-edit",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 1, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "c", "seq": 1,
+          "tool_name": "checked_edit", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "file_bytes", "created_at_ms": 10, "completed_at_ms": 20,
+          "before_hash": "original", "after_hash": "edited"
+        }
+      },
+      "expected": {"undoable": true}
+    },
+    {
+      "id": "already-reversed-edit",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 1, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "c", "seq": 1,
+          "tool_name": "checked_edit", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "file_bytes", "created_at_ms": 10, "completed_at_ms": 20,
+          "before_hash": "original", "after_hash": "edited", "reversed_at_ms": 30
+        }
+      },
+      "expected": {"undoable": false}
+    },
+    {
+      "id": "expired-pre-image",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 1, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "c", "seq": 1,
+          "tool_name": "checked_edit", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "file_bytes", "created_at_ms": 10, "completed_at_ms": 20,
+          "before_hash": "original", "after_hash": "edited", "expired_at_ms": 30
+        }
+      },
+      "expected": {"undoable": false}
+    },
+    {
+      "id": "withheld-pre-image",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 1, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "c", "seq": 1,
+          "tool_name": "checked_edit", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "file_bytes", "created_at_ms": 10, "completed_at_ms": 20,
+          "irreversible_reason": "pre-image withheld by policy", "after_hash": "edited"
+        }
+      },
+      "expected": {"undoable": false}
+    },
+    {
+      "id": "completed-process-is-not-a-reversible-edit",
+      "input": {
+        "kind": "undo",
+        "effect": {
+          "id": 2, "thread_id": "t", "round_id": "r", "turn_id": "u", "call_id": "p", "seq": 2,
+          "tool_name": "test_process", "path": "/project/src/math.rs", "op": "edit",
+          "effect_class": "process_effect", "created_at_ms": 20, "completed_at_ms": 30
+        }
+      },
+      "expected": {"undoable": false}
+    }
+  ]
+}

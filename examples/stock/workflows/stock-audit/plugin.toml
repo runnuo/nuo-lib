@@ -1,0 +1,15 @@
+schema_version = 1
+id = "stock-audit"
+name = "Stock audit"
+version = "1.0.0"
+description = "Audit quantities using structured data."
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["auditor"]
+
+[[actions]]
+id = "report"
+title = "Report"
+operation = "report"

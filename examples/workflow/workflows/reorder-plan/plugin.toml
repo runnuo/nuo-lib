@@ -1,0 +1,15 @@
+schema_version = 1
+id = "reorder-plan"
+name = "Reorder plan"
+version = "1.0.0"
+description = "Calculate the A1 shortfall from a stock receipt and require independent review."
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["counter", "planner", "reviewer"]
+
+[[actions]]
+id = "report"
+title = "Reorder recommendation"
+operation = "report"

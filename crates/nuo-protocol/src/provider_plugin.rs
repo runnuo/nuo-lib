@@ -59,6 +59,16 @@ pub fn is_valid_provider_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
+/// Exact provider audio and media models exclude patterns and path traversal.
+pub(crate) fn is_exact_model_id(id: &str) -> bool {
+    id.len() <= 256
+        && id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.:/+@".contains(&b))
+        && !id.split('/').any(|part| matches!(part, "" | "." | ".."))
+}
+
 /// Wire protocols whose executor attaches a transport pipeline, i.e. the
 /// protocols on which a pipeline hook can actually run.
 ///
@@ -628,6 +638,15 @@ pub struct ProviderPluginManifest {
     /// Offline seed model ids in activation/display order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub models: Vec<String>,
+    /// Optional image and video generation models, separate from chat routes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<crate::media::MediaModels>,
+    /// Optional duplex voice model and formats, separate from chat routes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<crate::voice::VoiceModel>,
+    /// Optional model for proposing actions on owner-defined forms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<crate::computer::ComputerModel>,
     /// Optional declarative baseline model capability records.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub baselines: Vec<ProviderPluginBaseline>,
@@ -687,6 +706,9 @@ impl Default for ProviderPluginManifest {
             model_protocols: BTreeMap::new(),
             model_namespace: None,
             models: Vec::new(),
+            media: None,
+            voice: None,
+            computer: None,
             baselines: Vec::new(),
             pricing: Vec::new(),
             catalog: ProviderPluginCatalogSpec::default(),
@@ -781,6 +803,15 @@ impl ProviderPluginManifest {
             oauth.validate()?;
         }
         self.transport.validate()?;
+        if let Some(media) = &self.media {
+            media.validate()?;
+        }
+        if let Some(voice) = &self.voice {
+            voice.validate()?;
+        }
+        if let Some(computer) = &self.computer {
+            computer.validate()?;
+        }
         for (index, row) in self.pricing.iter().enumerate() {
             if row.models.is_empty() && row.matches.is_empty() {
                 // A card nothing can reach is a transcription mistake: it would

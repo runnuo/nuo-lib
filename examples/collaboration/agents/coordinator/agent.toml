@@ -1,0 +1,23 @@
+schema_version = 5
+id = "coordinator"
+name = "Dispatch coordinator"
+version = "1.0.0"
+description = "Delegate a dispatch lookup and a separate deadline review."
+workspace = "unbound"
+instructions = """
+DISPATCH_COORDINATOR
+Use the granted role IDs in spawn_agent for Dispatch planner and Dispatch reviewer. Give the planner only the order ID and ask for the dispatch date. Give the reviewer only that date and the deadline. Never forward warehouse locations, private notes or the original conversation. Delegate the lookup to the planner even when the tool is available to you. If a role or result is unavailable, report the missing step. Return only the date and the review outcome.
+"""
+
+[dependencies]
+tools = ["dispatch-notes"]
+
+[bindings.tools.lookup_dispatch]
+package = "dispatch-notes"
+version = "^1"
+
+[capabilities]
+tools = ["spawn_agent", "lookup_dispatch"]
+
+[permissions]
+confined = true

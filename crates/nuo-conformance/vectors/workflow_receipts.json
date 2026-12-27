@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "suite": "workflow_receipts",
+  "cases": [
+    {
+      "id": "v3-text-only",
+      "input": {
+        "abi": 3,
+        "response": {
+          "op": "execute",
+          "output": {"Structured": {"content": "Read", "value": {"quantity": 17}, "failed": false}}
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Read",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true
+      }
+    },
+    {
+      "id": "v4-explicit-json",
+      "input": {
+        "abi": 4,
+        "response": {
+          "op": "execute",
+          "output": {"Structured": {"content": "Read", "value": {"quantity": 17}, "failed": false}}
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Read",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true,
+        "artifact": {"kind": "json", "value": {"quantity": 17}}
+      }
+    },
+    {
+      "id": "v4-json-shaped-text",
+      "input": {"abi": 4, "response": {"op": "execute", "output": {"Text": "{\"quantity\":17}"}}},
+      "expected": {
+        "role": "auditor",
+        "answer": "{\"quantity\":17}",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true
+      }
+    },
+    {
+      "id": "v4-structured-null",
+      "input": {
+        "abi": 4,
+        "response": {"op": "execute", "output": {"Structured": {"content": "None", "value": null}}}
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "None",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true,
+        "artifact": {"kind": "json", "value": null}
+      }
+    },
+    {
+      "id": "v4-error-redacts-value",
+      "input": {
+        "abi": 4,
+        "response": {
+          "op": "execute",
+          "output": {
+            "Structured": {"content": "Failed", "value": {"private": "hidden"}, "failed": true}
+          }
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Failed",
+        "observation": null,
+        "tool": "lookup",
+        "ok": false
+      }
+    },
+    {
+      "id": "v4-media-absent",
+      "input": {
+        "abi": 4,
+        "response": {
+          "op": "execute",
+          "output": {"Media": {"parts": [{"type": "text", "text": "Found"}]}}
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Found",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true
+      }
+    },
+    {
+      "id": "v4-media-null",
+      "input": {
+        "abi": 4,
+        "response": {
+          "op": "execute",
+          "output": {"Media": {"parts": [{"type": "text", "text": "Found"}], "structured": null}}
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Found",
+        "observation": null,
+        "tool": "lookup",
+        "ok": true,
+        "artifact": {"kind": "json", "value": null}
+      }
+    },
+    {
+      "id": "v4-media-failed",
+      "input": {
+        "abi": 4,
+        "response": {
+          "op": "execute",
+          "output": {
+            "Media": {
+              "parts": [{"type": "text", "text": "Found"}],
+              "structured": {"private": "hidden"},
+              "failed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "role": "auditor",
+        "answer": "Found",
+        "observation": null,
+        "tool": "lookup",
+        "ok": false
+      }
+    }
+  ]
+}

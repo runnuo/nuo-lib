@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Request an A1 lookup as the auditor",
+    "workflow": "stock-audit",
+    "event": {
+      "abi": 4, "instance": "stock", "cycle": 1, "started": 100, "now": 100,
+      "objective": "Audit A1", "settings": {}, "state": null,
+      "pages": [], "remaining": 1, "results": []
+    },
+    "expect": {
+      "action": "tool", "role": "auditor", "tool": "lookup_stock",
+      "arguments": {"sku": "A1"}
+    }
+  },
+  {
+    "name": "Use the structured quantity when the display text has no number",
+    "workflow": "stock-audit",
+    "event": {
+      "abi": 4, "instance": "stock", "cycle": 1, "started": 100, "now": 101,
+      "objective": "Audit A1", "settings": {}, "state": null,
+      "pages": [], "remaining": 1,
+      "results": [{
+        "role": "auditor", "tool": "lookup_stock", "ok": true,
+        "answer": "Stock checked",
+        "artifact": {"kind": "json", "value": {"available": 17}}
+      }]
+    },
+    "expect": {
+      "action": "commit", "success": true,
+      "state": {"units": 17}, "report": "A1 has 17 units available"
+    }
+  },
+  {
+    "name": "Preserve the previous count on tool failure",
+    "workflow": "stock-audit",
+    "event": {
+      "abi": 4, "instance": "stock", "cycle": 2, "started": 160, "now": 161,
+      "objective": "Audit A1", "settings": {}, "state": {"units": 17},
+      "pages": [], "remaining": 1,
+      "results": [{
+        "role": "auditor", "tool": "lookup_stock", "ok": false,
+        "answer": "Tool unavailable"
+      }]
+    },
+    "expect": {
+      "action": "commit", "success": false,
+      "state": {"units": 17}, "report": "Stock lookup unavailable"
+    }
+  },
+  {
+    "name": "Reject oversized data even when the answer looks like JSON",
+    "workflow": "stock-audit",
+    "event": {
+      "abi": 4, "instance": "stock", "cycle": 1, "started": 100, "now": 101,
+      "objective": "Audit A1", "settings": {}, "state": null,
+      "pages": [], "remaining": 1,
+      "results": [{
+        "role": "auditor", "tool": "lookup_stock", "ok": true,
+        "answer": "{\"available\": 99}", "artifact": {"kind": "too_large"}
+      }]
+    },
+    "expect": {
+      "action": "commit", "success": false,
+      "state": null, "report": "Missing or invalid quantity"
+    }
+  }
+]

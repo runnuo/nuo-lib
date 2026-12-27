@@ -1,0 +1,15 @@
+schema_version = 1
+id = "wat-editor"
+name = "Checked WAT editor"
+version = "1.0.0"
+description = "Read one versioned source and test its edit with an in-process WebAssembly interpreter."
+runtime = "stdio"
+command = ["bin/checked_edit"]
+
+[permissions]
+confined = true
+fs_read = true
+fs_write = true
+
+[provides]
+tools = ["read_wat", "checked_edit"]

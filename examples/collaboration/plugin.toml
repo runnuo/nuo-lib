@@ -1,0 +1,10 @@
+schema_version = 2
+id = "dispatch-desk"
+name = "Dispatch desk"
+version = "1.0.0"
+description = "Check whether a dispatch date meets a deadline without sharing warehouse details with the reviewer."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["dispatch-notes"]
+agents = ["coordinator", "planner", "reviewer"]

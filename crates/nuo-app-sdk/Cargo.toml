@@ -12,3 +12,39 @@ serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "stock_audit"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "human_review"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "dispatch_form"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "source_audit"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "reorder_plan"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "order_draft"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "release_watch"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "stock_signal"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "stock_follow"
+crate-type = ["cdylib"]

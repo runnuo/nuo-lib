@@ -1,10 +1,28 @@
 //! A guest decides one action from an immutable event. It owns no threads,
 //! credentials, clocks or persistent storage. The host enforces every limit.
+//!
+//! Match the workflow manifest's `orchestration.abi` with [`export_app!`]
+//! (2), [`export_app_v3!`] (3) or [`export_app_v4!`] (4). ABI 4 adds
+//! [`Receipt::artifact`] to successful structured tool results. Check the
+//! role, tool and result shape before using the data. A missing artifact
+//! means no structured data was delivered, while [`Artifact::TooLarge`]
+//! identifies a result that exceeded a limit.
+//! ABI 4 also supports [form requests](Action::AwaitForm). Check the
+//! [submitted values](Receipt::human_form) against the original fields
+//! with [`valid_form_values`] before using them.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 use serde::{Deserialize, Serialize};
 pub use serde_json::{Value, json};
+mod artifact;
+mod form;
+mod receipt;
+mod validation;
+pub use artifact::{Artifact, MAX_ARTIFACT_BYTES, MAX_ARTIFACT_DEPTH};
+pub use form::{FormField, valid_form_values};
+pub use validation::validate_action;
 pub const ABI: u32 = 2;
 pub const ABI_V3: u32 = 3;
+pub const ABI_V4: u32 = 4;
 pub const WORKFLOW_REPORT_VERSION: u32 = 1;
 pub const MAX_STATE: usize = 64 * 1024;
 pub const MAX_INPUT: usize = 512 * 1024;
@@ -65,17 +83,68 @@ pub struct Receipt {
     /// Host-attested Unix timestamp (seconds) when the task settled or page was read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_at: Option<i64>,
-    /// Present on ABI 3 `Action::Tool` receipts: canonical tool name executed.
+    /// Present on ABI 3+ `Action::Tool` receipts: canonical tool name executed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<String>,
-    /// Present on ABI 3 `Action::Tool` and `Action::AwaitHuman` receipts: whether
+    /// Present on tool and human interaction receipts: whether
     /// the host operation succeeded (`Some(true)`) or failed/was declined (`Some(false)`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ok: Option<bool>,
-    /// Present on ABI 3 `Action::AwaitHuman` receipts: selected option label, or
-    /// `None` if cancelled or unavailable in autonomous/scheduled execution.
+    /// Selected label on a successful ABI 3+ `Action::AwaitHuman` receipt.
+    /// Unavailable interaction produces no choice. A host may instead end a
+    /// suspended attempt on cancellation or expiry without invoking the guest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub human_choice: Option<String>,
+    /// ABI 4 form answers keyed by the requested field names. Integers
+    /// are represented as canonical decimal strings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "form::deserialize_present"
+    )]
+    pub human_form: Option<std::collections::BTreeMap<String, String>>,
+    /// Successful ABI 4 tool calls can return bounded, inline structured data
+    /// in addition to their text answer. The host never resolves references.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "artifact::deserialize_present"
+    )]
+    pub artifact: Option<Artifact>,
+}
+
+impl Receipt {
+    /// Check both host-created receipts and offline verification fixtures.
+    pub fn valid_for_abi(&self, abi: u32) -> bool {
+        if let Some(values) = &self.human_form {
+            return abi == ABI_V4
+                && self.role == "human"
+                && self.ok == Some(true)
+                && self.answer.is_none()
+                && self.observation.is_none()
+                && self.read_status.is_none()
+                && self.tool.is_none()
+                && self.human_choice.is_none()
+                && self.artifact.is_none()
+                && form::valid_receipt(values);
+        }
+        if abi < ABI_V3 && (self.tool.is_some() || self.ok.is_some() || self.human_choice.is_some())
+        {
+            return false;
+        }
+        self.artifact.as_ref().is_none_or(|artifact| {
+            abi == ABI_V4
+                && self
+                    .tool
+                    .as_deref()
+                    .is_some_and(|name| !name.trim().is_empty())
+                && self.ok == Some(true)
+                && self.human_choice.is_none()
+                && self.observation.is_none()
+                && self.read_status.is_none()
+                && artifact.is_bounded()
+        })
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -255,7 +324,9 @@ pub struct HumanOption {
 /// `read` requests a model-free check of one owner-authorized page.
 /// `run` invokes a single approved role in an isolated child.
 /// `tool` (ABI 3) executes one deterministic read-only tool admitted to `role`.
-/// `await_human` (ABI 3) asks the live interactive operator a bounded choice.
+/// `await_human` (ABI 3) requests one bounded choice. Interactive hosts can
+/// ask a live operator. An opted-in schedule can suspend until the owner
+/// answers, preserving earlier receipts and the remaining task budget.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
@@ -280,6 +351,13 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         header: Option<String>,
         options: Vec<HumanOption>,
+    },
+    /// ABI 4 requests one owner decision across all declared fields.
+    AwaitForm {
+        prompt: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        header: Option<String>,
+        fields: Vec<FormField>,
     },
     Commit {
         state: Value,
@@ -316,16 +394,24 @@ pub fn dispatch_v3(buffer: &mut Vec<u8>, decide: fn(&Event) -> Action) -> Option
     dispatch_abi(buffer, ABI_V3, decide)
 }
 
+#[doc(hidden)]
+pub fn dispatch_v4(buffer: &mut Vec<u8>, decide: fn(&Event) -> Action) -> Option<i64> {
+    dispatch_abi(buffer, ABI_V4, decide)
+}
+
 fn dispatch_abi(
     buffer: &mut Vec<u8>,
     expected_abi: u32,
     decide: fn(&Event) -> Action,
 ) -> Option<i64> {
     let event: Event = serde_json::from_slice(buffer).ok()?;
-    if event.abi != expected_abi {
+    if event.abi != expected_abi || !event.results.iter().all(|r| r.valid_for_abi(expected_abi)) {
         return None;
     }
     let result = decide(&event);
+    if expected_abi != ABI_V4 && matches!(result, Action::AwaitForm { .. }) {
+        return None;
+    }
     *buffer = serde_json::to_vec(&result).ok()?;
     if buffer.len() > MAX_OUTPUT {
         return None;
@@ -333,9 +419,10 @@ fn dispatch_abi(
     Some(((buffer.as_ptr() as u32 as i64) << 32) | buffer.len() as i64)
 }
 
+#[doc(hidden)]
 #[macro_export]
-macro_rules! export_app {
-    ($decide:path) => {
+macro_rules! export_app_with_dispatch {
+    ($decide:path, $dispatch:ident) => {
         #[cfg(target_arch = "wasm32")]
         mod wasm_exports {
             use super::*;
@@ -354,36 +441,31 @@ macro_rules! export_app {
             }
             #[unsafe(no_mangle)]
             pub extern "C" fn nuo_decide() -> i64 {
-                BUFFER.with_borrow_mut(|v| $crate::dispatch(v, $decide).unwrap_or(0))
+                BUFFER.with_borrow_mut(|v| $crate::$dispatch(v, $decide).unwrap_or(0))
             }
         }
     };
 }
 
 #[macro_export]
+macro_rules! export_app {
+    ($decide:path) => {
+        $crate::export_app_with_dispatch!($decide, dispatch);
+    };
+}
+
+#[macro_export]
 macro_rules! export_app_v3 {
     ($decide:path) => {
-        #[cfg(target_arch = "wasm32")]
-        mod wasm_exports {
-            use super::*;
-            std::thread_local! {
-                static BUFFER: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
-            }
-            #[unsafe(no_mangle)]
-            pub extern "C" fn nuo_input(len: u32) -> u32 {
-                if len as usize > $crate::MAX_INPUT {
-                    return 0;
-                }
-                BUFFER.with_borrow_mut(|v| {
-                    v.resize(len as usize, 0);
-                    v.as_mut_ptr() as u32
-                })
-            }
-            #[unsafe(no_mangle)]
-            pub extern "C" fn nuo_decide() -> i64 {
-                BUFFER.with_borrow_mut(|v| $crate::dispatch_v3(v, $decide).unwrap_or(0))
-            }
-        }
+        $crate::export_app_with_dispatch!($decide, dispatch_v3);
+    };
+}
+
+/// Export a WASM workflow opting into ABI 4 structured tool and form receipts.
+#[macro_export]
+macro_rules! export_app_v4 {
+    ($decide:path) => {
+        $crate::export_app_with_dispatch!($decide, dispatch_v4);
     };
 }
 
@@ -402,11 +484,14 @@ mod tests {
             tool: None,
             ok: None,
             human_choice: None,
+            human_form: None,
+            artifact: None,
         };
         let raw = serde_json::to_value(&abi2_receipt).unwrap();
         assert!(raw.get("tool").is_none());
         assert!(raw.get("ok").is_none());
         assert!(raw.get("human_choice").is_none());
+        assert!(raw.get("human_form").is_none());
 
         let tool_action = Action::Tool {
             role: "explore".into(),

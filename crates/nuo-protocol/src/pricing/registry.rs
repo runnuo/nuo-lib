@@ -49,13 +49,23 @@ pub fn set_declared_pricing(
 /// no per-token rate, which is a property of the package rather than a list of
 /// vendor ids the core has to recognize.
 pub fn resolve_model_pricing(provider: &str, model: &str) -> Option<ModelPricing> {
+    resolve_pricing(provider, model, true)
+}
+
+/// Require a published rate, even for a plan-included lane. An unattended
+/// workflow must not infer a zero price from a model name alone.
+pub fn resolve_declared_model_pricing(provider: &str, model: &str) -> Option<ModelPricing> {
+    resolve_pricing(provider, model, false)
+}
+
+fn resolve_pricing(provider: &str, model: &str, allow_plan_lane: bool) -> Option<ModelPricing> {
     let (vendor_prefix, id) = split_vendor_and_id(model);
     if id.is_empty() {
         return None;
     }
     // `-free` is a lane marker, not a vendor name: the model is included in a
     // plan and the operator is not billed per token.
-    if id.ends_with("-free") {
+    if allow_plan_lane && id.ends_with("-free") {
         return Some(ModelPricing::zero());
     }
 
@@ -276,10 +286,27 @@ mod tests {
             },
         )]);
         let free = resolve_model_pricing("relay", "fleet-model-free").unwrap();
+        assert!(resolve_declared_model_pricing("relay", "fleet-model-free").is_none());
         assert_eq!(
             free.calculate_cost(&usage(), utc_monday(1, 30)).amount,
             NanoUsd::ZERO,
             "a plan-included lane costs the operator nothing"
+        );
+        declare(&[(
+            "relay",
+            ProviderPluginPricing {
+                models: vec!["fleet-model-free".to_string()],
+                matches: Vec::new(),
+                card: card(),
+            },
+        )]);
+        assert_eq!(
+            resolve_declared_model_pricing("relay", "fleet-model-free"),
+            Some(card())
+        );
+        assert_eq!(
+            resolve_model_pricing("relay", "fleet-model-free"),
+            Some(free)
         );
     }
 

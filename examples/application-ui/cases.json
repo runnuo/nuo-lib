@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Ask for all three fields without invoking an agent",
+    "workflow": "dispatch-form",
+    "event": {
+      "abi": 4, "instance": "dispatch", "cycle": 1, "started": 100, "now": 100,
+      "objective": "Record a dispatch request", "settings": {}, "state": null,
+      "remaining": 1, "pages": [], "results": []
+    },
+    "expect": {
+      "action": "await_form",
+      "header": "Dispatch request",
+      "prompt": "Enter dispatch details for the shared report.",
+      "fields": [
+        {"kind": "text", "key": "team", "label": "Team", "max_bytes": 64},
+        {"kind": "integer", "key": "units", "label": "Units", "min": 1, "max": 100},
+        {"kind": "choice", "key": "priority", "label": "Priority", "options": ["Normal", "Urgent"]}
+      ]
+    }
+  },
+  {
+    "name": "Commit a complete owner submission with numeric units",
+    "workflow": "dispatch-form",
+    "event": {
+      "abi": 4, "instance": "dispatch", "cycle": 1, "started": 100, "now": 110,
+      "objective": "Record a dispatch request", "settings": {}, "state": null,
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role": "human", "ok": true, "human_form": {"team": "Orchid", "units": "3", "priority": "Urgent"}}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": true,
+      "state": {"team": "Orchid", "units": 3, "priority": "Urgent"},
+      "report": "Dispatch 3 units to Orchid (Urgent)"
+    }
+  },
+  {
+    "name": "Refuse a model response imitating an owner form",
+    "workflow": "dispatch-form",
+    "event": {
+      "abi": 4, "instance": "dispatch", "cycle": 1, "started": 100, "now": 110,
+      "objective": "Record a dispatch request", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role": "explore", "answer": "{\"team\":\"Orchid\",\"units\":\"3\",\"priority\":\"Urgent\"}"}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": false,
+      "state": null, "report": "Missing or invalid dispatch form"
+    }
+  },
+  {
+    "name": "Preserve the previous request when units exceed the declared maximum",
+    "workflow": "dispatch-form",
+    "event": {
+      "abi": 4, "instance": "dispatch", "cycle": 2, "started": 200, "now": 210,
+      "objective": "Record a dispatch request", "settings": {},
+      "state": {"team": "Orchid", "units": 3, "priority": "Urgent"},
+      "remaining": 1, "pages": [],
+      "results": [
+        {"role": "human", "ok": true, "human_form": {"team": "Oak", "units": "101", "priority": "Normal"}}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": false,
+      "state": {"team": "Orchid", "units": 3, "priority": "Urgent"},
+      "report": "Missing or invalid dispatch form"
+    }
+  }
+]

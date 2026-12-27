@@ -22,7 +22,7 @@ fn default_constructor_targets_official_base() {
 
 #[test]
 fn custom_base_url_strips_trailing_slash() {
-    // A relay/中转站 base supplied with a trailing slash must not yield a
+    // A relay base supplied with a trailing slash must not yield a
     // double slash in the appended model path.
     let p = GoogleProvider::with_base_url_and_user_agent(
         "k".to_string(),

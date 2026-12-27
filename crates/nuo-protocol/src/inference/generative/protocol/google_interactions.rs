@@ -7,7 +7,7 @@
 //! a documented lie (see 's amendment and `docs/adr/0143`).
 //!
 //! `parse_response` and `parse_chunk` stay because
-//! `extensions/nuo-ext-antigravity` genuinely calls them — that
+//! `nuo-ext-antigravity` genuinely calls them — that
 //! provider streams Google's Interactions frames and needs the delta decoding.
 
 use serde::{Deserialize, Serialize};

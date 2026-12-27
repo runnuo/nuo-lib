@@ -306,7 +306,11 @@ pub fn configure(
 }
 
 /// Explicit owner policy, never supplied by a plugin declaration.
-pub const POLICY_FIELDS: [(&str, &str); 5] = [
+pub const POLICY_FIELDS: [(&str, &str); 6] = [
+    (
+        "plan.human_wait_secs",
+        "Wait for an owner response in seconds (1–86400, off to disable)",
+    ),
     ("plan.max_tasks", "Tasks per cycle (1–16)"),
     ("plan.max_runs", "Maximum runs"),
     (

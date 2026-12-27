@@ -108,7 +108,7 @@ Three defects followed directly:
 - **[INV-PLUGINCFG-01] The platform names no vendor.** `nuo-protocol`,
   `nuo-tool-sdk`, `nuo-plugin-host`, `nuo-server` and `nuo-cli` contain no tool
   or vendor identifier from any tool plugin's domain; the web vendor catalog,
-  its endpoints, display names and environment variables live in `extensions/nuo-ext-web`.
+  its endpoints, display names and environment variables live in `nuo-ext-web`.
 - **[INV-PLUGINCFG-02] Secrets never travel on the value channel.** A secret
   field is rejected on `values`, a non-secret field is rejected on `secrets`,
   `agent.toml` never stores a secret, and a view carries only
@@ -124,7 +124,7 @@ Three defects followed directly:
 ## Consequences & Trade-offs
 
 - **Positive**:
-  - Adding, retiring or reordering a backend is a change to `extensions/nuo-ext-web` alone:
+  - Adding, retiring or reordering a backend is a change to `nuo-ext-web` alone:
     one module, one factory arm, one option, one secret field.
   - Any Tool Plugin can expose settings, secrets and readiness with no protocol
     or client change; the settings UI is generated, not written.

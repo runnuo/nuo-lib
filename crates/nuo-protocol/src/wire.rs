@@ -1,4 +1,4 @@
-//! Wire 50 transport envelopes, frame limits and native codec.
+//! Wire 52 transport envelopes, frame limits and native codec.
 mod rules;
 use crate::{
     AgentRequest, AgentResponse, MonitorAction, MonitorEvent, MonitorSnapshot, PersistenceHealth,
@@ -98,6 +98,26 @@ pub enum Wire {
         response: AgentResponse,
         #[serde(deserialize_with = "positive_generation")]
         generation: u64,
+    },
+    /// Dedicated owner IPC stream for a single voice session.
+    Voice {
+        #[serde(deserialize_with = "crate::strict_payload::object")]
+        request: crate::voice::Request,
+    },
+    /// An audio, credit, or lifecycle event on that same connection.
+    VoiceEvent {
+        #[serde(deserialize_with = "crate::strict_payload::object")]
+        event: crate::voice::Event,
+    },
+    /// Dedicated owner IPC for a single isolated computer surface.
+    Computer {
+        #[serde(deserialize_with = "crate::strict_payload::object")]
+        request: crate::computer::Request,
+    },
+    /// Reviews and authoritative surface updates on the same connection.
+    ComputerEvent {
+        #[serde(deserialize_with = "crate::strict_payload::object")]
+        event: crate::computer::Event,
     },
     /// Session-free control-plane verb over the unified connection.
     Control {

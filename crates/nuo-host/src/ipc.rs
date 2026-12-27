@@ -55,20 +55,10 @@ pub fn probe(endpoint: &LocalEndpoint) -> LocalEndpointProbe {
 
 /// Async counterpart of [`probe`], for callers already inside a runtime.
 ///
-/// The synchronous [`probe`] blocks on `UnixStream::connect`, which parks the
-/// calling Tokio worker for the duration of the connect attempt. Liveness
-/// discovery runs on every client start and every control verb, so it goes
-/// through this instead. A completed connect *is* the liveness signal: the
-/// stream is dropped immediately rather than spoken to.
+/// Uses async socket I/O on Unix and moves the bounded native pipe probe
+/// off the Tokio worker on Windows.
 pub async fn probe_async(endpoint: &LocalEndpoint) -> LocalEndpointProbe {
-    let LocalEndpoint::UnixSocket(path) = endpoint else {
-        return LocalEndpointProbe::default();
-    };
-    let exists = path.exists();
-    LocalEndpointProbe {
-        exists,
-        connectable: exists && tokio::net::UnixStream::connect(path).await.is_ok(),
-    }
+    native::probe_async(endpoint).await
 }
 
 /// A per-user endpoint name safe for discovery records. Unix callers provide
@@ -156,6 +146,17 @@ mod native {
         Ok(Box::new(tokio::net::UnixStream::connect(path).await?))
     }
 
+    pub(super) async fn probe_async(endpoint: &LocalEndpoint) -> LocalEndpointProbe {
+        let LocalEndpoint::UnixSocket(path) = endpoint else {
+            return LocalEndpointProbe::default();
+        };
+        let exists = path.exists();
+        LocalEndpointProbe {
+            exists,
+            connectable: exists && tokio::net::UnixStream::connect(path).await.is_ok(),
+        }
+    }
+
     pub(super) fn probe(endpoint: &LocalEndpoint) -> LocalEndpointProbe {
         let LocalEndpoint::UnixSocket(path) = endpoint else {
             return LocalEndpointProbe::default();
@@ -178,6 +179,18 @@ mod native {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn async_probe_tracks_the_native_listener() {
+        let dir = tempfile::tempdir().unwrap();
+        let endpoint =
+            endpoint_for_instance(dir.path().join("p"), &uuid::Uuid::new_v4().to_string()).unwrap();
+        assert!(!probe_async(&endpoint).await.connectable);
+        let listener = LocalListener::bind(&endpoint).unwrap();
+        assert!(probe_async(&endpoint).await.connectable);
+        drop(listener);
+        assert!(!probe_async(&endpoint).await.connectable);
+    }
 
     #[cfg(unix)]
     #[test]
@@ -271,6 +284,13 @@ mod native {
         };
         validate_pipe_name(name)?;
         Ok(Box::new(ClientOptions::new().open(name)?))
+    }
+
+    pub(super) async fn probe_async(endpoint: &LocalEndpoint) -> LocalEndpointProbe {
+        let endpoint = endpoint.clone();
+        tokio::task::spawn_blocking(move || probe(&endpoint))
+            .await
+            .unwrap_or_default()
     }
 
     pub(super) fn probe(endpoint: &LocalEndpoint) -> LocalEndpointProbe {

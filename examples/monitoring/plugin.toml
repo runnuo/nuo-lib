@@ -1,0 +1,9 @@
+schema_version = 2
+id = "release-patrol"
+name = "Release patrol"
+version = "1.0.0"
+description = "Compare supplied compiler and tooling release notes and report changes across scheduled reviews."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+agents = ["observer", "reviewer"]

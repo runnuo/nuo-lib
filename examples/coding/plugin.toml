@@ -1,0 +1,10 @@
+schema_version = 2
+id = "checked-coding"
+name = "Tested WebAssembly edits"
+version = "1.0.0"
+description = "Edit one workspace WAT file and verify its exported addition function."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["wat-editor"]
+agents = ["coder"]

@@ -1,0 +1,10 @@
+schema_version = 2
+id = "reference-desk"
+name = "Reference desk"
+version = "1.0.0"
+description = "Search a public payments handbook, glossary and authorized local manual."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["handbook", "policy-glossary"]
+agents = ["researcher"]

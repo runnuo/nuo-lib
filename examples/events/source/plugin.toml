@@ -1,0 +1,15 @@
+schema_version = 1
+id = "stock-signal"
+name = "Inventory signal"
+version = "1.0.0"
+description = "Read one inventory status and publish selected changes as tracked findings."
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["explore"]
+
+[[actions]]
+id = "report"
+title = "View inventory readings"
+operation = "report"

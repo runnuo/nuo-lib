@@ -1,0 +1,81 @@
+[
+  {
+    "name": "Ask one drafting agent",
+    "workflow": "human-review",
+    "event": {
+      "abi": 4, "instance": "draft", "cycle": 1, "started": 100, "now": 100,
+      "objective": "today's changes", "settings": {}, "state": null,
+      "remaining": 1, "pages": [], "results": []
+    },
+    "expect": {
+      "action": "run", "role": "explore",
+      "prompt": "Draft one short sentence about today's changes"
+    }
+  },
+  {
+    "name": "Quote the complete draft when presenting the question",
+    "workflow": "human-review",
+    "event": {
+      "abi": 4, "instance": "draft", "cycle": 1, "started": 100, "now": 101,
+      "objective": "today's changes", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [{"role": "explore", "answer": "First\nSecond"}]
+    },
+    "expect": {
+      "action": "await_human", "header": "Draft review",
+      "prompt": "Keep this draft in workflow state?\n\"First\\nSecond\"",
+      "options": [{"label": "Keep"}, {"label": "Discard"}]
+    }
+  },
+  {
+    "name": "Keep the reviewed answer without a second agent call",
+    "workflow": "human-review",
+    "event": {
+      "abi": 4, "instance": "draft", "cycle": 1, "started": 100, "now": 110,
+      "objective": "today's changes", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role": "explore", "answer": "First draft"},
+        {"role": "human", "ok": true, "human_choice": "Keep"}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": true,
+      "state": {"draft": "First draft"}, "report": "Draft retained"
+    }
+  },
+  {
+    "name": "Discard the new draft and preserve the last retained one",
+    "workflow": "human-review",
+    "event": {
+      "abi": 4, "instance": "draft", "cycle": 2, "started": 200, "now": 210,
+      "objective": "today's changes", "settings": {}, "state": {"draft": "First draft"},
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role": "explore", "answer": "New draft"},
+        {"role": "human", "ok": true, "human_choice": "Discard"}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": true,
+      "state": {"draft": "First draft"}, "report": "Draft discarded"
+    }
+  },
+  {
+    "name": "Refuse an apparent decision from another agent",
+    "workflow": "human-review",
+    "event": {
+      "abi": 4, "instance": "draft", "cycle": 1, "started": 100, "now": 110,
+      "objective": "today's changes", "settings": {}, "state": null,
+      "remaining": 0, "pages": [],
+      "results": [
+        {"role": "explore", "answer": "First draft"},
+        {"role": "explore", "ok": true, "human_choice": "Keep"}
+      ]
+    },
+    "expect": {
+      "action": "commit", "success": false,
+      "state": null, "report": "Missing or invalid review decision"
+    }
+  }
+]

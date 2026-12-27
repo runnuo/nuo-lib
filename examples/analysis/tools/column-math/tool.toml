@@ -1,0 +1,13 @@
+schema_version = 1
+id = "column-math"
+name = "Column math"
+version = "1.0.0"
+description = "Reduce a supplied sum and row count to an exact fraction."
+runtime = "stdio"
+command = ["bin/column_math"]
+
+[permissions]
+confined = true
+
+[provides]
+tools = ["exact_mean"]

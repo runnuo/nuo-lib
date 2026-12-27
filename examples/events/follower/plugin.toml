@@ -1,0 +1,16 @@
+schema_version = 1
+id = "stock-follow"
+name = "Inventory follow-up"
+version = "1.0.0"
+description = "Check local stock independently when the inventory feed reports a change for A1."
+
+[orchestration]
+abi = 4
+state_version = 1
+agents = ["explore"]
+change_keys = true
+
+[[actions]]
+id = "report"
+title = "View local stock checks"
+operation = "report"

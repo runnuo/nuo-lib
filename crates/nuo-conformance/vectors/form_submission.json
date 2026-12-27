@@ -1,0 +1,446 @@
+{
+  "version": 1,
+  "suite": "form_submission",
+  "cases": [
+    {
+      "id": "reviewed-fields",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":true,"lines":["Dispatch request","Team (up to 12 bytes)","Units (1–100)","Priority (Normal / Urgent)","team=\"Orchid\"","units=\"3\"","priority=\"Urgent\""]}
+    },
+    {
+      "id": "utf8-boundary",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"兰花小组","field.units":"100","field.priority":"Normal"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"兰花小组","field.units":"100","field.priority":"Normal"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":true,"lines":["Dispatch request","Team (up to 12 bytes)","Units (1–100)","Priority (Normal / Urgent)","team=\"兰花小组\"","units=\"100\"","priority=\"Normal\""]}
+    },
+    {
+      "id": "missing-field",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "unknown-field",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent","field.command":"publish"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent","field.command":"publish"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "plan-injection",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent","plan.every_secs":"60"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent","plan.every_secs":"60"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "oversize-utf8",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"兰花小组A","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"兰花小组A","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "control-in-value",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"abc\ndef","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"abc\ndef","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "bidi-in-value",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"abc‮def","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"abc‮def","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "noncanonical-number",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"03","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"03","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "outside-range",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"101","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"101","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "unknown-choice",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"immediate"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"immediate"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "different-wait",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"003b7b9e-237c-4045-96ee-d0d3a6e9e0a4","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"003b7b9e-237c-4045-96ee-d0d3a6e9e0a4","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "altered-reply",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"5","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "switched-operation",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"answer","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "switched-plan",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"other","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "closed-at-deadline",
+      "input": {
+        "now": "2026-12-01T12:01:00Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "before-issuance",
+      "input": {
+        "now": "2026-12-01T11:59:59Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "malformed-token",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "--apply fake",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "answered",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": true,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "no-longer-waiting",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"running","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "duplicate-key",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"integer","key":"team","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    },
+    {
+      "id": "unknown-field-type",
+      "input": {
+        "now": "2026-12-01T12:00:30Z",
+        "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+        "review": {
+          "wait": {"id":"124b9d99-cfec-4e21-a374-f556b0763b3c","issued_at":"2026-12-01T12:00:00Z","expires_at":"2026-12-01T12:01:00Z","prompt":"Enter dispatch details for the shared report.","header":"Dispatch request","options":[],"fields":[{"kind":"text","key":"team","label":"Team","max_bytes":12},{"kind":"shell","key":"units","label":"Units","min":1,"max":100},{"kind":"choice","key":"priority","label":"Priority","options":["Normal","Urgent"]}]},
+          "request": {"schedule":"dispatch","operation":"submit_form","values":{"wait":"124b9d99-cfec-4e21-a374-f556b0763b3c","field.team":"Orchid","field.units":"3","field.priority":"Urgent"}},
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "current": "",
+          "defaults": {},
+          "history": [],
+          "notices": [],
+          "confirm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied": false,
+          "runtime": {"state":"waiting","attempts":1,"usage":{"tasks":0,"requests":0,"tokens":0,"cost_nano_usd":0,"incomplete":false,"recent_tasks":[]}}
+        }
+      },
+      "expected": {"accepted":false,"lines":[]}
+    }
+  ]
+}

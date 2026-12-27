@@ -1,34 +1,34 @@
-# nuo-lib 项目治理
+# nuo-lib governance
 
-本章程适用于共享库、插件边界与跨客户端协议。已有决策在明确修订前持续生效。
+This charter covers shared libraries, plugin boundaries, and cross-client protocols. Existing commitments remain in force until explicitly amended.
 
-## 权限
+## Authority
 
-维护者裁决争议和跨职责变更。任免、授权及撤销应在可追溯的评审、提交或决策中写明授权人、责任人、范围和生效日期。交接由继任者确认职责及未结事项。受托人只能在授权范围内决策。权限或争议未决时维持现行规则。
+Project maintainers decide disputes and changes spanning delegated areas. Record appointments, departures, delegations, and revocations in an accessible review, commit, or decision. Identify the grantor, holder, scope, and effective date. A successor accepts the mandate and open obligations. Delegates decide only within scope. Keep the current rule while authority or a conflict is unresolved.
 
-## 原则
+## Principles
 
-每项规则只保留一个权威来源。分开维护决策、实现和证据。根据影响和回退成本安排评审与验证，说明可复现的检查及其局限。跨组件不变量由自动化检查保障，局部契约就近维护。
+Keep one authoritative source for each rule. Separate decisions from implementation and evidence. Match review and verification to impact and reversal cost. Check behavior against reproducible tests and state their limits. Enforce durable cross-component invariants mechanically and keep local contracts near the code.
 
-## 决策
+## Decisions
 
-征求受影响方意见，记录明确批准人、日期、理由与证据。沉默、合并权限和测试通过均不构成授权。
+Seek affected owners' review. Record who expressly approved the change, when, why, and on what evidence. Silence, merge access, and passing tests confer no mandate.
 
-契约明确要求，或下列条件满足至少两项时，在 `docs/adr/` 记录架构决策。
+Use an architecture decision record (ADR) in `docs/adr/` when a contract requires one or at least two of the following conditions apply:
 
-- 回退需要大规模返工或破坏性迁移。
-- 涉及多个组件或共享契约。
-- 对后续变更施加长期约束。
+- Reversal requires substantial rework or a breaking migration.
+- Multiple components or a shared contract are affected.
+- The choice constrains future changes.
 
-在同一份草案中评估备选方案、异议并记录结论。仅已接受的决策在其范围内生效。通过后续决策修订或取代原决策，保留历史。例外需记录批准人、责任人、理由、范围与失效条件。与既有决策冲突时须先修订决策。
+Discuss alternatives and objections in one proposed ADR and record the outcome there. Only accepted decisions bind their scope. Preserve history and amend or supersede a decision through a later ADR. Record any exception with the approving authority, owner, rationale, scope, and expiry. Amend conflicting decisions before granting an exception.
 
-## 职责
+## Responsibilities
 
-- [使用文档](index.md) 面向使用者。
-- [架构决策](adr/README.md) 保存决策及依据。
-- [工程文档](dev/index.md) 指引开发、验证和复盘。
-- [工程标准](dev/standards/README.md) 规定可验证的约束。
+- [Documentation](index.md) covers user tasks, interfaces, and reference material.
+- [Architecture decision records](adr/README.md) preserve decisions and rationale.
+- [Engineering documentation](dev/index.md) routes development, verification, and postmortems.
+- [Engineering standards](dev/standards/README.md) define verifiable constraints.
 
-## 修订
+## Amendments
 
-仅维护者可依据现行程序修订章程。提案不能自行授权。记录批准依据和生效日期，同步更新受影响的标准、检查和链接。编辑性更正按日常评审处理。
+Only maintainers can amend this charter under the rules already in force. A proposal cannot authorize its own adoption. Record approval and the effective date. Update affected standards, checks, and links together. Editorial corrections follow ordinary review.

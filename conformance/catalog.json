@@ -1,0 +1,2466 @@
+{
+  "version": 1,
+  "suites": {
+    "contracts": {
+      "workspace": "nuo-lib",
+      "fixtures": []
+    },
+    "protocol": {
+      "workspace": "nuo-lib",
+      "fixtures": []
+    },
+    "agent": {
+      "workspace": "nuo-agent",
+      "fixtures": []
+    },
+    "server": {
+      "workspace": "nuo-server",
+      "roots": {"NUO_CLI_ROOT": "nuo-cli"},
+      "fixtures": ["stock", "human-review", "rag", "long-memory", "analysis", "coding", "mcp", "application-ui", "multi-model", "media", "voice", "computer-use", "marketplace", "conversation", "monitoring", "research", "collaboration", "workflow", "business", "autonomy", "events", "local-search"]
+    },
+    "cli": {
+      "workspace": "nuo-cli",
+      "fixtures": []
+    },
+    "desktop": {
+      "workspace": "nuo-desktop",
+      "fixtures": []
+    },
+    "installed": {
+      "workspace": "nuo-server",
+      "roots": {"NUO_CLI_ROOT": "nuo-cli"},
+      "fixtures": ["human-review"],
+      "clients": ["cli", "desktop"]
+    }
+  },
+  "probes": {
+    "collection": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "agent_manifest::tests::data_producers_share_collection_validation_and_need_no_memory",
+      "assertion": "Roles and owner management use the same collection names; standalone data sources require no memory"
+    },
+    "documents": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::retrieval::tests::reader_grants_and_document_limits_are_closed",
+      "assertion": "Bounds document identity, grants, and content size"
+    },
+    "strict-data": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::tests::strict_owner_requests_and_atomic_summaries",
+      "assertion": "Rejects forged principals and paths; omits the entire analysis summary when evidence budget is insufficient"
+    },
+    "memory-binding": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::memory::tests::frozen_policy_requires_a_binding_and_keeps_namespaces_disjoint",
+      "assertion": "Derives disjoint scopes from frozen session and project bindings"
+    },
+    "memory-changes": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::memory::tests::rejects_scope_injection_unconfirmed_changes_and_unbounded_pages",
+      "assertion": "Rejects injected scopes, unconfirmed mutations, and out-of-bounds pagination"
+    },
+    "object-page": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::artifact::tests::references_enforce_bounded_pages_and_exact_continuations",
+      "assertion": "References, page lengths, and offsets must match"
+    },
+    "object-policy": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::artifact::tests::policies_scope_readers_and_expire_at_the_deadline",
+      "assertion": "Distinguishes role and session grants and rejects reads immediately on expiry"
+    },
+    "data-input": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "data::client::tests::accepts_one_bounded_json_request",
+      "assertion": "Local management input must be a single bounded JSON request"
+    },
+    "bilingual": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "knowledge::bilingual_hit_at_three_and_top_one_precision",
+      "assertion": "Five English and five Chinese queries each require 100% Hit@3 and at least 80% P@1, with private distractors invisible"
+    },
+    "document-expiry": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "knowledge::expired_deleted_or_damaged_records_cannot_be_recalled",
+      "assertion": "Expired, deleted, or corrupted documents cannot be recalled again"
+    },
+    "retrieval-timeout": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "data::collection_lock_contention_respects_the_round_deadline",
+      "assertion": "Tasks blocked on collection lock contention respect the round deadline"
+    },
+    "merge-data": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::retrieval::tests::fair_merge_deduplicates_and_counts_the_envelope",
+      "assertion": "Merges citations fairly by source and counts wrapper text against the budget"
+    },
+    "live-documents": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "knowledge::citations_follow_live_grants_and_deletion",
+      "assertion": "Real model requests track grants, denials, revocations, and deletions while preserving source and revision citations"
+    },
+    "ipc-owner": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "knowledge::authenticated_websocket_cannot_manage_data",
+      "assertion": "Authenticated WebSocket connections cannot invoke local management endpoints"
+    },
+    "cli-data": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "cli::surface_tests::data_command_preserves_stdin_and_literal_queries",
+      "assertion": "CLI data commands preserve stdin, literal query text, and output paths"
+    },
+    "desktop-data": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "backend::local::data_tests::standalone_only_injects_authorized_data_for_the_active_thread",
+      "assertion": "Standalone host injects only authorized documents and file summaries for the active role and thread, and rejects role-memory management"
+    },
+    "desktop-sandbox": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::e2e",
+      "test": "headless_data_commands_use_only_the_selected_sandbox",
+      "assertion": "Headless Desktop process uploads, analyzes, and downloads inside an isolated sandbox invisible to other sandboxes"
+    },
+    "desktop-remote": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "backend::data::tests::remote_data_command_never_falls_back_to_standalone",
+      "assertion": "Remote connections never fall back to the standalone data directory"
+    },
+    "memory-upgrade": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "role_memory::lifecycle::tests::v2_migration_preserves_active_rows_and_expires_their_sources",
+      "assertion": "Migration preserves active rows and synchronizes expiration of derived profile sources"
+    },
+    "memory-expiry": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "role_memory::lifecycle::tests::expiration_blocks_every_read_before_sweep_and_cannot_be_extended",
+      "assertion": "Extending retention never revives expired rows, and sweeps keep the full-text index synchronized"
+    },
+    "memory-project": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "memory::lifecycle::tests::project_binding_prevents_cross_scope_exports_and_deletes",
+      "assertion": "Isolates exports and deletions by project and rejects stale session bindings"
+    },
+    "memory-eviction": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "memory::dialogue::tests::eviction_discards_derived_profile_and_cached_vectors",
+      "assertion": "Capacity eviction removes derived profile entries and scoped vector caches for that turn"
+    },
+    "memory-frame": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "memory::lifecycle::tests::exported_escaped_text_fits_the_native_control_frame",
+      "assertion": "Paginates by actual serialized size so control replies with escaped text fit within native frame limits"
+    },
+    "live-memory": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "memory_lifecycle::recall_export_erasure_and_retention_survive_restart",
+      "assertion": "Verifies cross-session recall, role isolation, offline export, source deletion, clearing, restarts, and expiration"
+    },
+    "object-visit": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "data::upload_resume_requires_exact_metadata_and_visit_rechecks_access",
+      "assertion": "Resumed uploads reject out-of-order or replayed chunks; revocation and callback failures abort chunked traversal"
+    },
+    "object-upload": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "data::client_cancels_failed_uploads_and_rejects_forged_acknowledgements",
+      "assertion": "Uploads validate empty files, digests, offsets, and cancellation on failure"
+    },
+    "object-download": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "data::client_never_publishes_unverified_or_overwriting_downloads",
+      "assertion": "Publishes downloads only after complete verification, avoiding overwrites and cleaning up failed temp files"
+    },
+    "object-stats": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "data::streamed_statistics_handle_split_rows_binary_and_deadlines",
+      "assertion": "Streams cross-chunk integer sums, oversized lines, missing trailing newlines, and binary file statistics"
+    },
+    "object-expiry": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "artifact::tests::expiry_and_abandoned_uploads_are_reclaimed",
+      "assertion": "Reclaims expired artifacts and abandoned uploads while retaining valid objects"
+    },
+    "live-dataset": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "knowledge::large_dataset_round_trip_and_authorized_summary",
+      "assertion": "Real client transfers over 4 MiB of data and verifies digests, grants, budgets, revocation, and deletion"
+    },
+    "rag-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::rag::installed_librarian_combines_glossary_and_authorized_manual",
+      "assertion": "Installs the knowledge extension and verifies model requests cite both the plugin glossary and authorized manual"
+    },
+    "long-memory-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::memory::installed_notebook_keeps_project_memory_isolated",
+      "assertion": "Installs the notebook extension and verifies cross-session recall, project isolation, export, deletion, expiry, and clearing across restarts"
+    },
+    "analysis-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::analysis::installed_analyst_computes_mean_from_authorized_summary",
+      "assertion": "Installs the analysis extension and verifies the exact mean computed from an authorized file summary"
+    },
+    "coding-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "coding::installed_coder_tests_rolls_back_and_respects_workspace",
+      "assertion": "Installs the coding extension and verifies the same role edits and tests workspace source, rolls back on failure, and blocks out-of-workspace access"
+    },
+    "mcp-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "mcp::installed_guide_observes_scoped_resources_and_prompts",
+      "assertion": "Installs the handbook extension and verifies scoped tool discovery/invocation, resource reads, prompt fetches, unauthorized rejection, and catalog updates"
+    },
+    "vectors": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "vector_integrity",
+      "assertion": "Every vector suite contains parseable, distinct test cases"
+    },
+    "grant": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "delegation_authority",
+      "assertion": "Only exact delegation grants take effect and expire upon revocation"
+    },
+    "permissions": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "delegated_package_permissions",
+      "assertion": "Tool package permissions and descriptors jointly constrain read-only delegation"
+    },
+    "edit-contract": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "code_change",
+      "assertion": "Verifies file authorization targets, read/write conflicts, effect classes, and journal undo eligibility"
+    },
+    "actions": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "workflow_actions",
+      "assertion": "ABI, role set, arguments, and batch budget constrain workflow actions"
+    },
+    "receipts": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "workflow_receipts",
+      "assertion": "Legacy, failed, and oversized receipts cannot pass usable structured results"
+    },
+    "reviews": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "review_compatibility",
+      "assertion": "Legacy and current review receipts remain compatible while distinguishing missing and syncing states"
+    },
+    "ui-primitives": {
+      "suite": "protocol",
+      "binary": "nuo-ui-view",
+      "test": "tests::conformance_fixtures_parse_and_validate",
+      "assertion": "Shared view fixtures decode cleanly and obey structural limits"
+    },
+    "message": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "message::tests::to_wire_strips_children_and_sidecars_keeps_wire_fields",
+      "assertion": "Model message projection keeps wire fields and strips subtask records"
+    },
+    "reader": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "agent_manifest::tests::retrieval_is_bounded_and_requires_explicit_dependencies",
+      "assertion": "Retrieval requires explicit dependencies and bounds"
+    },
+    "scope": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "agent_manifest::tests::profiles_are_opt_in_and_need_a_scope",
+      "assertion": "User profiles must be opt-in and declare a scope"
+    },
+    "binding": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "extension_contract::tests::delegated_bindings_are_requests_in_the_revision_review",
+      "assertion": "Bundle receipts list requested packages and versions"
+    },
+    "workspace": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "agent_definition::tests::frozen_role_keeps_its_empty_grants_and_deny_rules",
+      "assertion": "Session restoration preserves empty grants and deny rules"
+    },
+    "wait-contract": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "workflow::tests::restored_question_rejects_wrong_wait_choice_and_expired_answers",
+      "assertion": "Restored questions reject wrong wait IDs, invalid choices, clock rollback, and expired answers"
+    },
+    "wait-bounds": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "workflow::tests::restored_question_revalidates_untrusted_fields",
+      "assertion": "Revalidates stored question text, choices, and deadlines on restore"
+    },
+    "wait-review": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::management::tests::wait_review_binds_the_question_choice_and_application_phase",
+      "assertion": "Preview and apply receipts bind the same question and choice"
+    },
+    "effect-approval": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "workflow::effect::tests::approval_binds_actor_parameters_revision_deadline_and_one_dispatch",
+      "assertion": "Write-effect approvals bind actor, parameters, revision, and deadline, and block replay when the outcome is uncertain"
+    },
+    "effect-recovery": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "lost_acknowledgement_requires_target_evidence_without_redelivery",
+      "assertion": "When an external file write loses its acknowledgement, reopens the journal and reconciles against target contents without rewriting"
+    },
+    "effect-remote": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "remote_order_is_reconciled_by_key_after_the_peer_drops_its_reply",
+      "assertion": "After a lost reply and a policy change, recovery requires the original endpoint, order contents and idempotency key"
+    },
+    "effect-once": {
+      "suite": "protocol",
+      "binary": "nuo-host::integration",
+      "test": "concurrent_dispatch_has_one_winner_and_revocation_is_final",
+      "assertion": "At most one concurrent dispatch wins, and revoked or corrupted records cannot be reused"
+    },
+    "http": {
+      "suite": "protocol",
+      "binary": "nuo-model-wire::integration",
+      "test": "chat_round_trips_through_the_provider_contract_and_http",
+      "assertion": "Local mock service verifies HTTP request encoding and assistant reply decoding"
+    },
+    "parent": {
+      "suite": "agent",
+      "binary": "nuo-agent::integration",
+      "test": "plugin_dispatch_rechecks_the_live_parent_and_enforces_both_roles",
+      "assertion": "Plugin delegation obeys both parent and child permissions"
+    },
+    "refusal": {
+      "suite": "agent",
+      "binary": "nuo-agent::integration",
+      "test": "ungranted_roles_and_closed_sessions_fail_before_inference",
+      "assertion": "Ungranted roles and closed sessions fail before inference"
+    },
+    "revoke": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::delegation_rechecks_parent_instance_and_revocation_after_queueing",
+      "assertion": "Rechecks parent instance identity and revocation after queueing"
+    },
+    "files": {
+      "suite": "agent",
+      "binary": "nuo-context::integration",
+      "test": "the_same_file_reference_respects_each_hosts_workspace_grant",
+      "assertion": "Two distinct workspaces enforce their own grants for the same file reference"
+    },
+    "edit-outcomes": {
+      "suite": "protocol",
+      "binary": "nuo-tool-sdk::checked_edit",
+      "test": "verified_edits_restore_failures_and_preserve_conflicts",
+      "assertion": "Executes modified WebAssembly tests, keeping passing edits, rolling back failures, and preserving conflicting edits"
+    },
+    "edit-boundary": {
+      "suite": "protocol",
+      "binary": "nuo-tool-sdk::checked_edit",
+      "test": "edits_require_one_existing_versioned_workspace_source",
+      "assertion": "Restricts edits to existing versioned workspace sources and rejects stale revisions or non-unique replacements"
+    },
+    "edit-journal": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "workspace::effects::middleware::tests::begin_appends_the_pre_image_before_the_mutation",
+      "assertion": "Logs the file path and pre-image before mutation while preserving uncommitted state"
+    },
+    "edit-conflict": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "workspace::effects::reversal::tests::refuses_when_the_file_changed_since_this_thread_wrote_it",
+      "assertion": "Compares file contents before undo and refuses to overwrite edits made after this session wrote the file"
+    },
+    "upgrade": {
+      "suite": "server",
+      "binary": "nuo-plugin-host::distribution",
+      "test": "delegated_upgrade_refuses_write_permission_and_preserves_admission",
+      "assertion": "Rejects tool upgrades that widen permissions, preserves original digest and trust, and flags modified files in diagnostics"
+    },
+    "activate": {
+      "suite": "server",
+      "binary": "nuo-plugin-host::distribution",
+      "test": "mixed_distribution",
+      "assertion": "Bundle activation maintains revision isolation"
+    },
+    "offline": {
+      "suite": "server",
+      "binary": "nuo-plugin-host::verify",
+      "test": "verify_exercises_abi4_tool_receipts_without_calling_tools",
+      "assertion": "Offline verification validates declarations, receipts, and package permissions without invoking tools"
+    },
+    "clock": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::schedules_are_strict_and_round_trip_with_grants",
+      "assertion": "Schedules parse strictly and round-trip with grants"
+    },
+    "team": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::team_schedule_requires_a_finite_budget_tracking_and_an_independent_reviewer",
+      "assertion": "Team schedules enforce finite budgets and require an independent reviewer"
+    },
+    "graph": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::event_plans_validate_whole_graph_and_survive_a_save",
+      "assertion": "Validates and persists whole event dependency graphs"
+    },
+    "governance": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::governance_is_explicit_and_round_trips_empty_or_populated_tables",
+      "assertion": "Patrol governance requires explicit configuration"
+    },
+    "endpoint": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::load_project_mcp_reads_json_http_url_and_skips_empty_entries",
+      "assertion": "Reads project MCP HTTP configuration and skips empty entries"
+    },
+    "provider": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "model_providers::tests::user_declared_provider_dialects_are_validated_and_preserve_endpoint_overrides",
+      "assertion": "Validates provider dialects and preserves endpoint overrides"
+    },
+    "mount": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::bootstrap::tests::delegated_package_reads_follow_live_grants_and_admission",
+      "assertion": "Locally mounted delegated tools obey live grants and admission"
+    },
+    "attest": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::tests::structured_report_enforces_current_quote_and_historical_host_attestation",
+      "assertion": "Structured reports enforce matching current quotes and historical host receipts"
+    },
+    "recall": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "memory::dialogue::tests::records_and_recalls_role_memory",
+      "assertion": "Records and recalls role-scoped memory"
+    },
+    "isolate": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "memory::dialogue::tests::isolates_dialogue_by_role",
+      "assertion": "Isolates local dialogue history by role"
+    },
+    "retrieve": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::retrieval::tests::slow_and_malformed_sources_do_not_erase_completed_results",
+      "assertion": "Slow or malformed local retrieval sources do not discard completed results"
+    },
+    "reader-budget": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "knowledge::tests::missing_readers_do_not_consume_the_evidence_budget",
+      "assertion": "Empty readers neither shorten a completed excerpt nor change the attribution of its source"
+    },
+    "reader-opt-in": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::retrieval_tests::automatic_reader_requires_double_opt_in",
+      "assertion": "A trusted local reader requires explicit opt-in and compatible confined package permissions"
+    },
+    "reader-scopes": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::retrieval_tests::automatic_reader_rejects_conflicting_scopes",
+      "assertion": "A local retrieval tag cannot override workspace, execution, collaboration or network scopes"
+    },
+    "reader-restart": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::tests::restarted_reader_must_renew_automatic_opt_in_before_dispatch",
+      "assertion": "Recheck local opt-in on process restart before passing a prompt to a replacement reader"
+    },
+    "reader-queue": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::tests::queued_execute_and_preview_recheck_live_admission_before_sending",
+      "assertion": "A queued read rechecks package admission before dispatch"
+    },
+    "reader-mask": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "agent::tests::retrieval_respects_persisted_and_hook_disables",
+      "assertion": "Both the persisted tool mask and round-scoped disables apply to background reads and aliases"
+    },
+    "reader-role": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::bootstrap::tests::test_philosophist_role_assembles_with_only_philosophist_tools",
+      "assertion": "An installed reader follows session toggles, the frozen role policy and active role while independent memory stays available"
+    },
+    "reader-expired": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::retrieval::tests::expired_round_never_starts_a_reader",
+      "assertion": "A reader receives no query if the shared deadline has already passed"
+    },
+    "reader-late": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::retrieval::tests::ready_at_deadline_cannot_replace_completed_evidence",
+      "assertion": "A reply at the deadline cannot displace a completed citation under a one-result limit"
+    },
+    "reader-batch": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::retrieval::tests::invalid_local_batch_is_rejected_as_a_unit",
+      "assertion": "Reject a whole local batch on malformed entries, oversized UTF-8 fields, false attribution or excess results"
+    },
+    "local-search-bilingual": {
+      "suite": "protocol",
+      "binary": "nuo-tool-sdk::handbook_search",
+      "test": "bilingual_queries_preserve_complete_section_citations",
+      "assertion": "English and Chinese questions return the same full cited handbook section"
+    },
+    "local-search-rank": {
+      "suite": "protocol",
+      "binary": "nuo-tool-sdk::handbook_search",
+      "test": "ranks_by_coverage_before_applying_the_requested_limit",
+      "assertion": "Rank local handbook sections before limiting results"
+    },
+    "local-search-query": {
+      "suite": "protocol",
+      "binary": "nuo-tool-sdk::handbook_search",
+      "test": "rejects_invalid_queries_and_caller_supplied_authority",
+      "assertion": "Reject invalid queries, limits and caller-supplied authority in the standalone reader"
+    },
+    "local-search-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::installed_readers_keep_distinct_citations_and_live_document_grants",
+      "assertion": "Install two independent readers and follow private manual grants and revocation in actual model requests"
+    },
+    "local-search-revoke": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::revoked_reader_stops_receiving_prompts",
+      "assertion": "A revoked reader sees no query until reapproved and the independent reader stays available"
+    },
+    "local-search-interrupted": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::interrupted_reader_cannot_publish_partial_output",
+      "assertion": "Discard incomplete transport output, preserve completed citations and recover on the next turn"
+    },
+    "local-search-malformed": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::malformed_batch_drops_even_its_valid_prefix",
+      "assertion": "A malformed secondary batch contributes no passages, including any valid prefix"
+    },
+    "local-search-failed": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::failed_reader_cannot_publish_plausible_hits",
+      "assertion": "A failed structured result contributes no plausible citations or display text"
+    },
+    "local-search-timeout": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "data_plugins::local_search::stalled_reader_does_not_block_next_turn",
+      "assertion": "Retain authorized complete results despite a stalled process and restore fresh reader results on resume"
+    },
+    "mcp-retry": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::an_expired_http_session_reinitializes_and_retries_once",
+      "assertion": "Reinitializes an expired mock HTTP session and retries once"
+    },
+    "mcp-cancel": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::a_cancelled_tool_call_returns_without_waiting_for_the_server",
+      "assertion": "Cancelled tool calls return without waiting for the remote server"
+    },
+    "mcp-config": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::tests::mcp_catalog_scopes_match_in_json_and_toml",
+      "assertion": "JSON and TOML project configs enforce identical authorization scopes for resources and prompts"
+    },
+    "mcp-frozen-role": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "agent_definition::tests::developer_mcp_access_is_explicit_in_the_frozen_tool_list",
+      "assertion": "Built-in developer role explicitly declares MCP access, and restored sessions keep only grants in the frozen tool list"
+    },
+    "mcp-role": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "tests::agent_config::mcp_role_limits_discovery_activation_and_dispatch",
+      "assertion": "Roles bound dynamic tool discovery, activation, and dispatch, invalidating old snapshots when permissions narrow"
+    },
+    "mcp-patterns": {
+      "suite": "agent",
+      "binary": "nuo-tool-execution",
+      "test": "tool_manager::tests::mcp_capability_patterns_intersect_server_admission",
+      "assertion": "MCP tools must match both the role's tool list and server admission; host tools remain managed independently"
+    },
+    "mcp-origin": {
+      "suite": "agent",
+      "binary": "nuo-tool-execution",
+      "test": "tool_manager::tests::mcp_server_admission_uses_the_publisher_before_name_sanitization",
+      "assertion": "Server admission matches the original publisher and rejects look-alike public names trying to borrow another server's grant"
+    },
+    "mcp-names": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::catalog_and_server_names_cannot_grant_another_source",
+      "assertion": "Catalog operations retain distinct names; special characters and delimiters in server names cannot spoof existing prefixes"
+    },
+    "mcp-startup": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::catalog_changes_during_startup_replay_once_per_family",
+      "assertion": "Catalog changes received during startup coalesce per family and replay once when listeners bind"
+    },
+    "mcp-arguments": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::resources::tests::catalog_validates_arguments_before_forwarding",
+      "assertion": "Validates operation grants, exact targets, cursors, and string arguments before forwarding, and blocks caller metadata passthrough"
+    },
+    "mcp-catalog": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::runtime::tests::catalog_only_server_retires_stale_adapters",
+      "assertion": "Updates on catalog-only servers retire stale resource and prompt adapters from the tool list"
+    },
+    "mcp-endpoint-retry": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::read_only_endpoints_reconnect_once_after_transport_failure",
+      "assertion": "Read-only endpoints reconnect at most once on transport failure and never retry protocol errors"
+    },
+    "mcp-endpoint-cancel": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::cancelling_an_endpoint_retires_only_its_request",
+      "assertion": "Cancelling a read-only request cleans up only that request, keeps usable connections alive, and avoids cancelling requests on new connections"
+    },
+    "mcp-negotiation": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::tests::negotiated_endpoint_support_distinguishes_legacy_servers",
+      "assertion": "Endpoint capability negotiation distinguishes servers with explicit declarations from legacy servers"
+    },
+    "mcp-content": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "integrations::mcp::client::resources::tests::scoped_catalog_rejects_unauthorized_content",
+      "assertion": "Scoped resource and prompt catalogs reject unauthorized content"
+    },
+    "budget": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "hosting::agent_adapters::tests::session_budget_enforces_rate_card_and_realized_spend",
+      "assertion": "Sessions enforce budgets based on rate cards and realized spend"
+    },
+    "route-policy": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::schedules::routing::tests::owner_routing_round_trips_and_filters_private_steps",
+      "assertion": "Preserves owner routing order and filters routes by role and workflow privacy level"
+    },
+    "route-invalid": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "config::schedules::routing::tests::owner_routing_rejects_unbounded_or_ambiguous_targets",
+      "assertion": "Rejects missing budgets, duplicate targets, wildcards, and non-HTTPS/non-loopback endpoints"
+    },
+    "route-preset": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "app::assets::tests::presets_cannot_grant_model_routes",
+      "assertion": "App presets cannot grant model routes on their own"
+    },
+    "route-pin": {
+      "suite": "server",
+      "binary": "nuo-model-routing",
+      "test": "routing::tests::routes::workflow_route_pins_the_actual_provider_model_and_endpoint",
+      "assertion": "Verifies actual connection, model availability, and final request endpoint to block implicit substitution"
+    },
+    "route-isolation": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::inference::isolates_prompts_and_rechecks_grants_after_admission",
+      "assertion": "Rechecks permissions after queueing and sends only the current prompt without parent history or tools"
+    },
+    "route-price": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "pricing::registry::tests::undeclared_surfaces_and_free_lanes",
+      "assertion": "Workflows accept only published rate cards; free suffixes in model names cannot override actual rates"
+    },
+    "route-budget": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::inference::checks_declared_rates_and_full_window_before_dispatch",
+      "assertion": "Checks rate cards and worst-case context spend before dispatch and accounts against the actual connection"
+    },
+    "route-reserve": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::meter::inference::tests::reservation_covers_every_card_and_rounds_up_without_wrapping",
+      "assertion": "Worst-case reservation covers every time window and tier, rounds up, and checks overflow"
+    },
+    "route-refusal": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::inference::only_explicit_unbilled_rate_limits_allow_fallback",
+      "assertion": "Dispatched requests fall back to the next route only after an explicit unbilled rate-limit refusal"
+    },
+    "route-uncertain": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::inference::ambiguous_or_invalid_responses_block_replay",
+      "assertion": "Ambiguous outcomes or invalid usage block retries and further disclosure"
+    },
+    "multi-model-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::multi_model::installed_pipeline_routes_and_prices_each_step",
+      "assertion": "Installs the dual-model pipeline and verifies per-step recipients, disclosed prompts, credentials, charges, and final report"
+    },
+    "multi-model-fallback": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::multi_model::rate_limit_fallback_rechecks_grants_prices_and_budget",
+      "assertion": "Rechecks role, privacy, pricing, endpoint, schedule budget, and connection balance after rate limiting"
+    },
+    "multi-model-live": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::multi_model::fallback_rechecks_live_connection_and_never_follows_redirects",
+      "assertion": "When the fallback connection is revoked mid-wait or the primary redirects, the second provider receives no prompt"
+    },
+    "media-model": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "media::tests::provider_manifest_requires_exact_generation_models",
+      "assertion": "Providers declare exact image and video models and reject empty configs, wildcards, and custom endpoints"
+    },
+    "media-owner": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "media::tests::owner_requests_require_canonical_jobs_and_bounded_reads",
+      "assertion": "Strictly validates job IDs, prompts, and pagination and prevents callers from specifying artifact paths or identities"
+    },
+    "media-command": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "data::client::tests::media_commands_preserve_exact_owner_requests",
+      "assertion": "Local media CLI commands preserve exact operations, targets, and inputs"
+    },
+    "media-download": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "data::client::tests::media_download_verifies_one_independent_artifact_without_clobbering",
+      "assertion": "Verifies one independent artifact, its digest, and offsets across pages while refusing overwrites or partial publication"
+    },
+    "media-status": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::provider::tests::status_is_bound_to_the_job_and_schema",
+      "assertion": "Polls a pinned job ID and rejects cross-job replies or undeclared fields"
+    },
+    "media-content": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::provider::tests::content_requires_matching_type_and_complete_container",
+      "assertion": "Verifies MIME types and complete PNG/MP4 container structure, rejecting truncated or mismatched payloads"
+    },
+    "media-recovery": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::store::tests::recovery_never_replays_an_uncertain_submission",
+      "assertion": "Recovers queued jobs and cancellation intents, persists and strips prompts before dispatch, and polls only when submission receipts are lost"
+    },
+    "media-restore": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::store::tests::restore_reindexes_readable_jobs_and_rejects_invalid_queued_data",
+      "assertion": "Cleans leftover temp files on startup and revalidates queued prompts after recovering temporarily unreadable jobs"
+    },
+    "media-late": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::store::tests::terminal_decisions_win_over_late_media_bytes",
+      "assertion": "Late media bytes arriving after cancellation or revocation can never be published"
+    },
+    "media-grants": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::store::tests::every_page_requires_the_original_provider_and_live_owner_grant",
+      "assertion": "Rechecks provider revision and live owner grants on every page; restoring a grant cannot revive a revoked job"
+    },
+    "media-admission": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "media::store::tests::permission_and_expiry_are_checked_before_network_admission",
+      "assertion": "Checks grant scope, endpoint, and job deadline before network admission"
+    },
+    "media-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "media::installed_provider_recovers_image_and_video_without_resubmission",
+      "assertion": "Installs the standalone media provider, resumes image and video jobs after forced restart, and verifies single submission, downloaded bytes, and remote rejection"
+    },
+    "media-cancel": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "media::cancel_revoke_and_grant_removal_block_private_downloads",
+      "assertion": "Verifies upstream cancellation, late results, explicit revocation, and private download blocking after grant removal"
+    },
+    "media-invalid": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "media::untrusted_destinations_and_invalid_content_never_publish",
+      "assertion": "Invalid grants and redirects cannot send prompts to other services, and corrupted artifacts never publish"
+    },
+    "voice-model": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "voice::tests::manifest_requires_exact_model_and_distinct_formats",
+      "assertion": "Providers specify exact voice models and non-empty distinct audio formats"
+    },
+    "voice-consent": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "voice::tests::opening_requires_explicit_consent_and_format_offer",
+      "assertion": "Opening a voice session requires explicit consent, provider, and offered formats"
+    },
+    "voice-pcm": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "voice::tests::audio_requires_one_canonical_negotiated_frame",
+      "assertion": "Accepts only one canonical negotiated PCM frame and hides sample data in diagnostics"
+    },
+    "voice-control": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "voice::tests::lifecycle_frames_do_not_accept_undeclared_audio",
+      "assertion": "Rejects control frames carrying audio payloads or undeclared fields"
+    },
+    "voice-credit": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "voice::flow::tests::each_direction_spends_and_returns_exactly_one_credit",
+      "assertion": "Independently limits each direction to one unacknowledged frame and rejects duplicate sequences, reordering, and credit overdraw"
+    },
+    "voice-finish": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "voice::flow::tests::finish_drains_playback_but_never_reopens_capture",
+      "assertion": "Drains remaining playback after input ends while rejecting new capture frames and premature completion"
+    },
+    "voice-size": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "voice::flow::tests::both_streams_enforce_the_negotiated_frame_size",
+      "assertion": "Both streams enforce the negotiated frame size, encoding, and single negotiation"
+    },
+    "voice-grants": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "voice::provider::tests::voice_grant_and_installed_revision_are_both_required",
+      "assertion": "Requires both a live voice grant and matching installed revision; media grants cannot substitute for voice grants"
+    },
+    "voice-command": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "cli::surface_tests::voice_command_requires_explicit_consent_and_a_supported_rate",
+      "assertion": "CLI rejects capture without explicit consent and unsupported sample rates"
+    },
+    "voice-ready": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::ready_requires_consent_and_the_offered_format",
+      "assertion": "Client does not open audio streams until consent and format negotiation succeed"
+    },
+    "voice-duplex": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::duplex_stream_obeys_independent_credits",
+      "assertion": "Client advances capture and playback frames and credits independently in both directions"
+    },
+    "voice-release": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::disconnect_releases_blocked_capture_and_playback",
+      "assertion": "Disconnects release blocked capture and playback resources"
+    },
+    "voice-stop": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::interrupt_and_cancel_discard_late_audio",
+      "assertion": "Client discards late audio after interruption or cancellation"
+    },
+    "voice-malformed": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::malformed_or_partial_frames_cannot_reach_the_peer",
+      "assertion": "Never transmits partial frames and rejects malformed playback frames, empty acknowledgements, and premature completion"
+    },
+    "voice-output": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::voice::tests::opening_audio_devices_never_overwrites_an_existing_file",
+      "assertion": "Specified playback output path never overwrites an existing file"
+    },
+    "voice-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "voice::installed_provider_negotiates_and_streams_both_directions",
+      "assertion": "Installs the standalone voice provider, negotiates formats, streams bidirectionally, and drains playback after input finishes"
+    },
+    "voice-owner": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "voice::consent_owner_and_live_grant_gate_provider_access",
+      "assertion": "Rejects remote calls, missing consent, wrong targets, and redirects; revocation closes idle streams"
+    },
+    "voice-invalid": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "voice::invalid_formats_and_overdrawn_credits_close_both_sides",
+      "assertion": "Invalid formats or more than one in-flight frame in either direction close both sides"
+    },
+    "voice-interrupt": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "voice::interrupt_and_cancel_drop_pending_audio_without_waiting",
+      "assertion": "Sessions terminate cleanly even while provider negotiation hangs or both sides wait for credits"
+    },
+    "voice-reconnect": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "voice::disconnect_requires_a_fresh_consented_session",
+      "assertion": "Disconnect on either side ends the session; reconnecting requires fresh consent and resets sequence numbers to zero"
+    },
+    "computer-use-model": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "computer::tests::manifest_requires_an_exact_computer_model",
+      "assertion": "Providers declare exact controlled computer-use models"
+    },
+    "computer-use-consent": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "computer::tests::opening_requires_consent_and_narrow_permissions",
+      "assertion": "Requires explicit consent and keeps operating scope within the observed scope"
+    },
+    "computer-use-form": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "computer::tests::surface_bounds_and_projection_hide_other_controls",
+      "assertion": "Bounds form coordinates, identifiers, and text while preventing projection from leaking other controls"
+    },
+    "computer-use-action": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "computer::tests::operations_bind_hit_tests_and_text_to_one_target",
+      "assertion": "Clicks must hit the exact coordinates of the target checkbox, and text edits are restricted to text controls"
+    },
+    "computer-use-request": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "computer::tests::approvals_and_manual_commands_are_closed",
+      "assertion": "Enforces strict approval-ticket format and rejects extra fields on manual and control messages"
+    },
+    "computer-use-projection": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "computer::flow::tests::projection_never_discloses_local_controls_or_approval_tickets",
+      "assertion": "Upstream sees only permitted controls and cannot observe tickets or edit read-only controls"
+    },
+    "computer-use-bounds": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "computer::flow::tests::proposed_action_must_hit_an_allowed_target_and_stay_in_budget",
+      "assertion": "Out-of-scope or over-budget proposals are rejected without modifying the form"
+    },
+    "computer-use-ticket": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "computer::flow::tests::tickets_expire_and_bind_the_current_form_and_exact_action",
+      "assertion": "Approvals bind exact form state and action; expiry, wrong tickets, or form changes reject confirmation"
+    },
+    "computer-use-observation": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "computer::flow::tests::provider_cannot_reuse_observations_or_set_the_approval",
+      "assertion": "Rejects stale observations, forged approvals, coordinate arrays, and piggybacked actions"
+    },
+    "computer-use-grant": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "computer::tests::the_original_installation_and_dedicated_grant_must_still_match",
+      "assertion": "Rechecks plugin digest and dedicated computer-use grant every time; voice and media grants do not apply"
+    },
+    "computer-use-command": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "cli::surface_tests::computer_command_requires_consent_and_explicit_scope",
+      "assertion": "CLI requires explicit consent and explicit observation scope"
+    },
+    "computer-use-canvas": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::computer::tests::bounded_surface_and_canvas_are_literal",
+      "assertion": "Client accepts only bounded form files and renders literal text at fixed coordinates"
+    },
+    "computer-use-approve": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::computer::tests::approval_requires_the_live_ticket_and_exact_result",
+      "assertion": "Approval requires the live ticket and verifies the complete resulting state"
+    },
+    "computer-use-stale": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::computer::tests::stale_or_out_of_scope_proposals_are_never_approved",
+      "assertion": "Stale or out-of-scope proposals can never be approved locally"
+    },
+    "computer-use-manual": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::computer::tests::takeover_retires_automation_and_allows_manual_edits",
+      "assertion": "Takeover retires automated approvals and enables local manual edits"
+    },
+    "computer-use-eof": {
+      "suite": "cli",
+      "binary": "nuo-cli",
+      "test": "transport::computer::tests::disconnect_or_eof_abandons_unconfirmed_work",
+      "assertion": "Server disconnects and stdin EOF abandon unconfirmed actions"
+    },
+    "computer-use-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "computer::installed_provider_observes_only_permitted_controls_and_applies_reviewed_actions",
+      "assertion": "Installs the standalone provider, checks per-frame control filtering, and applies reviewed text and checkbox edits"
+    },
+    "computer-use-owner": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "computer::owner_consent_and_live_grant_are_mandatory",
+      "assertion": "Remote and unconsented requests cannot operate; revocation is checked both while waiting and on confirmation"
+    },
+    "computer-use-invalid": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "computer::unpermitted_or_stale_proposals_terminate_the_session",
+      "assertion": "Private, read-only, out-of-scope, and stale proposals all terminate the session"
+    },
+    "computer-use-takeover": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "computer::takeover_disconnects_automation_and_keeps_manual_control",
+      "assertion": "Allows manual takeover while waiting for proposals or approvals, disconnecting upstream and keeping manual control over private controls"
+    },
+    "computer-use-disconnect": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "computer::disconnect_and_ticket_replay_cannot_commit_pending_actions",
+      "assertion": "Disconnect on either side stops automation, and old tickets cannot replay across sessions"
+    },
+    "marketplace-identity": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::isolated::tests::one_executable_and_export_are_bound_to_the_package",
+      "assertion": "Package ID binds a single executable and single tool name while disallowing built-in tool names"
+    },
+    "marketplace-permissions": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::isolated::tests::no_extra_authority_or_dependencies_are_accepted",
+      "assertion": "Manifest forbids extra permissions, configuration, dependencies, and unknown fields"
+    },
+    "marketplace-version": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::isolated::tests::upgrades_preserve_identity_and_require_strict_version_precedence",
+      "assertion": "Upgrades preserve isolation and identity while rejecting downgrades, same-version reissues, or build-metadata-only changes"
+    },
+    "marketplace-image": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "isolated_tool::tests::only_static_x86_64_elf_is_accepted",
+      "assertion": "Accepts only bounded static x86_64 ELF binaries, rejecting interpreters, dynamic deps, truncation, and unsupported platforms"
+    },
+    "marketplace-driver": {
+      "suite": "protocol",
+      "binary": "nuo-host",
+      "test": "isolated_tool::tests::missing_isolation_never_runs_the_program",
+      "assertion": "Never falls back to direct execution when isolation drivers are missing or the platform is unsupported"
+    },
+    "marketplace-upgrade": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "lifecycle::isolated::tests::replacement_cannot_change_isolation_or_reuse_a_version",
+      "assertion": "Re-verifies isolation mode and version precedence when replacing an executable"
+    },
+    "marketplace-trust": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "lifecycle::isolated::tests::automatic_trust_and_source_substitution_are_rejected",
+      "assertion": "Auto-trust paths reject isolated packages, and isolated installs reject ordinary tools and scripts"
+    },
+    "marketplace-links": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "lifecycle::isolated::tests::isolated_payload_has_no_linked_files_or_directories",
+      "assertion": "Rejects symlinked manifests, executables, and payload directories"
+    },
+    "marketplace-descriptor": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::isolated::tests::isolated_descriptors_cannot_register_host_capabilities",
+      "assertion": "Tool handshake rejects aliases, host capabilities, and automatic invocation"
+    },
+    "marketplace-schema": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::isolated::tests::isolated_schemas_are_closed_and_bounded",
+      "assertion": "Parameters allow only bounded flat primitive types with no additional properties"
+    },
+    "marketplace-arguments": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::isolated::tests::isolated_calls_share_only_validated_arguments",
+      "assertion": "Invocations forward only validated arguments without workspace, credentials, session IDs, or interactive input"
+    },
+    "marketplace-reply": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "tool::isolated::tests::isolated_replies_refuse_callbacks_streams_and_forged_outputs",
+      "assertion": "Replies allow only bounded text and reject callbacks, streaming events, and forged outputs"
+    },
+    "marketplace-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "marketplace::installed_tool_computes_without_host_access",
+      "assertion": "Installs, restarts, and runs a real isolated tool while the kernel denies file read/write/create, process spawn, and network sockets"
+    },
+    "marketplace-revoke": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "marketplace::approval_is_required_and_revocation_blocks_later_calls",
+      "assertion": "Installation never auto-grants trust, and revoking a mounted tool blocks execution before invocation"
+    },
+    "marketplace-dependency": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "marketplace::upgrade_needs_new_approval_and_cannot_break_dependents",
+      "assertion": "Preserves the older version when dependents are incompatible and requires fresh approval after compatible upgrades"
+    },
+    "marketplace-downgrade": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "marketplace::isolated_install_rejects_unsafe_profiles_and_downgrades",
+      "assertion": "Forced installation rejects permission, version, or isolation downgrades while preserving existing authorization"
+    },
+    "routing": {
+      "suite": "server",
+      "binary": "nuo-model-routing::integration",
+      "test": "a_declared_baseline_resolves_at_request_time",
+      "assertion": "Resolves declared model baseline capabilities at request time"
+    },
+    "conversation-policy": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "provider_plugins::tests::declarative_revocation_survives_replacement_until_owner_approval",
+      "assertion": "Once a declarative provider is revoked, replacing its package does not restore chat authorization"
+    },
+    "conversation-credentials": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::provider_registry::tests::chat_credentials_recheck_revocation_and_installed_revision",
+      "assertion": "Rechecks revocation and installed revision by provider identity and refuses to send requests to removed or changed targets"
+    },
+    "conversation-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "conversation::installed_provider_streams_before_completion",
+      "assertion": "Installs the declarative provider, observes the first text chunk while upstream pauses, and verifies concatenated deltas match final output"
+    },
+    "conversation-history": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "conversation::resumed_history_survives_restart_and_stays_in_its_thread",
+      "assertion": "Queries and resumes original sessions after daemon restart, preserving turn order and keeping new sessions isolated"
+    },
+    "conversation-interrupt": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "conversation::interrupt_stops_upstream_and_allows_another_turn",
+      "assertion": "Interrupting after the first chunk closes the upstream connection without marking a partial reply complete, allowing subsequent turns"
+    },
+    "conversation-revoke": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "conversation::revocation_blocks_resumed_and_new_requests_until_approved",
+      "assertion": "Revocation blocks resumed and new sessions across restarts so the provider receives nothing until re-approved"
+    },
+    "conversation-attached": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "conversation::already_attached_chat_rechecks_authority_before_sending",
+      "assertion": "Revoking an already-attached session after preparation prevents both inference and title requests"
+    },
+    "turn": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "headless_roundtrip::headless_turn_runs_against_a_hermetic_provider",
+      "assertion": "Real process completes a streaming mock-model conversation and queries saved thread state"
+    },
+    "pipeline": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "headless_roundtrip::headless_run_workflow_executes_native_pipeline_and_prevents_recursion",
+      "assertion": "Native sequential workflows prevent recursive delegation"
+    },
+    "survey": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::team_surveys_in_parallel_then_resolves_conflicts_before_following_a_shared_lead",
+      "assertion": "Team scouts investigate in parallel and reconcile conflicts before following shared leads"
+    },
+    "recovery": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::team_recovers_a_partial_survey_wave_without_repeating_either_request",
+      "assertion": "Recovers an interrupted parallel survey wave without repeating either request"
+    },
+    "interrupted": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::crashed_inference_is_recorded_as_interrupted_without_being_dispatched_twice",
+      "assertion": "Marks crashed inference as interrupted without dispatching it twice"
+    },
+    "events": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::event_changes_propagate_once_with_scoped_memory_and_acknowledgements",
+      "assertion": "Change propagation and acknowledgements preserve scope"
+    },
+    "events-signal": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::ledger::event_tests::signal_cursor_must_match_the_active_or_interrupted_attempt",
+      "assertion": "Checks the saved signal token against the active or interrupted claim and preserves older clock records"
+    },
+    "events-cursor": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::ledger::event_tests::change_cursor_must_match_the_latest_positive_source_attempt",
+      "assertion": "Rejects missing, rolled back, zero and mismatched change cursors during ledger recovery"
+    },
+    "events-queued": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::tests::changes::queued_text_subscriber_rechecks_the_source_plan_and_batch",
+      "assertion": "Checks both the source plan and selected findings again before dispatching a queued text review"
+    },
+    "events-settlement": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::tests::changes::text_subscriber_discards_a_reply_if_its_batch_was_replaced_in_flight",
+      "assertion": "Discards a stale text reply without consuming the newer upstream change"
+    },
+    "events-chain": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::tests::a_paused_or_revoked_ancestor_disables_the_whole_change_chain",
+      "assertion": "Pausing or revoking an upstream grant disables all dependent plans"
+    },
+    "events-hint": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::events::tests::application_hints_exclude_content_and_are_revoked_before_dispatch",
+      "assertion": "Workflow change hints carry only provenance and keys and lose eligibility on revocation or replacement"
+    },
+    "events-publication": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_signal_publishes_only_selected_typed_findings",
+      "assertion": "Publishes typed stock and bulletin findings while a report alone produces no change"
+    },
+    "events-objective": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_follow_rechecks_only_the_local_objective",
+      "assertion": "Builds an independent local check from the assigned objective without including producer data"
+    },
+    "events-skip": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_follow_skips_unrelated_changes_without_spending",
+      "assertion": "Consumes unrelated changes without dispatching a task or overwriting prior state"
+    },
+    "events-provenance": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_follow_rejects_invalid_provenance_and_key_batches",
+      "assertion": "Rejects unknown sources, invalid attempts and malformed or duplicate keys"
+    },
+    "events-receipts": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_events_reject_mixed_or_replayed_receipts",
+      "assertion": "Both workflows reject forged, mixed or repeated receipts without publishing findings"
+    },
+    "events-budget": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::stock_events",
+      "test": "stock_events_spend_one_task_only_when_dispatching",
+      "assertion": "Requires available task budget only for a fresh model call"
+    },
+    "events-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::installed_pair_coalesces_signals_and_checks_each_changed_key_once",
+      "assertion": "Installs both workflows, coalesces an offline burst and checks actual changes once while keeping operator receipts separate"
+    },
+    "events-scope": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::edges::installed_follower_rejects_cross_session_or_untracked_sources",
+      "assertion": "Rejects cross-session subscriptions and sources without tracking"
+    },
+    "events-unrelated": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::edges::unrelated_keys_are_consumed_without_a_model_task_across_restart",
+      "assertion": "A bulletin advances the follower cursor with zero model calls and an unchanged bulletin never triggers another review"
+    },
+    "events-latest": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::edges::a_paused_follower_consumes_only_the_latest_change_independently_of_inbox_ack",
+      "assertion": "A resumed follower processes only the latest change even after the operator acknowledges all notifications"
+    },
+    "events-independent": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::edges::two_followers_keep_independent_consumption_cursors",
+      "assertion": "Two followers subscribed at different times consume the same change independently and exactly once in the observed run"
+    },
+    "events-crash": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::recovery::killed_follower_keeps_the_claim_and_only_runs_for_a_new_change",
+      "assertion": "A killed follower retains its interrupted claim and waits for a fresh change after restart"
+    },
+    "events-late": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::recovery::superseded_check_cannot_publish_its_late_reply",
+      "assertion": "A newer observation invalidates a running workflow check before it commits its state"
+    },
+    "events-plain": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::recovery::plain_follower_cannot_publish_a_stale_finding_to_the_inbox",
+      "assertion": "A tracked text subscriber discards superseded findings before updating memory or notifying the owner"
+    },
+    "events-quiet": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::events::recovery::rejected_readings_and_reports_alone_never_publish_changes",
+      "assertion": "Failed and report-only readings produce no downstream dispatch or alert"
+    },
+    "approval": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::governance_approval_survives_restart_and_revocation_is_final",
+      "assertion": "Governance approval survives restart and revocation is final"
+    },
+    "patrol": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::patrol_keeps_its_clock_and_rechecks_stale_evidence_across_daemon_restarts",
+      "assertion": "Preserves patrol clock and rechecks stale evidence across daemon restarts"
+    },
+    "business-preview": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "workflow::effect::tests::matching_a_pending_preview_never_claims_or_renews_it",
+      "assertion": "Reopening an exact preview preserves its pending state and original deadline"
+    },
+    "business-form": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::order_draft",
+      "test": "order_draft_collects_one_owner_form_without_authorizing_a_write",
+      "assertion": "Requests one owner form and records a draft without authorizing a submission"
+    },
+    "business-fields": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::order_draft",
+      "test": "order_draft_rejects_invalid_references_skus_and_units",
+      "assertion": "Rejects invalid order references, product codes and quantities"
+    },
+    "business-receipt": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::order_draft",
+      "test": "order_draft_rejects_spoofed_or_duplicate_receipts",
+      "assertion": "Rejects forged and duplicate form receipts before changing the saved draft"
+    },
+    "business-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::installed_form_saves_only_a_draft_after_owner_review",
+      "assertion": "Installs the workflow and confirms the reviewed form over owner IPC without submitting an order"
+    },
+    "business-concurrent": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::orders::independent_previews_and_concurrent_confirmations_share_one_submission",
+      "assertion": "Serializes previews for the same order reference and permits a single concurrent confirmation"
+    },
+    "business-revoked": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::orders::revoked_approval_cannot_submit_or_replace_a_later_decision",
+      "assertion": "Rejects revoked and superseded IDs and parameter overrides on confirmation"
+    },
+    "business-revision": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::orders::changed_workflow_pin_invalidates_approval_for_a_finished_draft",
+      "assertion": "Rejects a stale approval after a compatible workflow upgrade even when the completed draft remains available"
+    },
+    "business-crash": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::killed_adapter_recovers_the_original_order_without_redelivery",
+      "assertion": "Kills the adapter after target commit and recovers the matching order after restart without another write"
+    },
+    "business-mismatch": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::wrong_receipt_and_failed_lookup_cannot_settle_an_order",
+      "assertion": "Keeps the claim uncertain after an incorrect receipt and an unavailable lookup"
+    },
+    "business-unknown": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::missing_target_evidence_keeps_the_original_claim_uncertain",
+      "assertion": "A missing record cannot authorize a retry or create a new target database"
+    },
+    "business-decline": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::definitive_decline_requires_a_fresh_approval_and_operation_id",
+      "assertion": "Requires a new owner decision and key after a definitive rejection by the target"
+    },
+    "business-retired": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::lost_reply_can_be_reconciled_after_plan_removal",
+      "assertion": "Recovers a dropped acknowledgement by the original ID after the plan is removed"
+    },
+    "business-snapshot": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::business::recovery::altered_snapshot_cannot_redirect_submission_or_settle_a_claim",
+      "assertion": "Rejects changed saved quantities before dispatch and during reconciliation"
+    },
+    "workflow-limits": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "workflows::tests::run_workflow_rejects_invalid_limits_before_role_checks_or_dispatch",
+      "assertion": "Reject explicit invalid task or time limits before opening a workflow or dispatching a child"
+    },
+    "workflow-resolve": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "workflows::tests::resolve_workflow_grants_fails_closed_on_ambiguous_id_and_allows_digest_pin",
+      "assertion": "Distinguish ambiguous workflow names from explicit revision pins at mount time"
+    },
+    "workflow-abi": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "workflows::tests::abi2_wasm_guest_is_rejected_if_it_emits_abi3_actions",
+      "assertion": "Reject a WASM guest that requests a tool action unsupported by its ABI"
+    },
+    "workflow-receipt": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::reorder_plan",
+      "test": "reorder_rejects_invalid_settings_and_untrusted_stock_receipts",
+      "assertion": "Reject invalid targets and stock receipts with the wrong role, tool, outcome or structured data"
+    },
+    "workflow-proposal": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::reorder_plan",
+      "test": "reorder_requires_exact_proposal_and_independent_approval",
+      "assertion": "Recompute the shortfall and require the exact proposal and reviewer approval"
+    },
+    "workflow-decision": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::reorder_plan",
+      "test": "reorder_respects_task_budget_and_short_circuits_without_a_shortfall",
+      "assertion": "Stop when the task budget runs out and skip inference when stock meets the target"
+    },
+    "workflow-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::installed_workflow_dispatches_only_the_validated_shortfall",
+      "assertion": "Install the reorder workflow, check the planner and reviewer prompts and skip both roles for sufficient stock"
+    },
+    "workflow-lookup": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::rejected_lookup_cannot_launch_a_planner",
+      "assertion": "Removing the exact delegated lookup grant prevents the planning step"
+    },
+    "workflow-tasks": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::invalid_and_exhausted_task_budgets_cannot_complete_a_review",
+      "assertion": "Reject an invalid task cap and stop after planning when only one task is permitted"
+    },
+    "workflow-reviewer": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::revoked_reviewer_cannot_receive_the_planners_proposal",
+      "assertion": "Withdraw reviewer approval during planning and verify no review request is sent"
+    },
+    "workflow-withdraw": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::withdrawing_a_running_workflow_prevents_the_next_dispatch",
+      "assertion": "Removing a live workflow grant blocks subsequent child dispatch"
+    },
+    "workflow-commit": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::revocation_during_the_last_task_blocks_the_success_report",
+      "assertion": "Withdrawal while the reviewer is responding prevents publication of the recommendation"
+    },
+    "workflow-revision": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::interactive::new_revision_invalidates_a_logical_grant_but_not_an_exact_pin",
+      "assertion": "Installing a second revision invalidates a name grant while an explicit pin admits only its own revision"
+    },
+    "workflow-schedule": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::scheduled::scheduled_reorder_commits_the_pinned_revision_and_metered_steps",
+      "assertion": "Check the committed state, installed revision, tool count and model charges in the owner ledger"
+    },
+    "workflow-cost": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::scheduled::settled_planner_cost_blocks_review_without_committing_inventory",
+      "assertion": "Stop before review when the first charge exhausts the scheduled budget"
+    },
+    "workflow-state": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::workflow::scheduled::incompatible_state_version_blocks_lookup_before_any_charge",
+      "assertion": "Reject an incompatible state version before any tool or model request"
+    },
+    "collaboration-template": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::queued_spawn_rechecks_role_template_and_parent_before_inference",
+      "assertion": "Rejects inference when a tool-less role is removed or replaced while queued or parent dispatch is disabled, while keeping unrevoked built-in roles"
+    },
+    "collaboration-dispatch": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::queued_spawn_checks_host_before_foreground_or_background_dispatch",
+      "assertion": "Both foreground and background tasks check host admission after acquiring a slot; rejected tasks do not enter the background queue"
+    },
+    "collaboration-cancel": {
+      "suite": "agent",
+      "binary": "nuo-agent",
+      "test": "interop::spawn::tests::scheduled::spawn_authorization_is_cancellable_and_cannot_restore_a_revoked_template",
+      "assertion": "Cancelling an admission check releases the concurrency slot, and roles removed during inspection cannot launch"
+    },
+    "collaboration-pin": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "composition::role_plugins::tests::only_builtin_roles_can_run_without_a_session_digest",
+      "assertion": "When a session lacks package digests, only built-in roles pass identity verification"
+    },
+    "collaboration-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "collaboration::review::installed_roles_exchange_only_the_requested_summary",
+      "assertion": "Installs coordinator, planner, and reviewer standalone and verifies each role's model requests, tools, and handoff content"
+    },
+    "collaboration-grant": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "collaboration::review::delegated_tool_is_unavailable_without_the_exact_grant",
+      "assertion": "Without an exact delegation grant, the planner neither sees the tool nor retrieves dispatch data on direct calls"
+    },
+    "collaboration-tool": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "collaboration::review::revoked_tool_cannot_run_after_the_planner_received_its_schema",
+      "assertion": "Revoking the tool after the planner receives its schema denies data access on invocation"
+    },
+    "collaboration-revoke": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "collaboration::queue::queued_reviewer_loses_admission_until_owner_approval",
+      "assertion": "A reviewer revoked while queued receives no request, and re-approval delivers only new tasks"
+    },
+    "collaboration-replace": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "collaboration::queue::queued_review_cannot_use_a_replaced_role",
+      "assertion": "Refuses dispatch when a role's contents change under the same ID while the reviewer is queued"
+    },
+    "research-history": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::tests::historical_verified_conclusions_require_an_unchanged_host_commit",
+      "assertion": "Historical verified conclusions must be reused verbatim without re-marking changes, promoting conflicts, or altering visibility"
+    },
+    "research-archive": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::tests::partial_history_does_not_hide_an_archived_conclusion_or_allow_splicing",
+      "assertion": "Locates archived conclusions even when recent history is partial and forbids splicing receipts across different conclusions"
+    },
+    "research-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::installed_team_reviews_conflicting_sources_in_parallel",
+      "assertion": "Separately installed investigators inspect announcements and migration guides in parallel while the reviewer accepts only supported corrections"
+    },
+    "research-receipts": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::audit::verified_reads_keep_the_original_evidence_cycle_across_restart",
+      "assertion": "Matches quotes from both primary sources to read receipts, preserves original evidence cycle and timestamp across restarts when unchanged, and re-verifies on updates"
+    },
+    "research-question": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::audit::changing_the_question_requires_fresh_readers_even_on_identical_pages",
+      "assertion": "Changing the research question requires fresh reads and review even when both pages are unchanged"
+    },
+    "research-stale": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::audit::changed_articles_cannot_reuse_an_old_quote_as_new_evidence",
+      "assertion": "When a source changes, stale quotes repeated by the model cannot become new verified conclusions"
+    },
+    "research-conflict": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::audit::conflicting_quotes_remain_visible_but_outside_verified_exports",
+      "assertion": "When two real quotes conflict, preserves both pieces of evidence and excludes them from verified exports"
+    },
+    "research-reject": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::research::audit::wrong_source_or_rewritten_review_cannot_be_verified",
+      "assertion": "Unread sources, wrong-source quotes, or reviewer-rewritten text cannot pass verification"
+    },
+    "monitoring-policy": {
+      "suite": "server",
+      "binary": "nuo-plugin-host",
+      "test": "roles::tests::confined_revocation_survives_replacement_until_owner_approval",
+      "assertion": "Once a confined role is revoked, neither package replacement nor widened permissions bypass owner re-approval"
+    },
+    "monitoring-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::monitoring::installed_patrol_rechecks_expired_evidence_on_its_original_clock",
+      "assertion": "Installs the patrol plugin, independently rechecks expired evidence on its original schedule after restart, and updates the report"
+    },
+    "monitoring-recovery": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::monitoring::installed_patrol_recovers_a_partial_wave_without_replay",
+      "assertion": "Restarts mid-way through a parallel survey, keeps settled results, marks interrupted requests, and recovers without replay"
+    },
+    "monitoring-cancel": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::monitoring::withdrawing_the_reviewer_cancels_an_active_patrol",
+      "assertion": "Withdrawing the reviewer's dispatch grant mid-patrol cancels active tasks and stops further dispatches"
+    },
+    "monitoring-revoke": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::monitoring::revoked_reviewer_cannot_receive_patrol_evidence",
+      "assertion": "A revoked reviewer role plugin cannot receive patrol evidence"
+    },
+    "autonomy-binding": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::recovery_binds_the_exact_confirmed_choice",
+      "assertion": "Cancels recovery if a confirmed choice changed, disappeared or lacks a binding to the selected label"
+    },
+    "autonomy-capacity": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::oversized_choice_receipt_leaves_the_question_cancellable",
+      "assertion": "Rejects a choice that would exceed the guest input limit while keeping cancellation available"
+    },
+    "autonomy-validity": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::a_saved_decision_still_requires_a_live_grant_and_deadline",
+      "assertion": "Rechecks expiry and dispatch authority for already answered waits before consuming the result"
+    },
+    "autonomy-steps": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::release_watch",
+      "test": "release_watch_reconstructs_each_step_from_saved_receipts",
+      "assertion": "Reconstructs the two independent checks and both owner decisions from the recorded receipts"
+    },
+    "autonomy-stop": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::release_watch",
+      "test": "release_watch_stops_or_discards_without_replacing_previous_state",
+      "assertion": "Stopping after the baseline or discarding both results preserves prior state"
+    },
+    "autonomy-decision": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::release_watch",
+      "test": "release_watch_rejects_untrusted_or_misordered_decisions",
+      "assertion": "Rejects missing, forged, duplicated and out-of-order decisions"
+    },
+    "autonomy-status": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::release_watch",
+      "test": "release_watch_rejects_invalid_model_results_at_either_step",
+      "assertion": "Only accepts one of the three allowed status labels from the assigned role at each check"
+    },
+    "autonomy-tasks": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk::release_watch",
+      "test": "release_watch_requires_budget_only_for_new_model_tasks",
+      "assertion": "Requires a remaining task for each new check and allows review after the final task"
+    },
+    "autonomy-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::installed_watch_recovers_two_reviews_in_one_metered_attempt",
+      "assertion": "Restores both waits and their common cycle deadline after restart and saves two readings in one metered attempt"
+    },
+    "autonomy-interrupted": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::interrupted_follow_up_is_never_dispatched_again",
+      "assertion": "Preserves the baseline charge and records incomplete follow-up usage after a crash without repeating either request"
+    },
+    "autonomy-decline": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::decisions::stop_and_discard_preserve_only_the_charges_for_completed_checks",
+      "assertion": "After restart the owner can stop or discard while charges match the checks actually performed"
+    },
+    "autonomy-race": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::decisions::competing_final_answers_settle_once_and_cannot_replay_after_restart",
+      "assertion": "Concurrent keep and discard commands produce one accepted answer and one durable outcome"
+    },
+    "autonomy-expiry": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::limits::final_review_expires_while_the_daemon_is_offline",
+      "assertion": "An offline deadline invalidates the pending final confirmation without losing either settled charge"
+    },
+    "autonomy-revoked": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::limits::restoring_dispatch_authority_cannot_revive_a_cancelled_recheck",
+      "assertion": "Restoring a revoked grant cannot revive an earlier wait or permit the second dispatch"
+    },
+    "autonomy-cost": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::limits::settled_baseline_cost_blocks_an_unfunded_recheck_after_restart",
+      "assertion": "The first charge consumes the entire budget and prevents a second model request after recovery"
+    },
+    "autonomy-plan": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::autonomy::limits::expanding_the_task_limit_invalidates_the_pending_final_review",
+      "assertion": "Even an increase to the plan task limit invalidates the original final confirmation"
+    },
+    "wait-race": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::answers_survive_recovery_and_competing_replies_are_fenced",
+      "assertion": "Competing replies for the same durable wait record accept only one and survive restart"
+    },
+    "wait-policy": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::expired_revoked_or_changed_plans_cannot_resume",
+      "assertion": "Expired, revoked, or modified plans cannot resume a waiting workflow"
+    },
+    "setup-write": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::setup::setup_effect_is_bound_to_one_write_and_reconciles_lost_acknowledgement",
+      "assertion": "Real preset schedules reject tampering, confirm once across restarts, and reconcile lost receipts against written config"
+    },
+    "draft-resume": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::waiting::human_wait_survives_restart_without_replaying_prior_work",
+      "assertion": "Real plugin recovers the original task and draft without replaying model calls and rejects stale answers"
+    },
+    "draft-expiry": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::waiting::cancelled_expired_and_unattended_waits_never_resume",
+      "assertion": "Cancelled, expired, and unconfigured waits never receive fabricated consent"
+    },
+    "draft-revocation": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::waiting::restoring_a_revoked_grant_cannot_revive_a_wait",
+      "assertion": "Restoring a revoked grant cannot revive an invalidated wait"
+    },
+    "stock-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::stock::delegated_stock_tool_transfers_json_in_both_executors",
+      "assertion": "Installs and activates the standalone stock bundle and verifies subagents, interactive receipts, zero-inference scheduling, and same-session revocation"
+    },
+    "approval-window": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "workflow::effect::tests::persisted_approval_distinguishes_early_and_expired_claims",
+      "assertion": "Reject early and expired claims separately without changing the persisted approval"
+    },
+    "events-resume": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "thread::catalog::tests::scheduled_resume_repairs_a_journal_only_session_before_catalog_catch_up",
+      "assertion": "Recover the requested durable parent when scheduling precedes startup indexing"
+    },
+    "events-deleted": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "thread::catalog::tests::scheduled_resume_never_creates_or_revives_unknown_or_deleted_sessions",
+      "assertion": "A scheduled resume cannot seed an unknown parent or revive a deleted session"
+    },
+    "events-legacy": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "thread::catalog::tests::scheduled_resume_keeps_indexed_legacy_ids_without_seeding_a_journal",
+      "assertion": "Keep indexed legacy session IDs usable without creating journals"
+    },
+    "events-identity": {
+      "suite": "server",
+      "binary": "nuo-persistence",
+      "test": "thread::catalog::tests::scheduled_resume_rejects_a_mismatched_journal_before_projecting_it",
+      "assertion": "Reject a mismatched session journal before indexing its contents"
+    },
+    "route-reload": {
+      "suite": "server",
+      "binary": "nuo-model-routing",
+      "test": "routing::tests::routes::credential_binding_survives_only_unchanged_user_provider_reloads",
+      "assertion": "Keep unchanged routes valid while binding credentials and reject changed or removed providers"
+    },
+    "setup-phase": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::setup::tests::setup_approval_binds_inputs_deadline_and_reply_phase",
+      "assertion": "Validate echoed setup inputs, legacy approvals, current deadlines and acknowledgement phase"
+    },
+    "setup-ready": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::setup::tests::setup_token_never_overrides_incomplete_readiness",
+      "assertion": "A token cannot grant setup when a parent, route or delegated capability is missing or syncing"
+    },
+    "wait-clock": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::management::tests::answer_and_cancel_require_a_live_wait_and_a_bound_preview",
+      "assertion": "Check question lifetime, revision, preview state and token for both answer and cancellation"
+    },
+    "cli-closed": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::management_tests::viewing_a_closed_question_never_offers_a_reply_or_an_apply_token",
+      "assertion": "CLI suppresses reply and cancellation controls outside the active wait"
+    },
+    "desktop-closed": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::a_closed_question_cannot_start_an_answer_or_cancellation",
+      "assertion": "Desktop refuses to preview an answer or cancellation for a closed wait"
+    },
+    "desktop-setup-replay": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "state::reducer::tests::a_replayed_setup_preview_cannot_reopen_the_apply_control",
+      "assertion": "Desktop ignores a replayed setup preview after the pending request is cleared"
+    },
+    "installed-draft": {
+      "suite": "installed",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::clients::installed_draft_supplies_setup_answer_and_view_receipts",
+      "assertion": "Install the draft workflow, check one approval per write and one model call, and capture the real setup, answer and report"
+    },
+    "installed-cli-setup": {
+      "suite": "installed",
+      "client": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::conformance::installed_workflow_setup_receipts",
+      "assertion": "CLI preserves matching setup receipts and withholds commands for incompatible or stale previews"
+    },
+    "installed-desktop-setup": {
+      "suite": "installed",
+      "client": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::conformance::installed_setup_review_gates",
+      "assertion": "Desktop applies only a matching owner setup preview and refreshes after acknowledgement"
+    },
+    "installed-cli-answer": {
+      "suite": "installed",
+      "client": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::conformance::installed_workflow_answer_receipts",
+      "assertion": "CLI binds the installed draft answer to its question, choice and confirmation phase"
+    },
+    "installed-desktop-answer": {
+      "suite": "installed",
+      "client": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::conformance::installed_answer_requires_current_owner_preview",
+      "assertion": "Desktop submits only a current locally previewed choice for the installed draft"
+    },
+    "installed-cli-view": {
+      "suite": "installed",
+      "client": "cli",
+      "binary": "nuo-view",
+      "test": "disclosure::renderers::payloads::ui_view::tests::installed_workflow_report_is_readable_and_passive",
+      "assertion": "Terminal display renders the installed report and fallback with no active controls"
+    },
+    "installed-desktop-view": {
+      "suite": "installed",
+      "client": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::view_renderer::tests::installed_report_is_readable_without_actions",
+      "assertion": "Desktop headless rendering displays the installed report without initiating actions"
+    },
+    "cli-wait": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::management_tests::management_binds_wait_preview_and_rejects_stale_responses",
+      "assertion": "CLI rejects stale or mismatched pending-answer previews"
+    },
+    "desktop-wait": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::waiting_replies_require_owner_preview_and_exact_confirmation",
+      "assertion": "Desktop allows only the local owner to confirm a previewed choice"
+    },
+    "desktop-stale": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::stale_wait_reviews_cannot_reopen_a_confirmation",
+      "assertion": "Stale wait reviews cannot reopen a confirmation prompt"
+    },
+    "desktop-risk": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::waiting_question_and_risk_render_before_confirmation",
+      "assertion": "Displays the pending question and risk details before confirmation"
+    },
+    "cli-render": {
+      "suite": "cli",
+      "binary": "nuo-view",
+      "test": "disclosure::renderers::payloads::ui_view::tests::conformance_fixtures_render_without_panicking_and_unknown_uses_fallback",
+      "assertion": "CLI renders shared view fixtures without panicking and shows fallback text for unknown roots"
+    },
+    "desktop-render": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::view_renderer::tests::conformance_fixtures_render_headlessly",
+      "assertion": "Desktop renders shared fixtures headlessly and empty input triggers no actions"
+    },
+    "form-vectors": {
+      "suite": "contracts",
+      "binary": "nuo-conformance::integration",
+      "test": "form_submission",
+      "assertion": "Checks plugin fields, host validity windows, preview receipts, and pre-confirmation display against identical inputs"
+    },
+    "form-schema": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk",
+      "test": "form::tests::abi4_form_declarations_are_bounded_and_unambiguous",
+      "assertion": "Accepts only bounded, unambiguous ABI 4 form declarations"
+    },
+    "form-receipt": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk",
+      "test": "form::tests::only_successful_abi4_human_receipts_can_carry_forms",
+      "assertion": "Only successful ABI 4 human receipts may carry forms; mixed origins are rejected"
+    },
+    "form-values": {
+      "suite": "protocol",
+      "binary": "nuo-app-sdk",
+      "test": "form::tests::form_answers_match_every_declared_field_exactly",
+      "assertion": "Enforces exact text byte bounds, integer ranges, and choice options"
+    },
+    "form-command": {
+      "suite": "protocol",
+      "binary": "nuo-protocol",
+      "test": "plugin::management::tests::form_commands_are_closed_and_cannot_duplicate_a_field",
+      "assertion": "Rejects unknown commands, extra permissions, and duplicate fields"
+    },
+    "form-recovery": {
+      "suite": "server",
+      "binary": "nuo-server",
+      "test": "schedules::app::wait::tests::form_recovery_rechecks_fields_grants_and_single_use",
+      "assertion": "Verifies restored receipts, revocation, expiration, racing cancellation, and single-use submission"
+    },
+    "cli-form": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::conformance::form_submission",
+      "assertion": "CLI validates user arguments, pre-confirmation text, and raw JSON against shared vectors"
+    },
+    "cli-form-options": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::management_tests::submit_form_requires_unique_scoped_fields_and_a_live_preview",
+      "assertion": "CLI accepts only valid scoped fields and stops prompting for submission after expiration"
+    },
+    "desktop-form": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::conformance::form_submission",
+      "assertion": "Desktop validates previews and confirmation eligibility against the same shared vectors"
+    },
+    "desktop-form-view": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::pending_form_renders_fields_and_confirms_exact_values",
+      "assertion": "Desktop renders native forms headlessly and checks exact values on confirmation"
+    },
+    "desktop-form-stale": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::tests::form_submission_rejects_stale_inputs_and_expired_confirmation",
+      "assertion": "Rejects stale forms, altered inputs, and expired confirmations"
+    },
+    "application-ui-plugin": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::form::installed_dispatch_form_commits_only_the_reviewed_fields",
+      "assertion": "Installs a real WASM app, previews and submits across restarts, and rejects remote confirmation, tampering, and duplicate submission"
+    },
+    "application-ui-expiry": {
+      "suite": "server",
+      "binary": "nuo-server::e2e",
+      "test": "schedules::app::form::expired_dispatch_form_refuses_a_reviewed_submission",
+      "assertion": "Invalidates prior confirmation after a standalone app wait expires so expired fields never reach the workflow"
+    },
+    "cli-review": {
+      "suite": "cli",
+      "binary": "nuo-cli::bin/nuo",
+      "test": "commands::action::conformance::workflow_review_compatibility",
+      "assertion": "CLI displays workflow reviews and preserves raw JSON"
+    },
+    "desktop-review": {
+      "suite": "desktop",
+      "binary": "nuo-desktop::bin/nuo-desktop",
+      "test": "ui::workflows::conformance::workflow_review_compatibility",
+      "assertion": "Desktop state machine checks previews, tokens, confirmations, and refreshes"
+    }
+  },
+  "capabilities": {
+    "chat": {
+      "name": "Model messages and streaming sessions",
+      "contract": ["message"],
+      "runtime": ["http", "turn", "conversation-policy", "conversation-credentials"],
+      "gap": null
+    },
+    "workspace": {
+      "name": "Workspace file access",
+      "contract": ["workspace"],
+      "runtime": ["files"],
+      "gap": null
+    },
+    "code-change": {
+      "name": "Code modification and verification",
+      "contract": ["vectors", "edit-contract"],
+      "runtime": ["edit-outcomes", "edit-boundary", "edit-journal", "edit-conflict"],
+      "gap": null
+    },
+    "delegation": {
+      "name": "Exact read-only tool delegation",
+      "contract": ["vectors", "grant", "permissions"],
+      "runtime": ["parent", "refusal", "revoke", "mount", "collaboration-template", "collaboration-dispatch", "collaboration-cancel", "collaboration-pin"],
+      "gap": null
+    },
+    "workflow": {
+      "name": "Workflow actions and receipts",
+      "contract": ["vectors", "actions", "receipts"],
+      "runtime": ["offline", "pipeline", "workflow-limits", "workflow-resolve", "workflow-abi"],
+      "gap": null
+    },
+    "distribution": {
+      "name": "Bundle activation and upgrade protection",
+      "contract": ["binding"],
+      "runtime": ["activate", "upgrade"],
+      "gap": null
+    },
+    "review": {
+      "name": "Workflow review and grant diagnostics",
+      "contract": ["vectors", "reviews", "setup-phase", "setup-ready", "approval-window"],
+      "runtime": ["cli-review", "desktop-review", "desktop-setup-replay"],
+      "gap": null
+    },
+    "evidence": {
+      "name": "Team investigation and citation verification",
+      "contract": ["team"],
+      "runtime": ["survey", "attest", "research-history", "research-archive"],
+      "gap": null
+    },
+    "patrol": {
+      "name": "Periodic rechecks and crash recovery",
+      "contract": ["clock"],
+      "runtime": ["patrol", "recovery", "interrupted", "monitoring-policy"],
+      "gap": null
+    },
+    "change": {
+      "name": "Cross-schedule change notifications",
+      "contract": ["graph"],
+      "runtime": ["events", "events-signal", "events-cursor", "events-queued", "events-settlement", "events-chain", "events-hint", "events-resume", "events-deleted", "events-legacy", "events-identity"],
+      "gap": null
+    },
+    "approval": {
+      "name": "Patrol approval and revocation",
+      "contract": ["governance"],
+      "runtime": ["approval"],
+      "gap": null
+    },
+    "retrieval": {
+      "name": "Bounded local retrieval",
+      "contract": ["reader", "reader-budget"],
+      "runtime": ["retrieve", "merge-data", "retrieval-timeout", "reader-opt-in", "reader-scopes", "reader-restart", "reader-queue", "reader-mask", "reader-role", "reader-expired", "reader-late", "reader-batch"],
+      "gap": null
+    },
+    "knowledge": {
+      "name": "Knowledge indexing and retrieval quality",
+      "contract": ["collection", "documents", "strict-data", "data-input"],
+      "runtime": ["bilingual", "document-expiry", "retrieval-timeout", "merge-data", "live-documents", "ipc-owner", "cli-data", "desktop-data", "desktop-remote"],
+      "gap": null
+    },
+    "memory": {
+      "name": "Role-scoped memory and recall",
+      "contract": ["scope"],
+      "runtime": ["recall", "isolate"],
+      "gap": null
+    },
+    "retention": {
+      "name": "Memory lifecycle management",
+      "contract": ["memory-binding", "memory-changes", "strict-data", "data-input"],
+      "runtime": ["memory-upgrade", "memory-expiry", "memory-project", "memory-eviction", "memory-frame", "live-memory", "ipc-owner"],
+      "gap": null
+    },
+    "dataset": {
+      "name": "Large dataset transfer",
+      "contract": ["object-page", "object-policy", "strict-data", "data-input"],
+      "runtime": ["object-visit", "object-upload", "object-download", "object-stats", "object-expiry", "live-dataset", "desktop-sandbox", "ipc-owner", "cli-data", "desktop-data", "desktop-remote"],
+      "gap": null
+    },
+    "effects": {
+      "name": "Recoverable external write effects",
+      "contract": ["effect-approval", "business-preview"],
+      "runtime": ["effect-recovery", "effect-remote", "effect-once", "setup-write"],
+      "gap": null
+    },
+    "wait": {
+      "name": "Durable waits and recovery",
+      "contract": ["wait-contract", "wait-bounds", "wait-review"],
+      "runtime": ["wait-race", "wait-policy", "autonomy-binding", "autonomy-capacity", "autonomy-validity"],
+      "gap": null
+    },
+    "wait-clients": {
+      "name": "Cross-client human responses",
+      "contract": ["wait-review", "wait-clock"],
+      "runtime": ["cli-wait", "desktop-wait", "desktop-stale", "desktop-risk", "cli-closed", "desktop-closed"],
+      "gap": null
+    },
+    "routing": {
+      "name": "Provider selection and cost bounds",
+      "contract": ["provider"],
+      "runtime": ["routing", "budget"],
+      "gap": null
+    },
+    "fallback": {
+      "name": "Per-step cross-provider routing",
+      "contract": ["route-policy", "route-invalid", "route-preset"],
+      "runtime": ["route-pin", "route-isolation", "route-price", "route-budget", "route-reserve", "route-refusal", "route-uncertain", "route-reload"],
+      "gap": null
+    },
+    "media": {
+      "name": "Asynchronous media generation and delivery",
+      "contract": ["media-model", "media-owner", "media-command", "media-download"],
+      "runtime": ["media-status", "media-content", "media-recovery", "media-restore", "media-late", "media-grants", "media-admission"],
+      "gap": null
+    },
+    "audio": {
+      "name": "Real-time bidirectional audio",
+      "contract": ["voice-model", "voice-consent", "voice-pcm", "voice-control"],
+      "runtime": ["voice-credit", "voice-finish", "voice-size", "voice-grants", "voice-command", "voice-ready", "voice-duplex", "voice-release", "voice-stop", "voice-malformed", "voice-output"],
+      "gap": null
+    },
+    "environment": {
+      "name": "Controlled graphical environment actions",
+      "contract": ["computer-use-model", "computer-use-consent", "computer-use-form", "computer-use-action", "computer-use-request"],
+      "runtime": ["computer-use-projection", "computer-use-bounds", "computer-use-ticket", "computer-use-observation", "computer-use-grant", "computer-use-command", "computer-use-canvas", "computer-use-approve", "computer-use-stale", "computer-use-manual", "computer-use-eof"],
+      "gap": null
+    },
+    "mcp": {
+      "name": "MCP tool connectivity",
+      "contract": ["endpoint"],
+      "runtime": ["mcp-retry", "mcp-cancel"],
+      "gap": null
+    },
+    "mcp-resources": {
+      "name": "MCP resources and prompt templates",
+      "contract": ["mcp-config", "mcp-frozen-role"],
+      "runtime": ["mcp-role", "mcp-patterns", "mcp-origin", "mcp-names", "mcp-startup", "mcp-arguments", "mcp-catalog", "mcp-endpoint-retry", "mcp-endpoint-cancel", "mcp-negotiation", "mcp-content"],
+      "gap": null
+    },
+    "presentation": {
+      "name": "Declarative view rendering",
+      "contract": ["ui-primitives"],
+      "runtime": ["cli-render", "desktop-render"],
+      "gap": null
+    },
+    "ui-actions": {
+      "name": "Third-party interactive forms",
+      "contract": ["form-vectors", "form-schema", "form-receipt", "form-values", "form-command"],
+      "runtime": ["form-recovery", "cli-form", "cli-form-options", "desktop-form", "desktop-form-view", "desktop-form-stale"],
+      "gap": null
+    },
+    "sandbox": {
+      "name": "Untrusted native code isolation",
+      "contract": ["marketplace-identity", "marketplace-permissions", "marketplace-version"],
+      "runtime": ["marketplace-image", "marketplace-driver", "marketplace-upgrade", "marketplace-trust", "marketplace-links", "marketplace-descriptor", "marketplace-schema", "marketplace-arguments", "marketplace-reply"],
+      "gap": null
+    }
+  },
+  "scenarios": {
+    "conversation": {
+      "name": "General conversation",
+      "requires": ["chat"],
+      "reference": ["conversation-plugin", "conversation-history", "conversation-interrupt", "conversation-revoke", "conversation-attached"],
+      "acceptance": "Install a standalone provider, stream and interrupt multi-turn replies, query and resume after restart, and reject new requests after revocation"
+    },
+    "coding": {
+      "name": "Coding assistant",
+      "requires": ["chat", "workspace", "code-change"],
+      "reference": ["coding-plugin"],
+      "acceptance": "Edit, test, and roll back inside an authorized workspace while rejecting access to other workspaces"
+    },
+    "research": {
+      "name": "Deep research",
+      "requires": ["chat", "evidence"],
+      "reference": ["research-plugin", "research-receipts", "research-question", "research-stale", "research-conflict", "research-reject"],
+      "acceptance": "Install standalone research plugins, investigate conflicting sources in parallel, verify primary text and read receipts, preserve evidence cycles across restarts, and reject wrong-source, stale, or rewritten quotes"
+    },
+    "collaboration": {
+      "name": "Multi-agent collaboration",
+      "requires": ["delegation", "evidence"],
+      "reference": ["collaboration-plugin", "collaboration-grant", "collaboration-tool", "collaboration-revoke", "collaboration-replace"],
+      "acceptance": "Install standalone roles to divide and review work, enforce context and read-only tool grants, and reject revoked tools or roles revoked or replaced while queued"
+    },
+    "workflow": {
+      "name": "Automated workflows",
+      "requires": ["workflow", "delegation"],
+      "reference": ["workflow-receipt", "workflow-proposal", "workflow-decision", "workflow-plugin", "workflow-lookup", "workflow-tasks", "workflow-reviewer", "workflow-withdraw", "workflow-commit", "workflow-revision", "workflow-schedule", "workflow-cost", "workflow-state"],
+      "acceptance": "Install an ABI 4 workflow, verify structured receipts and role decisions, and enforce version, grant, task and cost limits in interactive and scheduled runs"
+    },
+    "rag": {
+      "name": "Enterprise knowledge base",
+      "requires": ["retrieval", "knowledge"],
+      "reference": ["rag-plugin"],
+      "acceptance": "Authorized retrieval and citations are traceable, deleted documents cannot be recalled, and registered relevance thresholds are met"
+    },
+    "long-memory": {
+      "name": "Long-term memory assistant",
+      "requires": ["memory", "retention"],
+      "reference": ["long-memory-plugin"],
+      "acceptance": "Cross-session role-scoped recall supporting isolation, export, and deletion"
+    },
+    "analysis": {
+      "name": "Data analysis",
+      "requires": ["workspace", "workflow", "dataset"],
+      "reference": ["analysis-plugin"],
+      "acceptance": "Process data beyond inline limits within budget with verifiable and cleanable results"
+    },
+    "monitoring": {
+      "name": "Scheduled monitoring",
+      "requires": ["patrol", "evidence"],
+      "reference": ["monitoring-plugin", "monitoring-recovery", "monitoring-cancel", "monitoring-revoke"],
+      "acceptance": "Install standalone patrol plugins, recheck expired evidence on schedule after restart, avoid replaying settled requests during recovery, and halt dispatches while protecting evidence on revocation"
+    },
+    "business": {
+      "name": "Enterprise business automation",
+      "requires": ["workflow", "approval", "effects"],
+      "reference": ["business-form", "business-fields", "business-receipt", "business-plugin", "business-concurrent", "business-revoked", "business-revision", "business-crash", "business-mismatch", "business-unknown", "business-decline", "business-retired", "business-snapshot"],
+      "acceptance": "Install an order draft workflow, approve one exact submission separately, prevent duplicate orders and reconcile uncertain writes against the original simulated order target"
+    },
+    "autonomy": {
+      "name": "Long-running autonomous tasks",
+      "requires": ["patrol", "wait"],
+      "reference": ["autonomy-steps", "autonomy-stop", "autonomy-decision", "autonomy-status", "autonomy-tasks", "autonomy-plugin", "autonomy-interrupted", "autonomy-decline", "autonomy-race", "autonomy-expiry", "autonomy-revoked", "autonomy-cost", "autonomy-plan"],
+      "acceptance": "Run an installed workflow across two durable reviews, recover without repeating work or charges, and reject expired, changed or revoked decisions"
+    },
+    "events": {
+      "name": "Event-driven tasks",
+      "requires": ["change"],
+      "reference": ["events-publication", "events-objective", "events-skip", "events-provenance", "events-receipts", "events-budget", "events-plugin", "events-scope", "events-unrelated", "events-latest", "events-independent", "events-crash", "events-late", "events-plain", "events-quiet"],
+      "acceptance": "Install a tracked producer and a scoped follower, consume the latest change once across restart, reject stale results and keep operator acknowledgement independent"
+    },
+    "multi-model": {
+      "name": "Multi-model collaboration",
+      "requires": ["routing", "fallback"],
+      "reference": ["multi-model-plugin", "multi-model-fallback", "multi-model-live"],
+      "acceptance": "Per-step routing obeys provider grants, cost caps, and fallback rules"
+    },
+    "media": {
+      "name": "Image and video generation",
+      "requires": ["media"],
+      "reference": ["media-plugin", "media-cancel", "media-invalid"],
+      "acceptance": "Generation jobs support cancellation and recovery, and media artifacts are delivered only under active grants"
+    },
+    "voice": {
+      "name": "Real-time voice",
+      "requires": ["audio"],
+      "reference": ["voice-plugin", "voice-owner", "voice-invalid", "voice-interrupt", "voice-reconnect"],
+      "acceptance": "Stream bidirectional audio, stop stale replies on user interruption, and release capture devices"
+    },
+    "computer-use": {
+      "name": "Computer use",
+      "requires": ["environment"],
+      "reference": ["computer-use-plugin", "computer-use-owner", "computer-use-invalid", "computer-use-takeover", "computer-use-disconnect"],
+      "acceptance": "Perform authorized actions in a controlled environment, abort on out-of-scope proposals, and allow immediate user takeover"
+    },
+    "mcp": {
+      "name": "MCP ecosystem",
+      "requires": ["mcp", "mcp-resources"],
+      "reference": ["mcp-plugin"],
+      "acceptance": "Discover tools, resources, and prompts strictly within grants, recover from transport failures, and support cancellation"
+    },
+    "application-ui": {
+      "name": "Custom application UI",
+      "requires": ["review", "presentation", "ui-actions"],
+      "reference": ["application-ui-plugin", "application-ui-expiry"],
+      "acceptance": "Multiple clients present identical interactive semantics and reject expired or tampered commands"
+    },
+    "human-review": {
+      "name": "Human draft review",
+      "requires": ["wait", "chat"],
+      "reference": ["draft-resume", "draft-expiry", "draft-revocation"],
+      "acceptance": "Standalone plugin resumes the original task after restart with one model call; cancelled, expired, or revoked waits cannot be answered"
+    },
+    "answer-review": {
+      "name": "Cross-client human confirmation",
+      "requires": ["wait-clients"],
+      "reference": ["installed-draft", "installed-cli-answer", "installed-desktop-answer"],
+      "acceptance": "Both clients bind the installed workflow's local confirmation to the pending wait ID, choice and phase, and reject stale receipts"
+    },
+    "stock-audit": {
+      "name": "Industry example: stock audit",
+      "requires": ["delegation", "workflow", "distribution"],
+      "reference": ["stock-plugin"],
+      "acceptance": "Query inventory through a standalone bundle, read quantities strictly from JSON, and block queries after revocation"
+    },
+    "marketplace": {
+      "name": "Third-party plugin marketplace",
+      "requires": ["distribution", "sandbox"],
+      "reference": ["marketplace-plugin", "marketplace-revoke", "marketplace-dependency", "marketplace-downgrade"],
+      "acceptance": "Enforce dependency and upgrade policies so untrusted code cannot read, write, or spawn processes outside isolation"
+    },
+    "review": {
+      "name": "Cross-client workflow review",
+      "requires": ["review"],
+      "reference": ["installed-draft", "installed-cli-setup", "installed-desktop-setup"],
+      "acceptance": "CLI and Desktop agree on legacy, ready, syncing, missing and applied setup receipts from a shared installed workflow"
+    },
+    "declarative-view": {
+      "name": "Cross-client view rendering",
+      "requires": ["presentation"],
+      "reference": ["installed-draft", "installed-cli-view", "installed-desktop-view"],
+      "acceptance": "The same installed workflow report renders readably in a terminal and headlessly on Desktop without triggering actions"
+    },
+    "local-search": {
+      "name": "Local document retrieval",
+      "requires": ["retrieval"],
+      "reference": ["local-search-bilingual", "local-search-rank", "local-search-query", "local-search-plugin", "local-search-revoke", "local-search-interrupted", "local-search-malformed", "local-search-failed", "local-search-timeout"],
+      "acceptance": "Install independent readers, preserve completed authorized citations when a reader stalls, fails or returns an incomplete batch, and restore valid results on the next turn"
+    }
+  }
+}

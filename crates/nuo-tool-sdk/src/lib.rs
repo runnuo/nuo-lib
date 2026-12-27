@@ -181,6 +181,12 @@ pub trait Tool: Send + Sync {
         None
     }
 
+    /// The mounting host has checked that the admitted package may supply
+    /// custom read-only tools to delegated agents. Never a guest descriptor flag.
+    fn allows_delegated_read(&self) -> bool {
+        false
+    }
+
     /// The variant id distinguishing this implementation from other variants of
     /// the same capability.
     fn variant(&self) -> &str {

@@ -76,20 +76,33 @@ pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         file.sync_all()?;
         drop(file);
         crate::secure_file::atomic_replace(&temporary, path)?;
-        if let Some(parent) = path.parent()
-            && let Ok(dir) = File::open(parent)
-        {
-            // Best-effort: fsync the directory so the rename entry reaches
-            // disk. Errors here (filesystems that reject syncing a dir fd)
-            // are non-fatal — the data file is already durable.
-            let _ = dir.sync_all();
-        }
+        // Ordinary snapshots allow filesystems without directory sync.
+        // A dependent durable commit must check sync_parent before proceeding.
+        let _ = sync_parent(path);
         Ok(())
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&temporary);
     }
     result
+}
+
+/// Require persistence of an atomic rename before recording a dependent
+/// outcome elsewhere. The Windows replacement already requests write-through.
+pub fn sync_parent(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        File::open(parent)?.sync_all()
+    }
+    #[cfg(windows)]
+    {
+        let _ = path;
+        Ok(())
+    }
 }
 
 /// Atomically write a pretty-printed JSON value. Convenience wrapper around
@@ -129,13 +142,22 @@ impl FileLock {
     /// companion file (and its parent directory) if missing, then blocks
     /// until an exclusive `flock(2)` is obtained.
     pub fn acquire(path: &Path) -> std::io::Result<Self> {
+        Self::acquire_until(path, None)
+    }
+
+    pub(crate) fn acquire_until(
+        path: &Path,
+        deadline: Option<std::time::Instant>,
+    ) -> std::io::Result<Self> {
         let lock_path = lock_companion(path);
         if let Some(parent) = lock_path.parent() {
             std::fs::create_dir_all(parent)?;
         }
         let lock = crate::lock::ProcessLock::acquire_with_timeout(
             &lock_path,
-            std::time::Duration::from_secs(30),
+            deadline.map_or(std::time::Duration::from_secs(30), |d| {
+                d.saturating_duration_since(std::time::Instant::now())
+            }),
         )
         .map_err(std::io::Error::other)?;
         Ok(Self { _lock: lock })
@@ -153,6 +175,19 @@ fn lock_companion(path: &Path) -> PathBuf {
 mod tests {
     use super::*;
     use serde::Serialize;
+
+    #[cfg(unix)]
+    #[test]
+    fn strict_directory_sync_propagates_failure() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("missing").join("record");
+        assert_eq!(
+            sync_parent(&path).unwrap_err().kind(),
+            std::io::ErrorKind::NotFound
+        );
+        atomic_write_bytes(&path, b"written").unwrap();
+        sync_parent(&path).unwrap();
+    }
 
     #[derive(Serialize)]
     struct Sample {

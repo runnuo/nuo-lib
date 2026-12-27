@@ -1,5 +1,6 @@
 //! Owner-only observations. None of these grant permission to run.
 use super::PluginAdmission;
+use crate::spawn::DelegatedToolGrant;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +67,10 @@ pub enum DependencyIssue {
     SessionTool {
         agent: String,
         tool: String,
+        /// Distinguish policy changes from effective parent limits. Earlier
+        /// clients still understand the session_tool issue and its two IDs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        delegation: Option<DelegationIssue>,
     },
     ChangeTrigger,
     SharedAction {
@@ -74,6 +79,15 @@ pub enum DependencyIssue {
     TaskBudget,
     SpendLimit,
     IncompleteSpend,
+}
+
+/// Configuration changes are asynchronous. Never describe a pending
+/// revocation as already applied to a loaded session.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "state")]
+pub enum DelegationIssue {
+    Pending,
+    Missing { package: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -85,6 +99,24 @@ pub struct WorkflowReadiness {
 }
 
 impl WorkflowReadiness {
+    /// Setup may grant agents that are not loaded yet. A delegated tool
+    /// grant, however, must already be settled before issuing an approval.
+    pub fn permits_setup(&self) -> bool {
+        matches!(self.parent, ParentCheck::Hosted | ParentCheck::Saved)
+            && self.default_route == DefaultRoute::Configured
+            && !self.truncated
+            && self.issues.iter().all(|issue| {
+                matches!(
+                    issue,
+                    DependencyIssue::SessionAgent { .. }
+                        | DependencyIssue::SessionTool {
+                            delegation: None,
+                            ..
+                        }
+                )
+            })
+    }
+
     pub fn needs_attention(&self) -> bool {
         !self.issues.is_empty()
             || self.truncated
@@ -127,6 +159,44 @@ impl WorkflowReadiness {
 }
 
 impl DependencyIssue {
+    /// This is an observation of a requested binding, never an authorization.
+    /// A missing owner grant can be diagnosed even for a dormant parent.
+    /// With no live snapshot, a configured grant alone cannot prove availability.
+    pub fn delegated_tool(
+        agent: &crate::agent_manifest::AgentDefinitionManifest,
+        package: &str,
+        tool: &str,
+        configured: &[DelegatedToolGrant],
+        active: &[DelegatedToolGrant],
+        session: Option<&crate::SpawnTemplate>,
+        available: Option<&[String]>,
+    ) -> Option<Self> {
+        let requested = agent.delegation.tools.iter().any(|t| t == tool);
+        let authorized = |grants: &[DelegatedToolGrant]| {
+            grants.iter().any(|g| g.matches(&agent.id, package, tool))
+        };
+        let expected = authorized(configured);
+        let delegation = if !requested {
+            None
+        } else if expected != authorized(active)
+            || session.is_some_and(|s| s.definition.tools.scope.admits(tool) != expected)
+        {
+            Some(DelegationIssue::Pending)
+        } else if !expected {
+            Some(DelegationIssue::Missing {
+                package: package.to_owned(),
+            })
+        } else {
+            None
+        };
+        let absent = available.is_some_and(|tools| !tools.iter().any(|name| name == tool));
+        (delegation.is_some() || absent).then(|| Self::SessionTool {
+            agent: agent.id.clone(),
+            tool: tool.to_owned(),
+            delegation,
+        })
+    }
+
     fn guidance(&self) -> String {
         use DependencyIssue::*;
         match self {
@@ -155,8 +225,24 @@ impl DependencyIssue {
                 agent,
                 package,
                 tool,
-            } => format!("Check the {package} version and its {tool} export required by {agent}."),
-            SessionTool { agent, tool } => format!(
+            } => format!(
+                "Check the {package} version, {tool} export and delegation permissions required by {agent}."
+            ),
+            SessionTool {
+                agent,
+                tool,
+                delegation: Some(DelegationIssue::Pending),
+            } => format!(
+                "Delegated tool grant for {agent}/{tool} is changing. Refresh to confirm the effective policy."
+            ),
+            SessionTool {
+                agent,
+                tool,
+                delegation: Some(DelegationIssue::Missing { package }),
+            } => format!(
+                "Missing delegated tool grant {agent}/{package}/{tool}. Review collaboration.delegated_tools."
+            ),
+            SessionTool { agent, tool, .. } => format!(
                 "{tool} unavailable to {agent}. Check tool settings, model support and parent permissions."
             ),
             ChangeTrigger => "Choose a workflow that accepts upstream changes.".into(),
@@ -176,6 +262,48 @@ impl DependencyIssue {
 mod tests {
     use super::*;
     #[test]
+    fn missing_grants_are_distinct_from_live_parent_restrictions() {
+        use crate::agent_manifest::{AgentDefinitionManifest, AgentDelegation};
+        let agent = AgentDefinitionManifest {
+            id: "reader".into(),
+            delegation: AgentDelegation {
+                tools: vec!["lookup".into()],
+            },
+            ..Default::default()
+        };
+        let inspect = |grants: &[crate::spawn::DelegatedToolGrant], live: Option<&[String]>| {
+            DependencyIssue::delegated_tool(&agent, "db", "lookup", grants, grants, None, live)
+        };
+        let wrong = ["reader/other/lookup".to_string().try_into().unwrap()];
+        assert!(
+            inspect(&wrong, None)
+                .unwrap()
+                .guidance()
+                .contains("reader/db/lookup")
+        );
+        let grants = ["reader/db/lookup".to_string().try_into().unwrap()];
+        for (configured, active) in [(&grants, &wrong), (&wrong, &grants)] {
+            assert!(matches!(
+                DependencyIssue::delegated_tool(
+                    &agent, "db", "lookup", configured, active, None, None
+                ),
+                Some(DependencyIssue::SessionTool {
+                    delegation: Some(DelegationIssue::Pending),
+                    ..
+                })
+            ));
+        }
+        assert!(inspect(&grants, None).is_none());
+        assert!(
+            inspect(&grants, Some(&[]))
+                .unwrap()
+                .guidance()
+                .contains("parent permissions")
+        );
+        assert!(inspect(&grants, Some(&["lookup".into()])).is_none());
+    }
+
+    #[test]
     fn saved_parent_is_not_a_live_tool_check() {
         let mut result = WorkflowReadiness {
             parent: ParentCheck::Saved,
@@ -189,9 +317,15 @@ mod tests {
         result.issues.push(DependencyIssue::SessionTool {
             agent: "reader".into(),
             tool: "read_url".into(),
+            delegation: None,
         });
         let json = serde_json::to_value(&result).unwrap();
-        assert_eq!(json["issues"][0]["code"], "session_tool");
+        assert_eq!(
+            json["issues"][0],
+            serde_json::json!({
+                "code":"session_tool", "agent":"reader", "tool":"read_url"
+            })
+        );
         assert_eq!(
             serde_json::from_value::<WorkflowReadiness>(json).unwrap(),
             result

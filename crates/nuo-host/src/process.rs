@@ -55,10 +55,6 @@ pub(crate) struct PtyMaster {
 unsafe impl Send for PtyMaster {}
 unsafe impl Sync for PtyMaster {}
 
-/// Fork-safe child setup that acquires the control terminal. `Fn` (not
-/// `FnOnce`) and captured by reference so it satisfies `pre_exec`'s bounds.
-pub(crate) type PtyChildSetup = Box<dyn Fn() -> io::Result<()> + Send + Sync>;
-
 impl PtyMaster {
     /// Write `data` to the terminal, then `\n` — the answer to a prompt the
     /// child is reading from `/dev/tty`.
@@ -99,21 +95,15 @@ impl PtyMaster {
     }
 
     /// Check how many unconsumed bytes remain pending in the terminal input queue.
+    #[cfg(unix)]
     pub(crate) fn pending_input_bytes(&self) -> io::Result<usize> {
-        #[cfg(unix)]
-        {
-            let mut nbytes: libc::c_int = 0;
-            // SAFETY: `fd` is a live master fd owned by this handle.
-            let ret = unsafe { libc::ioctl(self.fd, libc::FIONREAD, &mut nbytes) };
-            if ret < 0 {
-                Err(io::Error::last_os_error())
-            } else {
-                Ok(nbytes.max(0) as usize)
-            }
-        }
-        #[cfg(not(unix))]
-        {
-            Ok(0)
+        let mut nbytes: libc::c_int = 0;
+        // SAFETY: `fd` is a live master fd owned by this handle.
+        let ret = unsafe { libc::ioctl(self.fd, libc::FIONREAD, &mut nbytes) };
+        if ret < 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(nbytes.max(0) as usize)
         }
     }
 }
@@ -149,14 +139,7 @@ pub(crate) fn spawn_supervised(command: &mut Command) -> io::Result<SupervisedSp
     // Order matters: `setsid` must establish the new session before the
     // controlling-terminal acquiring `ioctl` can succeed.
     native::configure_owned(command);
-    let (tty, acquire_ctty) = native::open_pty_master()?;
-    if let Some(acquire) = acquire_ctty {
-        // SAFETY: `pre_exec` runs between fork and exec; the closure performs
-        // only async-signal-safe syscalls (open, dup2, ioctl).
-        unsafe {
-            command.pre_exec(acquire);
-        }
-    }
+    let tty = native::configure_pty(command)?;
     let child = command.spawn()?;
     match OwnedProcessTree::attach(&child) {
         Ok(tree) => Ok(SupervisedSpawn { child, tree, tty }),
@@ -189,6 +172,7 @@ impl OwnedProcessTree {
 
     /// The process-group id this guard owns. Used by the `supervised` examiner
     /// to scope its `/proc` scan.
+    #[cfg(unix)]
     pub(crate) fn process_group(&self) -> i32 {
         self.native.process_group()
     }
@@ -371,15 +355,14 @@ mod native {
         }
     }
 
-    /// Open a pty pair. Returns the parent-held master handle plus the
+    /// Open a pty pair. Return the parent-held master handle and register a
     /// fork-safe closure that makes the child claim the slave as its
     /// controlling terminal **and** use it as stdin. The child is already a
     /// session leader from [`configure_owned`]; `pre_exec` runs after stdio
     /// setup, so the `dup2` here overrides the placeholder stdin and leaves the
     /// child reading/writing prompts on the terminal while stdout/stderr stay
     /// pipes.
-    pub(super) fn open_pty_master() -> io::Result<(Option<super::PtyMaster>, Option<PtyChildSetup>)>
-    {
+    pub(super) fn configure_pty(command: &mut Command) -> io::Result<Option<super::PtyMaster>> {
         // SAFETY: `posix_openpt`/`grantpt`/`unlockpt` operate on a freshly
         // opened fd and perform no allocation.
         let master = unsafe { libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY) };
@@ -411,7 +394,7 @@ mod native {
         }
         // SAFETY: `slave_ptr` is a valid NUL-terminated C string.
         let slave_path = unsafe { std::ffi::CStr::from_ptr(slave_ptr) }.to_owned();
-        let acquire: PtyChildSetup = Box::new(move || {
+        let acquire = move || {
             // SAFETY: async-signal-safe open + dup2 + ioctl between fork and exec.
             let fd = unsafe { libc::open(slave_path.as_ptr(), libc::O_RDWR) };
             if fd < 0 {
@@ -430,8 +413,13 @@ mod native {
                 return Err(io::Error::last_os_error());
             }
             Ok(())
-        });
-        Ok((Some(handle), Some(acquire)))
+        };
+        // SAFETY: the closure performs only async-signal-safe syscalls
+        // between fork and exec, with the slave path allocated before fork.
+        unsafe {
+            command.pre_exec(acquire);
+        }
+        Ok(Some(handle))
     }
 
     pub(super) fn rollback_failed_attach(child: &Child) {
@@ -625,13 +613,9 @@ mod native {
         command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW | CREATE_SUSPENDED);
     }
 
-    /// Windows has no controlling-terminal equivalent here, so a supervised
-    /// spawn degrades to a held-open stdin pipe only. The command exporting a
-    /// terminal does not skip this: the caller reports `unsupported` rather
-    /// than silently misbehaving.
-    pub(super) fn open_pty_master()
-    -> io::Result<(Option<super::PtyMaster>, Option<super::PtyChildSetup>)> {
-        Ok((None, None))
+    /// There is no controlling terminal here. Keep the caller's null stdin.
+    pub(super) fn configure_pty(_command: &mut Command) -> io::Result<Option<super::PtyMaster>> {
+        Ok(None)
     }
 
     pub(super) struct OwnedProcessTree {
@@ -697,13 +681,6 @@ mod native {
             } else {
                 Err(io::Error::last_os_error())
             }
-        }
-
-        pub(super) fn process_group(&self) -> i32 {
-            // Windows has no process-group id in the Unix sense; the supervised
-            // examiner is never enabled here (`input_supervision()` is
-            // `Unsupported`), so this value is unused.
-            0
         }
     }
 

@@ -1,0 +1,17 @@
+schema_version = 5
+id = "storekeeper"
+name = "Storekeeper"
+version = "1.0.0"
+description = "Run inventory checks and explain the results."
+instructions = "Use the stock-audit workflow for an A1 audit. Report inventory without modifying it."
+workspace = "unbound"
+
+[dependencies]
+tools = ["stock-reader"]
+
+[bindings.tools.lookup_stock]
+package = "stock-reader"
+version = "^1"
+
+[capabilities]
+tools = ["spawn_agent", "lookup_stock", "run_workflow"]

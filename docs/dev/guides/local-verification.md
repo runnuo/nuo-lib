@@ -15,3 +15,16 @@ cargo test --locked --workspace --doc
 ```
 
 Build external prerequisites before starting a suite. Test functions must not invoke Cargo. Document the command for every gated test and keep its invocation in the owning workflow.
+
+## Scenario evidence
+
+Run the [shared scenario checks](../../../conformance/README.md) from this workspace.
+The default suite exercises portable contract vectors without checking out any host.
+
+```sh
+python3 -B -m unittest discover -s conformance
+python3 -B -m conformance --require workflow=L1
+```
+
+Add the relevant host suites in the same invocation to verify runtime or plugin requirements.
+Keep the generated Markdown and JSON reports together with the build artifacts.

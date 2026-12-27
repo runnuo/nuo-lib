@@ -1,6 +1,6 @@
 # nuo-host
 
-Host execution environment and platform abstraction layer for Nuo: paths, process supervision, IPC, locks, secure files, clipboard/opener, and document extraction. Capability tool implementations live in independent `extensions/nuo-ext-*/` repositories; this crate provides the orchestration primitives they and the runtime share.
+Host execution environment and platform abstraction layer for Nuo: paths, process supervision, IPC, locks, secure files, clipboard/opener, and document extraction. Capability tool implementations live in independent `nuo-ext-*/` repositories; this crate provides the orchestration primitives they and the runtime share.
 
 ## Modules
 

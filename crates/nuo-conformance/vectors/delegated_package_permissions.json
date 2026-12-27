@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "suite": "delegated_package_permissions",
+  "cases": [
+    {
+      "id": "confined-read",
+      "input": {
+        "permissions": {"confined": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["read_only"]
+        }
+      },
+      "expected": {"package": true, "descriptor": true}
+    },
+    {
+      "id": "allowed-path-search",
+      "input": {
+        "permissions": {"confined": true, "fs_read": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scope_rule": {"kind": "path_arg", "key": "root", "operation": "search"}
+        }
+      },
+      "expected": {"package": true, "descriptor": true}
+    },
+    {
+      "id": "network-read",
+      "input": {
+        "permissions": {"confined": true, "network": true, "config": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["network"]
+        }
+      },
+      "expected": {"package": true, "descriptor": true}
+    },
+    {
+      "id": "missing-confinement",
+      "input": {
+        "permissions": {},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "unconfined",
+      "input": {
+        "permissions": {"confined": false},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "exec",
+      "input": {
+        "permissions": {"confined": true, "exec": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "write",
+      "input": {
+        "permissions": {"confined": true, "fs_write": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "unknown-permission",
+      "input": {
+        "permissions": {"confined": true, "export_data": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "bad-permission-type",
+      "input": {
+        "permissions": {"confined": true, "network": "false"},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct"
+        }
+      },
+      "expected": {"package": false, "descriptor": false}
+    },
+    {
+      "id": "command-target",
+      "input": {
+        "permissions": {"confined": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scope_rule": {"kind": "command_arg", "key": "command"}
+        }
+      },
+      "expected": {"package": true, "descriptor": false}
+    },
+    {
+      "id": "writable-path",
+      "input": {
+        "permissions": {"confined": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scope_rule": {"kind": "path_arg", "key": "filename", "operation": "write"}
+        }
+      },
+      "expected": {"package": true, "descriptor": false}
+    },
+    {
+      "id": "execution-scope",
+      "input": {
+        "permissions": {"confined": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["execution"]
+        }
+      },
+      "expected": {"package": true, "descriptor": false}
+    },
+    {
+      "id": "coordination",
+      "input": {
+        "permissions": {"confined": true},
+        "descriptor": {
+          "name": "lookup",
+          "description": "Read",
+          "parameters_schema": {"type": "object"},
+          "risk_profile": "read_only",
+          "effect_class": "none",
+          "exposure": "direct",
+          "scopes": ["collaboration"]
+        }
+      },
+      "expected": {"package": true, "descriptor": false}
+    }
+  ]
+}

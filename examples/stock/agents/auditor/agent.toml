@@ -1,0 +1,20 @@
+schema_version = 5
+id = "auditor"
+name = "Inventory auditor"
+version = "1.0.0"
+description = "Check quantities in the local catalog."
+instructions = "Report inventory without modifying it."
+workspace = "unbound"
+
+[dependencies]
+tools = ["stock-reader"]
+
+[bindings.tools.lookup_stock]
+package = "stock-reader"
+version = "^1"
+
+[capabilities]
+tools = ["lookup_stock"]
+
+[delegation]
+tools = ["lookup_stock"]

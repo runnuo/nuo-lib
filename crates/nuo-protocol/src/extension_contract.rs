@@ -138,8 +138,27 @@ pub struct ExtensionContract {
     pub requires_host: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bindings: BTreeMap<String, Bindings>,
+    /// Agent requests keyed by qualified member ID. Never an owner grant.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub delegation: BTreeMap<String, crate::agent_manifest::AgentDelegation>,
     /// Original kind-specific requests keyed by qualified member ID.
     pub permissions: BTreeMap<String, serde_json::Value>,
+}
+
+impl ExtensionContract {
+    /// Review the logical names in a staged revision before activation.
+    pub fn delegation_details(&self, member: &str) -> Vec<String> {
+        let Some(request) = self.delegation.get(member) else {
+            return Vec::new();
+        };
+        request.tools.iter().map(|name| {
+            let source = self.bindings.get(member)
+                .and_then(|bindings| bindings.tools.get(name))
+                .map(|binding| format!("{} {}", binding.package, binding.version.as_deref().unwrap_or("*")))
+                .unwrap_or_else(|| "missing binding".to_owned());
+            format!("{member} requests read-only delegation of {name} ({source}). Requires separate permission.")
+        }).collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,6 +261,24 @@ pub struct ExtensionRevision {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn delegated_bindings_are_requests_in_the_revision_review() {
+        let contract: ExtensionContract = serde_json::from_value(serde_json::json!({
+            "delegation":{"agents/reader":{"tools":["lookup"]}},
+            "bindings":{"agents/reader":{"tools":{"lookup":{"package":"catalog","version":"^1"}}}}
+        }))
+        .unwrap();
+        assert_eq!(
+            contract.delegation_details("agents/reader"),
+            [
+                "agents/reader requests read-only delegation of lookup (catalog ^1). Requires separate permission."
+            ]
+        );
+        assert!(contract.delegation_details("tools/reader").is_empty());
+        let legacy = serde_json::to_value(ExtensionContract::default()).unwrap();
+        assert!(legacy.get("delegation").is_none());
+    }
+
     #[test]
     fn host_range_and_revision_identity() {
         let mut origin = MemberOrigin {

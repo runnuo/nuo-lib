@@ -1,0 +1,9 @@
+schema_version = 1
+id = "studio-chat"
+name = "Studio Chat"
+version = "1.0.0"
+description = "Stream a short reply from a loopback conversation demo."
+root_url = "http://127.0.0.1:18765/v1"
+default_protocol = "openai-chat-completions"
+models = ["echo-1"]
+catalog = { source = "none" }

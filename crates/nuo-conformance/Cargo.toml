@@ -1,0 +1,20 @@
+[package]
+name = "nuo-conformance"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Portable public contract test vectors for Nuo adapters"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+nuo-app-sdk = { path = "../nuo-app-sdk" }
+nuo-protocol.workspace = true
+nuo-tool-sdk = { path = "../nuo-tool-sdk" }
+
+[lints]
+workspace = true

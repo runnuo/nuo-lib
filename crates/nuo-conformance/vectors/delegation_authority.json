@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "suite": "delegation_authority",
+  "cases": [
+    {
+      "id": "exact-grant-then-revoke",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [
+          [],
+          ["auditor/catalog/lookup"],
+          ["auditor/catalog/lookup", "other/catalog/lookup"],
+          [],
+          ["auditor/catalog/lookup"]
+        ]
+      },
+      "expected": {
+        "scopes": [["read"], ["lookup", "read"], ["lookup", "read"], ["read"], ["lookup", "read"]]
+      }
+    },
+    {
+      "id": "other-owner-principals",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["other/catalog/lookup"], ["auditor/another/lookup"], ["auditor/catalog/other"]]
+      },
+      "expected": {"scopes": [["read"], ["read"], ["read"]]}
+    },
+    {
+      "id": "unrequested-capability",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}}
+        },
+        "updates": [["auditor/catalog/lookup"]]
+      },
+      "expected": {"scopes": [["read"]]}
+    },
+    {
+      "id": "missing-version",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/lookup"]]
+      },
+      "expected": {"rejected": "manifest"}
+    },
+    {
+      "id": "undeclared-capability",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/lookup"]]
+      },
+      "expected": {"rejected": "manifest"}
+    },
+    {
+      "id": "undeclared-package",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "another", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/lookup"]]
+      },
+      "expected": {"rejected": "manifest"}
+    },
+    {
+      "id": "wildcard",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/*"]]
+      },
+      "expected": {"rejected": "grant"}
+    },
+    {
+      "id": "alias",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/fetch"]]
+      },
+      "expected": {"rejected": "grant"}
+    },
+    {
+      "id": "control-plane",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/run_workflow"]]
+      },
+      "expected": {"rejected": "grant"}
+    },
+    {
+      "id": "mcp",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/mcp__lookup"]]
+      },
+      "expected": {"rejected": "grant"}
+    },
+    {
+      "id": "extra-component",
+      "input": {
+        "manifest": {
+          "schema_version": 5,
+          "id": "auditor",
+          "dependencies": {"tools": ["catalog"]},
+          "capabilities": {"tools": ["read", "lookup", "execute_command"]},
+          "bindings": {"tools": {"lookup": {"package": "catalog", "version": "^1"}}},
+          "delegation": {"tools": ["lookup"]}
+        },
+        "updates": [["auditor/catalog/lookup/other"]]
+      },
+      "expected": {"rejected": "grant"}
+    }
+  ]
+}

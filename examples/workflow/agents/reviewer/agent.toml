@@ -1,0 +1,16 @@
+schema_version = 5
+id = "reviewer"
+name = "Reorder reviewer"
+version = "1.0.0"
+description = "Check a proposed quantity against a stock target."
+workspace = "unbound"
+instructions = """
+REORDER_REVIEWER
+Verify that the proposed quantity is positive and adding it to the available count exactly meets the target. Reply with exactly "approved" if it does or "rejected" otherwise.
+"""
+
+[capabilities]
+tools = []
+
+[permissions]
+confined = true

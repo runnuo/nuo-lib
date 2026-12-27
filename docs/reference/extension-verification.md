@@ -1,6 +1,6 @@
-# 扩展发布前验证
+# Pre-release extension verification
 
-只需本地的 `nuo-server` 可执行文件。下面的示例使用内置顺序策略，无需安装 SDK、启动服务、配置模型或访问网络。
+Only a local `nuo-server` binary is required. The example below uses the built-in sequential strategy and requires no SDK installation, running daemon, model configuration, or network access.
 
 ```sh
 nuo-server plugin init nuo-ext-demo --kind extension --id demo
@@ -10,29 +10,35 @@ nuo-server plugin pack . --out dist
 nuo-server plugin verify . --cases cases.json --artifact dist/demo
 ```
 
-使用 `--kind workflow` 可单独创建工作流，默认委派给内置 `explore`。两种模板均提供暂停的 `example.toml` 计划和两个契约用例。修改提示词或动作后请同步审查用例。打包使用清单 ID 作为输出子目录名，目标已存在时需另选空目录。
+Use `--kind workflow` to scaffold a standalone workflow, which delegates to the built-in `explore` agent by default. Both templates ship with a paused `example.toml` schedule and two contract cases. Review the cases whenever you change prompts or actions. Packing uses the manifest ID as the output subdirectory name; choose a fresh empty directory if the target already exists.
 
-## 验证范围
+## Verification scope
 
-| 命令或选项 | 检查内容 |
+| Command or flag | What it checks |
 | --- | --- |
-| `plugin check DIR` | 解析源清单，检查声明、资源、Host 版本及工作流编译，输出包摘要 |
-| `plugin verify DIR` | 临时打包并重新检查，核对两份回执，解析包内和外部依赖，校验绑定 |
-| `--dependency DIR` | 每个外部工具包或 Agent 使用一次，目录名必须等于清单 ID。依赖 Agent 所需的工具也要提供。内置 Agent 自动解析。重复或未使用的输入视为错误 |
-| `--cases FILE` | 使用临时产物中的工作流执行契约用例 |
-| `--artifact DIR` | 对比实际待发布目录的文件、目录和字节内容，拒绝符号链接、缺失和额外文件。Unix 平台同时检查文件的可执行位和特殊权限位 |
+| `plugin check DIR` | Parses source manifests, checks declarations, assets, host version constraint, and workflow compilation, and outputs the package digest |
+| `plugin verify DIR` | Temporarily packs and re-checks the package, compares both receipts, resolves internal and external dependencies, and verifies bindings |
+| `--dependency DIR` | Supplied once per external tool package or Agent; the directory name must equal the manifest ID. Tools required by dependency Agents must also be supplied. Built-in Agents resolve automatically. Duplicate or unused inputs are errors |
+| `--cases FILE` | Runs contract cases against the workflow in the temporary packed artifact |
+| `--artifact DIR` | Compares files, directories, and raw bytes against the release directory, rejecting symlinks, missing files, and extra files. On Unix, also checks executable and special permission bits |
 
-依赖目录需包含构建好的资源。原生工具的验证只读取清单和资源，不启动进程。
-验证命令不会读取已安装包来填补缺失的依赖，不会写入信任或计划。
-省略 `--cases` 时不会测试动作，省略 `--artifact` 时不会检查已有的发布目录。
-产物一致性依赖本次构建的源码和资源。它不能证明发布者身份，也无法验证在线服务可用性。
+Dependency directories must contain built assets. Verifying native tools reads only their manifests and assets without spawning processes.
+Verification never reads installed packages to fill in missing dependencies, and never writes trust or schedule state.
+Omitting `--cases` skips action testing, and omitting `--artifact` skips comparing against an existing release directory.
+Artifact consistency proves match against the source and assets of the current build only; it does not attest publisher identity or live service availability.
 
-## 工作流契约用例
+## Workflow contract cases
 
-JSON 文件最大 2 MiB，包含 1 到 64 个独立用例，名称唯一。每个声明的工作流至少覆盖一次。
-`workflow` 填写清单中的工作流 ID。`event` 和 `expect` 分别按 [应用 ABI](app-v2.md) 的 Event 和 Action 解析。
-宿主使用工作流本地 Agent 名称，逐项比较完整的类型化动作，包括提示词、批次顺序和提交状态。
-工作流决策在本地执行，动作不会被派发。后续步骤通过 `event.results` 显式提供回执。
+The JSON file is capped at 2 MiB and holds 1 to 64 independent cases with unique names. Every declared workflow must be covered at least once.
+Set `workflow` to the workflow ID from the manifest. `event` and `expect` are parsed as `Event` and `Action` from the [application ABI](app-v2.md).
+The host uses workflow-local Agent names and compares the full typed action field by field, including prompts, batch ordering, and committed state.
+Workflow decisions run locally without dispatching actions; subsequent steps supply receipts explicitly via `event.results`.
+
+ABI 3 and 4 can request read-only tools. Case verification shares action validation with the runtime, checking role, tool name, argument shape, and size.
+Both successful tool receipts and emitted calls must satisfy Agent declarations. Custom calls also check version bindings and package permissions.
+Only ABI 4 may carry a structured `artifact` in a successful receipt; see [the stock example and edge cases](delegated-tools.md).
+ABI 4 `await_form` cases can pass `human_form` into the next decision; see the [dispatch application cases](../../examples/application-ui/cases.json).
+Offline verification cannot confirm the descriptors actually exported by a binary, owner grants, parent session constraints, or external data source availability.
 
 ```json
 [
@@ -49,22 +55,22 @@ JSON 文件最大 2 MiB，包含 1 到 64 个独立用例，名称唯一。每�
 ]
 ```
 
-## 在 CI 中验证 Scout
+## Verifying Scout in CI
 
-先构建 Scout 的 WASM 和 Web 工具包。从工作区根目录执行以下命令，发布时使用已核对的目录。
+Build Scout's WASM and the Web tool package first. Run the following from the workspace root and publish the verified directory.
 
 ```sh
 set -eu
-src=extensions/nuo-ext-scout
+src=nuo-ext-scout
 out=$(mktemp -d)
 nuo-server plugin pack "$src" --out "$out"
 nuo-server plugin verify "$src" \
-  --dependency extensions/nuo-ext-web/dist/web \
+  --dependency nuo-ext-web/dist/web \
   --cases "$src/cases.json" --artifact "$out/scout" > "$out/verification.json"
 ```
 
-CI 以退出码判断成败。有效命令的标准输出为 JSON，包含 `ok`、`host` 和 `errors`。
-打包成功后 `package` 包含回执，`resolved` 记录已解析的外部依赖摘要或内置标记。
-`cases` 为执行的用例数，`artifact` 为 `matched` 表示目录比对通过。
-错误包括阶段 `stage` 和说明 `message`，按需附加成员、工作流或用例名称。
-保留回执及外部包，便于以后复现。上线前另行验证授权、真实工具和计划运行。
+CI determines pass/fail from the exit code. Valid invocations write JSON to stdout containing `ok`, `host`, and `errors`.
+After a successful pack, `package` holds the receipt and `resolved` records resolved external dependency digests or built-in markers.
+`cases` reports the number of executed cases, and `artifact` is `"matched"` when directory comparison succeeds.
+Errors include a `stage` and `message`, plus optional member, workflow, or case names.
+Archive the receipt alongside external packages for reproducibility. Before going live, separately verify grants, real tools, and schedule execution.

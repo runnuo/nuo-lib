@@ -1,0 +1,10 @@
+schema_version = 2
+id = "policy-desk"
+name = "Policy desk"
+version = "1.0.0"
+description = "Look up public definitions alongside authorized manual entries."
+requires_host = ">=0.0.2, <1"
+
+[provides]
+tools = ["policy-glossary"]
+agents = ["librarian"]

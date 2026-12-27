@@ -23,11 +23,39 @@ futures = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "io-std", "io-util"], optional = true }
 
 [dev-dependencies]
+sha2 = { workspace = true }
+tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt"] }
 toml = { workspace = true }
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+wat = "1"
 
 [features]
 plugin-runtime = ["dep:futures", "dep:tokio"]
 
 [lints]
 workspace = true
+
+[[example]]
+name = "stock_reader"
+required-features = ["plugin-runtime"]
+
+[[example]]
+name = "column_math"
+required-features = ["plugin-runtime"]
+
+[[example]]
+name = "policy_glossary"
+required-features = ["plugin-runtime"]
+
+[[example]]
+name = "handbook_search"
+required-features = ["plugin-runtime"]
+
+[[example]]
+name = "checked_edit"
+required-features = ["plugin-runtime"]
+
+[[example]]
+name = "dispatch_notes"
+required-features = ["plugin-runtime"]

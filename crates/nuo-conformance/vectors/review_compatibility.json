@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "suite": "review_compatibility",
+  "cases": [
+    {
+      "id": "legacy-no-execution",
+      "input": {
+        "request": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schedule": "stock",
+          "session": "inventory",
+          "prompt": null,
+          "confirm": null
+        },
+        "trigger": "start",
+        "max_runs": 1,
+        "max_tasks": 1,
+        "max_cost_nano_usd": null,
+        "plan": "[[schedules]]\nid = \"stock\"\nsession = \"inventory\"",
+        "added_grants": [],
+        "readiness": {
+          "parent": "hosted",
+          "default_route": "configured",
+          "issues": [
+            {
+              "code": "session_tool",
+              "agent": "auditor",
+              "tool": "lookup_stock"
+            }
+          ],
+          "truncated": false
+        },
+        "decision": "tool",
+        "confirm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "applied": false
+      },
+      "expected": {
+        "abi": null,
+        "can_apply": true,
+        "lines": [
+          "lookup_stock unavailable to auditor.",
+          "Check tool settings, model support and parent permissions."
+        ]
+      }
+    },
+    {
+      "id": "abi4-ready",
+      "input": {
+        "execution": {
+          "abi": 4,
+          "strategy": "wasm"
+        },
+        "request": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schedule": "stock",
+          "session": "inventory",
+          "prompt": null,
+          "confirm": null
+        },
+        "trigger": "start",
+        "max_runs": 1,
+        "max_tasks": 1,
+        "max_cost_nano_usd": null,
+        "plan": "[[schedules]]\nid = \"stock\"\nsession = \"inventory\"",
+        "added_grants": [],
+        "readiness": {
+          "parent": "hosted",
+          "default_route": "configured",
+          "issues": [],
+          "truncated": false
+        },
+        "decision": "tool",
+        "confirm": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "applied": false
+      },
+      "expected": {
+        "abi": 4,
+        "can_apply": true,
+        "lines": [
+          "Manual trigger · stock start EVENT_ID",
+          "Parent loaded.",
+          "Default model configured."
+        ]
+      }
+    },
+    {
+      "id": "grant-pending",
+      "input": {
+        "execution": {
+          "abi": 4,
+          "strategy": "wasm"
+        },
+        "request": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schedule": "stock",
+          "session": "inventory",
+          "prompt": null,
+          "confirm": null
+        },
+        "trigger": "start",
+        "max_runs": 1,
+        "max_tasks": 1,
+        "max_cost_nano_usd": null,
+        "plan": "[[schedules]]\nid = \"stock\"\nsession = \"inventory\"",
+        "added_grants": [],
+        "readiness": {
+          "parent": "hosted",
+          "default_route": "configured",
+          "issues": [
+            {
+              "code": "session_tool",
+              "agent": "auditor",
+              "tool": "lookup_stock",
+              "delegation": {
+                "state": "pending"
+              }
+            }
+          ],
+          "truncated": false
+        },
+        "decision": "tool",
+        "confirm": null,
+        "applied": false
+      },
+      "expected": {
+        "abi": 4,
+        "can_apply": false,
+        "lines": [
+          "Delegated tool grant for auditor/lookup_stock is changing.",
+          "Resolve dependencies and preview again."
+        ]
+      }
+    },
+    {
+      "id": "grant-missing",
+      "input": {
+        "execution": {
+          "abi": 4,
+          "strategy": "wasm"
+        },
+        "request": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schedule": "stock",
+          "session": "inventory",
+          "prompt": null,
+          "confirm": null
+        },
+        "trigger": "start",
+        "max_runs": 1,
+        "max_tasks": 1,
+        "max_cost_nano_usd": null,
+        "plan": "[[schedules]]\nid = \"stock\"\nsession = \"inventory\"",
+        "added_grants": [],
+        "readiness": {
+          "parent": "hosted",
+          "default_route": "configured",
+          "issues": [
+            {
+              "code": "session_tool",
+              "agent": "auditor",
+              "tool": "lookup_stock",
+              "delegation": {
+                "state": "missing",
+                "package": "stock-reader"
+              }
+            }
+          ],
+          "truncated": false
+        },
+        "decision": "tool",
+        "confirm": null,
+        "applied": false
+      },
+      "expected": {
+        "abi": 4,
+        "can_apply": false,
+        "lines": [
+          "Missing delegated tool grant auditor/stock-reader/lookup_stock.",
+          "Resolve dependencies and preview again."
+        ]
+      }
+    },
+    {
+      "id": "applied",
+      "input": {
+        "execution": {
+          "abi": 4,
+          "strategy": "wasm"
+        },
+        "request": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schedule": "stock",
+          "session": "inventory",
+          "prompt": null,
+          "confirm": null
+        },
+        "trigger": "start",
+        "max_runs": 1,
+        "max_tasks": 1,
+        "max_cost_nano_usd": null,
+        "plan": "[[schedules]]\nid = \"stock\"\nsession = \"inventory\"",
+        "added_grants": [],
+        "readiness": {
+          "parent": "hosted",
+          "default_route": "configured",
+          "issues": [],
+          "truncated": false
+        },
+        "decision": "tool",
+        "confirm": null,
+        "applied": true
+      },
+      "expected": {
+        "abi": 4,
+        "can_apply": false,
+        "lines": [
+          "Manual trigger · stock start EVENT_ID",
+          "New server-wide spawn grants · none"
+        ]
+      }
+    }
+  ]
+}

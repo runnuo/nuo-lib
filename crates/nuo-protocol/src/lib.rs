@@ -1,5 +1,5 @@
 //! Pure bottom-layer domain types, session events, model wire vocabulary,
-//! and optional Wire 50 transport framing (`wire` feature) for Nuo.
+//! and optional Wire 52 transport framing (`wire` feature) for Nuo.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ pub mod access;
 pub mod builtin;
 pub mod commit_turn;
 pub mod completion;
+pub mod computer;
 pub mod document;
 pub mod effect;
 pub mod envelope;
@@ -34,6 +35,7 @@ pub mod risk;
 pub mod room;
 pub mod scope;
 pub mod stream;
+mod strict_payload;
 pub mod todos;
 pub mod tokenizer;
 pub mod tool_events;
@@ -42,6 +44,7 @@ pub mod tool_result;
 pub mod untrusted;
 pub mod usage;
 pub mod vfs;
+pub mod voice;
 pub mod workspace_effects;
 
 pub use access::{ToolAccess, ToolAccesses, ToolFileAccessOperation, normalize_access_path};
@@ -261,6 +264,8 @@ pub use execution::{
 };
 pub use security::{TrustDomain, WorkspaceSecuritySnapshot, WorkspaceTrustState};
 
+pub mod knowledge;
+pub mod workflow;
 pub mod workspace;
 pub use workspace::{ThreadFilter, ThreadRemovalReport, ThreadRemovalSkip, WorkspaceBinding};
 
@@ -478,7 +483,11 @@ pub use plugin::{
 /// 49: Explicit thread routing in both directions, required posture and positive generations.
 /// 50: Monitor rows carry `round_started_at_ms` (the cause) instead of the
 /// self-changing `elapsed_ms` (the effect), so a row is a diffable fact.
-pub const PROTOCOL_VERSION: u32 = 50;
+/// 51: Dedicated owner IPC voice requests and events carry one consented
+/// audio session per connection, independent of chat transcripts.
+/// 52: Dedicated owner IPC for scoped computer observations, one-use
+/// approvals and a terminal transfer to manual control.
+pub const PROTOCOL_VERSION: u32 = 52;
 
 /// Initial options and postures when creating a thread.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -563,6 +572,10 @@ pub enum ThreadTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "verb", rename_all = "snake_case")]
 pub enum ControlRequest {
+    /// Local owner administration. Reject before dispatch on other transports.
+    ManageKnowledge {
+        request: Box<knowledge::Request>,
+    },
     QueryPluginInventory,
     ActivateExtensionMember {
         digest: String,

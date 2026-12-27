@@ -1,6 +1,6 @@
-# 工程文档
+# Engineering documentation
 
-[项目治理](../governance.md) · [工程标准](standards/README.md) · [操作指南](guides/) · [内部机制](internals/)
+[Project governance](../governance.md) · [Engineering standards](standards/README.md) · [Guides](guides/) · [Internals](internals/)
 
 - [Local Verification (`nuo-lib`)](guides/local-verification.md)
-- [移除 nuo-client 后的职责划分](internals/client-removal.md)
+- [Responsibility split after removing `nuo-client`](internals/client-removal.md)
