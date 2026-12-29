@@ -284,3 +284,87 @@ fn the_context_plan_query_carries_no_thread() {
     let back: AgentRequest = serde_json::from_str(&json).expect("deserialise");
     assert!(matches!(back, AgentRequest::QueryContextPlan));
 }
+
+#[test]
+fn skill_controls_keep_content_out_of_broadcasts_and_diagnostics() {
+    let toggle = AgentRequest::ToggleSkill {
+        name: "sample".into(),
+        enabled: false,
+    };
+    assert_eq!(
+        serde_json::to_value(&toggle).unwrap(),
+        serde_json::json!({
+            "ToggleSkill": {"name":"sample","enabled":false}
+        })
+    );
+    let request = crate::ControlRequest::PreviewSkill {
+        thread_id: "s".into(),
+        name: "sample".into(),
+    };
+    let value = serde_json::to_value(&request).unwrap();
+    assert_eq!(
+        value,
+        serde_json::json!({"verb":"preview_skill","thread_id":"s","name":"sample"})
+    );
+    assert_eq!(
+        serde_json::from_value::<crate::ControlRequest>(value).unwrap(),
+        request
+    );
+    let preview = SkillPreview {
+        name: "sample".into(),
+        body: "private body".into(),
+        truncated: false,
+    };
+    assert!(!format!("{preview:?}").contains("private body"));
+    let info = SkillInfo {
+        name: preview.name.clone(),
+        description: "summary".into(),
+        version: None,
+        enabled: false,
+        source: "user".into(),
+        tags: vec![],
+        quarantined: false,
+        session_disabled: true,
+        allow_implicit_invocation: false,
+    };
+    let snapshot = ThreadContextSnapshot {
+        skills: vec![info],
+        ..Default::default()
+    };
+    let value = serde_json::to_value(snapshot).unwrap();
+    let item = &value["skills"][0];
+    assert_eq!(item["session_disabled"], true);
+    assert_eq!(item["allow_implicit_invocation"], false);
+    assert!(item.get("body").is_none() && item.get("path").is_none());
+}
+
+#[test]
+fn mcp_connection_state_is_exclusive_and_cannot_carry_private_diagnostics() {
+    for (state, expected) in [
+        (McpServerState::Connecting, serde_json::json!("connecting")),
+        (McpServerState::Connected, serde_json::json!("connected")),
+        (McpServerState::Disabled, serde_json::json!("disabled")),
+        (
+            McpServerState::Failed(McpConnectionFailure::TrustRequired),
+            serde_json::json!({"failed":"trust_required"}),
+        ),
+        (
+            McpServerState::Failed(McpConnectionFailure::Timeout),
+            serde_json::json!({"failed":"timeout"}),
+        ),
+        (
+            McpServerState::Failed(McpConnectionFailure::Unavailable),
+            serde_json::json!({"failed":"unavailable"}),
+        ),
+    ] {
+        assert_eq!(serde_json::to_value(state).unwrap(), expected);
+        assert_eq!(
+            serde_json::from_value::<McpServerState>(expected).unwrap(),
+            state
+        );
+    }
+    assert!(
+        serde_json::from_value::<McpServerState>(serde_json::json!({"failed":"private details"}))
+            .is_err()
+    );
+}

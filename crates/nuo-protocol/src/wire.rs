@@ -1,4 +1,4 @@
-//! Wire 52 transport envelopes, frame limits and native codec.
+//! Wire 54 transport envelopes, frame limits and native codec.
 mod rules;
 use crate::{
     AgentRequest, AgentResponse, MonitorAction, MonitorEvent, MonitorSnapshot, PersistenceHealth,

@@ -21,11 +21,11 @@ Offline verification requires no model calls.
 ## Cross-process acceptance
 
 Run the following command in a Unix environment configured with local development dependencies and sibling checkouts of
-`nuo-lib`, `nuo-server`, `nuo-agent`, and `nuo-cli`:
+`nuo-lib`, `nuo-server-local`, `nuo-agent`, and `nuo-cli-local`:
 
 ```sh
 export NUO_TEST_HUMAN_REVIEW_EXT="$PWD/target/example/human-review"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored all --no-tests fail -E 'test(schedules::app::waiting::)')
 ```
 
@@ -35,7 +35,7 @@ They check the draft text, request counts, task counts, attempt counts, and beha
 
 ## Cross-client acceptance
 
-With `nuo-desktop` and its build dependencies installed alongside the other workspaces, run from `nuo-lib`.
+With `nuo-desktop-local` and its build dependencies installed alongside the other workspaces, run from `nuo-lib`.
 
 ```sh
 rustup target add wasm32-unknown-unknown

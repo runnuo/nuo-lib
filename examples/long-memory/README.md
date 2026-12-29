@@ -73,7 +73,7 @@ and verifies restarts, cross-project isolation, role checks, export, deletion, e
 ```sh
 export NUO_TEST_LONG_MEMORY_EXT="$(mktemp -d)/project-notes"
 python3 -B examples/long-memory/stage.py "$NUO_TEST_LONG_MEMORY_EXT"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored all --no-tests fail \
   -E 'test(=data_plugins::memory::installed_notebook_keeps_project_memory_isolated)')
 ```

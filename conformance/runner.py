@@ -16,7 +16,14 @@ RUN_ERRORS = (OSError, ValueError, ET.ParseError, subprocess.SubprocessError)
 
 
 def workspace_path(name):
-    return ROOT if name == "nuo-lib" else ROOT.parent / name
+    """Use linked hosts for local runs and plain sibling checkouts in CI."""
+    if name == "nuo-lib":
+        return ROOT
+    if name in {"nuo-server", "nuo-cli", "nuo-desktop"}:
+        local = ROOT.parent / f"{name}-local"
+        if local.is_dir():
+            return local
+    return ROOT.parent / name
 
 
 def verify_counts(node, cases):

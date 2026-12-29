@@ -4,7 +4,7 @@ default-members = ["crates/nuo-protocol", "crates/nuo-host"]
 resolver = "2"
 
 [workspace.package]
-version = "0.0.2"
+version = "0.0.3"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -39,9 +39,9 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 windows-sys = "0.61"
 notify = "8"
 tempfile = "3"
-nuo-protocol = { version = "0.0.2", path = "crates/nuo-protocol" }
-nuo-ui-view = { version = "0.0.2", path = "crates/nuo-ui-view" }
-nuo-tool-macros = { version = "0.0.2", path = "crates/nuo-tool-macros" }
+nuo-protocol = { version = "0.0.3", path = "crates/nuo-protocol" }
+nuo-ui-view = { version = "0.0.3", path = "crates/nuo-ui-view" }
+nuo-tool-macros = { version = "0.0.3", path = "crates/nuo-tool-macros" }
 
 [workspace.lints.rust]
 # Shipped crates deny `unsafe` by default. OS-boundary crates (`host`) and

@@ -1,5 +1,6 @@
 # nuo-lib Documentation
 
+- [Architecture Decision Records (ADRs)](adr/README.md)
 - [Extension naming conventions](reference/extension-naming.md)
 - [Extension metadata contract](reference/extension-metadata.md)
 - [Pre-release extension verification](reference/extension-verification.md)
@@ -20,5 +21,5 @@
 - [Durable waits, write approvals, and result reconciliation](reference/durable-workflows.md)
 - [Application plugin ABI v1](reference/app-v1.md)
 - [Knowledge, role memory, and file analysis](reference/host-data.md)
-- [Wire 52 protocol](reference/wire-52.md)
+- [Wire 54 protocol](reference/wire-54.md)
 - [Project governance](governance.md)

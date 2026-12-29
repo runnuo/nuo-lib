@@ -19,10 +19,18 @@ The Rust test crate is for development only; production plugins and hosts do not
 
 ## Verified workspace combination
 
-Place the corresponding repositories under the same parent directory and finish each repository's local development setup first. The runner follows each repository's Cargo configuration,
-uses existing lockfiles, and preserves the distinction between development path patches and release dependencies. Merely checking out sibling repositories does not change Cargo dependency resolution.
-On development branches, enable local dependencies per each repository's instructions. When verifying release candidates, use aligned versions and committed lockfiles,
-and inspect the Git commits, working tree state, and `workspaces.*.lock` in the JSON report. The reporter never rewrites dependencies, pushes versions, or modifies release checkouts.
+Run from `runnuo/workspace/nuo-lib/` after setting up the required sibling
+checkouts. The suite names below identify repositories. For `nuo-server`,
+`nuo-cli` and `nuo-desktop` the runner first looks for a sibling named
+`<repository>-local`. If absent, it uses the unsuffixed sibling for that
+repository, as in a flat CI checkout. `nuo-agent` keeps its repository name.
+The runner resolves `NUO_CLI_ROOT` the same way as the CLI suite.
+
+Each checkout supplies its own Cargo configuration and lockfile. Inspect
+`git worktree list` and run `python3 scripts/dev.py doctor` in each host
+before a cross-project run. To test a release combination, use an isolated
+set of aligned checkouts with committed lockfiles. Check Git revisions,
+working tree state and `workspaces.*.lock` in the JSON report.
 
 | Suite | Required workspaces | Primary verification scope |
 | --- | --- | --- |
@@ -220,7 +228,7 @@ The acceptance target is an in-memory terminal form. The loopback service sees o
 python3 -B -m conformance --suite protocol --suite server --require marketplace=L3
 ```
 
-This tier verifies only `isolated-stdio` on Linux x86_64. The test executable attempts to read, write, and create files, spawn processes, and open network sockets; all must be denied. Falling back to plain `stdio` when isolation fails is prohibited. Acceptance does not cover online distribution, publisher identity, or other native tools. See [server isolation rules](../../nuo-server/docs/how-to/isolated-tools.md).
+This tier verifies only `isolated-stdio` on Linux x86_64. The test executable attempts to read, write, and create files, spawn processes, and open network sockets; all must be denied. Falling back to plain `stdio` when isolation fails is prohibited. Acceptance does not cover online distribution, publisher identity, or other native tools. See [server isolation rules](../../nuo-server-local/docs/how-to/isolated-tools.md).
 
 ### Local document retrieval
 

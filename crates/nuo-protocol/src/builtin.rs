@@ -22,7 +22,6 @@ pub enum BuiltinTool {
     Todo,
     SpawnAgent,
     RecallMemory,
-    CodeQuery,
     ToolSearch,
     /// Load one skill's body into the conversation (`use_skill`).
     UseSkill,
@@ -45,7 +44,6 @@ impl BuiltinTool {
         BuiltinTool::Todo,
         BuiltinTool::SpawnAgent,
         BuiltinTool::RecallMemory,
-        BuiltinTool::CodeQuery,
         BuiltinTool::ToolSearch,
         BuiltinTool::UseSkill,
         BuiltinTool::ListSkills,
@@ -66,7 +64,6 @@ impl BuiltinTool {
             Self::Todo => "todo",
             Self::SpawnAgent => "spawn_agent",
             Self::RecallMemory => "recall_memory",
-            Self::CodeQuery => "code_query",
             Self::ToolSearch => "tool_search",
             Self::UseSkill => "use_skill",
             Self::ListSkills => "list_skills",
@@ -91,7 +88,6 @@ impl BuiltinTool {
             Self::Todo => &["todo_write", "todos"],
             Self::SpawnAgent => &["task", "subagent", "delegate"],
             Self::RecallMemory => &["memory", "recall"],
-            Self::CodeQuery => &["outline", "symbols", "ast"],
             Self::ToolSearch => &["search_tools", "find_tools"],
             // Skill loading has no foreign spelling: `@name` in a request is the
             // user-facing mention grammar, not a tool alias.

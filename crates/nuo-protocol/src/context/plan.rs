@@ -62,15 +62,18 @@ pub enum Overflow {
 /// A declared size bound. Token-denominated: bytes answer a transport question,
 /// never a context question (`nuo_protocol::pressure::estimate_bytes`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Budget {
-    pub tokens: usize,
-    pub overflow: Overflow,
+pub enum Budget {
+    /// The entire block must fit within the model's instruction ceiling.
+    /// Excess pressure blocks dispatch and remains visible in previews.
+    Required,
+    /// A local limit with a declared reduction strategy.
+    Bounded { tokens: usize, overflow: Overflow },
 }
 
 impl Budget {
     /// A budget that elides at a file offset.
     pub fn elide_to_file(tokens: usize, path: impl Into<String>) -> Self {
-        Self {
+        Self::Bounded {
             tokens,
             overflow: Overflow::Elide {
                 resume: Resume::File {
@@ -83,7 +86,7 @@ impl Budget {
 
     /// A budget that elides with an operator-visible notice only.
     pub fn elide_to_operator(tokens: usize) -> Self {
-        Self {
+        Self::Bounded {
             tokens,
             overflow: Overflow::Elide {
                 resume: Resume::Operator,
@@ -93,7 +96,7 @@ impl Budget {
 
     /// A budget that replaces the body with a tool-derived index.
     pub fn index_to_tool(tokens: usize, tool: impl Into<String>) -> Self {
-        Self {
+        Self::Bounded {
             tokens,
             overflow: Overflow::Index {
                 resume: Resume::Tool { tool: tool.into() },
@@ -343,6 +346,8 @@ pub struct ContextPlan {
     /// The rendered instruction region.
     pub fixed: Vec<Block>,
     pub fixed_tokens: usize,
+    /// A rejected projection is inspectable but must never be dispatched.
+    pub rejection: Option<String>,
     pub notices: Vec<ContextNotice>,
     pub drift: PrefixDrift,
     /// What [`Self::drift`] was measured against.

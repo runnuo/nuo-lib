@@ -92,7 +92,7 @@ Look for the `run_workflow` call, its result and the `session_init` event's
 `session_id`. The deterministic lookup uses a separate tool allowance. A
 one-task cap lets the planner run but leaves no capacity for review.
 A live model may choose different arguments or replies. The
-[interactive tests](../../../nuo-server/tests/e2e/schedules/workflow/interactive.rs)
+[interactive tests](../../../nuo-server-local/tests/e2e/schedules/workflow/interactive.rs)
 check the actual model requests and the final tool receipt.
 
 ## Run once on a schedule
@@ -121,7 +121,7 @@ max_tasks = 2
 
 Inspect `nuo-server schedule show reorder`. On success, `app.state` contains
 `{"available":17,"target":20,"reorder":3}`. Review the revision, tool count,
-task count and charges. The [scheduled tests](../../../nuo-server/tests/e2e/schedules/workflow/scheduled.rs)
+task count and charges. The [scheduled tests](../../../nuo-server-local/tests/e2e/schedules/workflow/scheduled.rs)
 use an explicit synthetic price card and `max_cost_nano_usd`. At 14 nano-USD
 per model step, a budget of 28 permits both steps and a budget of 14 stops
 after planning. Use prices appropriate to your provider for a live trial.

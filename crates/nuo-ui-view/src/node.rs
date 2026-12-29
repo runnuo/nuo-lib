@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::canvas::{UiCanvas, UiCanvasOp};
 use crate::is_false;
 use crate::primitives::{
     PatchOp, ShellTermination, UiKeyValue, UiListItem, UiTab, UiTerminalLine, UiTone, UiTreeNode,
@@ -164,6 +165,19 @@ pub enum UiNode {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         total: Option<u64>,
     },
+    /// Bounded, pure-data 2D vector canvas rendered natively or off-thread by
+    /// graphical clients and summarized by terminal clients ([ADR-0039]).
+    Canvas {
+        id: String,
+        width: u32,
+        height: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+        #[serde(default)]
+        ops: Vec<UiCanvasOp>,
+    },
     /// Forward-compatible catch-all for node types introduced by newer plugins.
     #[serde(other)]
     Unknown,
@@ -279,164 +293,207 @@ impl UiNode {
         }
     }
 
-    /// Recursively visit every human-visible string in this node subtree.
-    ///
-    /// Traversal stops at [`crate::UI_VIEW_MAX_DEPTH`] so a hostile tree never
-    /// overflows the stack.
-    pub fn visit_text_mut(&mut self, f: &mut impl FnMut(&mut String)) {
-        let mut budget = crate::UI_VIEW_MAX_NODES;
-        self.visit_text_mut_at(f, 1, &mut budget);
+    pub fn canvas(id: impl Into<String>, canvas: UiCanvas) -> Self {
+        canvas.into_node(id)
     }
 
-    fn visit_text_mut_at(
-        &mut self,
-        f: &mut impl FnMut(&mut String),
-        depth: usize,
-        budget: &mut usize,
-    ) {
-        if depth > crate::UI_VIEW_MAX_DEPTH || *budget == 0 {
-            return;
-        }
-        *budget -= 1;
-        match self {
-            Self::Stack { children, .. } => {
-                for child in children {
-                    child.visit_text_mut_at(f, depth + 1, budget);
-                }
+    /// Iteratively visit every human-visible string in this node subtree.
+    ///
+    /// Traversal is bounded by [`crate::UI_VIEW_MAX_DEPTH`],
+    /// [`crate::UI_VIEW_MAX_NODES`], and [`crate::UI_VIEW_MAX_ITEMS`] so a
+    /// hostile tree can never overflow the stack or spin the CPU.
+    pub fn visit_text_mut(&mut self, f: &mut impl FnMut(&mut String)) {
+        let mut stack: Vec<(&mut UiNode, usize)> = vec![(self, 1)];
+        let mut node_budget = crate::UI_VIEW_MAX_NODES;
+        let mut item_budget = crate::UI_VIEW_MAX_ITEMS;
+        while let Some((node, depth)) = stack.pop() {
+            if depth > crate::UI_VIEW_MAX_DEPTH || node_budget == 0 {
+                continue;
             }
-            Self::Section {
-                title,
-                subtitle,
-                children,
-                ..
-            } => {
-                f(title);
-                if let Some(sub) = subtitle {
-                    f(sub);
-                }
-                for child in children {
-                    child.visit_text_mut_at(f, depth + 1, budget);
-                }
-            }
-            Self::Tabs { tabs, .. } => {
-                for tab in tabs {
-                    f(&mut tab.title);
-                    tab.content.visit_text_mut_at(f, depth + 1, budget);
-                }
-            }
-            Self::Text { content, .. } | Self::Markdown { content, .. } => f(content),
-            Self::Badge { label, .. } => f(label),
-            Self::KeyValue { items, .. } => {
-                for kv in items {
-                    f(&mut kv.key);
-                    f(&mut kv.value);
-                }
-            }
-            Self::Code { content, .. } => f(content),
-            Self::Diff {
-                path,
-                old,
-                new,
-                warnings,
-                ..
-            } => {
-                f(path);
-                f(old);
-                f(new);
-                for w in warnings {
-                    f(w);
-                }
-            }
-            Self::Terminal {
-                command,
-                lines,
-                note,
-                ..
-            } => {
-                f(command);
-                for line in lines {
-                    f(&mut line.text);
-                }
-                if let Some(n) = note {
-                    f(n);
-                }
-            }
-            Self::Table {
-                columns,
-                rows,
-                caption,
-                ..
-            } => {
-                for col in columns {
-                    f(col);
-                }
-                for row in rows {
-                    for cell in row {
-                        f(cell);
+            node_budget -= 1;
+            match node {
+                Self::Stack { children, .. } => {
+                    for child in children.iter_mut().rev() {
+                        stack.push((child, depth + 1));
                     }
                 }
-                if let Some(cap) = caption {
-                    f(cap);
-                }
-            }
-            Self::Tree { nodes, caption, .. } => {
-                fn visit_tree(
-                    nodes: &mut [UiTreeNode],
-                    f: &mut impl FnMut(&mut String),
-                    depth: usize,
-                    budget: &mut usize,
-                ) {
-                    if depth > crate::UI_VIEW_MAX_DEPTH || *budget == 0 {
-                        return;
+                Self::Section {
+                    title,
+                    subtitle,
+                    children,
+                    ..
+                } => {
+                    f(title);
+                    if let Some(sub) = subtitle {
+                        f(sub);
                     }
-                    for node in nodes {
-                        if *budget == 0 {
-                            return;
+                    for child in children.iter_mut().rev() {
+                        stack.push((child, depth + 1));
+                    }
+                }
+                Self::Tabs { tabs, .. } => {
+                    for tab in tabs.iter_mut().rev() {
+                        if item_budget == 0 {
+                            break;
                         }
-                        *budget -= 1;
-                        f(&mut node.label);
-                        if let Some(detail) = &mut node.detail {
+                        item_budget -= 1;
+                        f(&mut tab.title);
+                        stack.push((&mut tab.content, depth + 1));
+                    }
+                }
+                Self::Text { content, .. } | Self::Markdown { content, .. } => f(content),
+                Self::Badge { label, .. } => f(label),
+                Self::KeyValue { items, .. } => {
+                    for kv in items {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        f(&mut kv.key);
+                        f(&mut kv.value);
+                    }
+                }
+                Self::Code { content, .. } => f(content),
+                Self::Diff {
+                    path,
+                    old,
+                    new,
+                    warnings,
+                    ..
+                } => {
+                    f(path);
+                    f(old);
+                    f(new);
+                    for w in warnings {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        f(w);
+                    }
+                }
+                Self::Terminal {
+                    command,
+                    lines,
+                    note,
+                    ..
+                } => {
+                    f(command);
+                    for line in lines {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        f(&mut line.text);
+                    }
+                    if let Some(n) = note {
+                        f(n);
+                    }
+                }
+                Self::Table {
+                    columns,
+                    rows,
+                    caption,
+                    ..
+                } => {
+                    for col in columns {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        f(col);
+                    }
+                    'rows: for row in rows {
+                        for cell in row {
+                            if item_budget == 0 {
+                                break 'rows;
+                            }
+                            item_budget -= 1;
+                            f(cell);
+                        }
+                    }
+                    if let Some(cap) = caption {
+                        f(cap);
+                    }
+                }
+                Self::Tree { nodes, caption, .. } => {
+                    let mut pending: Vec<(&mut UiTreeNode, usize)> =
+                        nodes.iter_mut().rev().map(|n| (n, depth + 1)).collect();
+                    while let Some((tree_node, tree_depth)) = pending.pop() {
+                        if tree_depth > crate::UI_VIEW_MAX_DEPTH || item_budget == 0 {
+                            continue;
+                        }
+                        item_budget -= 1;
+                        f(&mut tree_node.label);
+                        if let Some(detail) = &mut tree_node.detail {
                             f(detail);
                         }
-                        visit_tree(&mut node.children, f, depth + 1, budget);
+                        for child in tree_node.children.iter_mut().rev() {
+                            pending.push((child, tree_depth + 1));
+                        }
+                    }
+                    if let Some(cap) = caption {
+                        f(cap);
                     }
                 }
-                visit_tree(nodes, f, depth + 1, budget);
-                if let Some(cap) = caption {
-                    f(cap);
+                Self::List { items, caption, .. } => {
+                    for item in items {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        f(&mut item.label);
+                        if let Some(detail) = &mut item.detail {
+                            f(detail);
+                        }
+                        if let Some(badge) = &mut item.badge {
+                            f(badge);
+                        }
+                        if let Some(intent) = &mut item.intent {
+                            match intent {
+                                crate::UiIntent::OpenUrl { url } => f(url),
+                                crate::UiIntent::OpenFile { path, .. } => f(path),
+                                crate::UiIntent::Copy { text } => f(text),
+                            }
+                        }
+                    }
+                    if let Some(cap) = caption {
+                        f(cap);
+                    }
                 }
-            }
-            Self::List { items, caption, .. } => {
-                for item in items {
-                    f(&mut item.label);
-                    if let Some(detail) = &mut item.detail {
-                        f(detail);
+                Self::Image { mime, alt, .. } => {
+                    f(mime);
+                    if let Some(alt) = alt {
+                        f(alt);
                     }
-                    if let Some(badge) = &mut item.badge {
-                        f(badge);
+                }
+                Self::Progress { message, .. } => {
+                    f(message);
+                }
+                Self::Canvas {
+                    title,
+                    description,
+                    ops,
+                    ..
+                } => {
+                    if let Some(t) = title {
+                        f(t);
                     }
-                    if let Some(intent) = &mut item.intent {
-                        match intent {
-                            crate::UiIntent::OpenUrl { url } => f(url),
-                            crate::UiIntent::OpenFile { path, .. } => f(path),
-                            crate::UiIntent::Copy { text } => f(text),
+                    if let Some(d) = description {
+                        f(d);
+                    }
+                    for op in ops {
+                        if item_budget == 0 {
+                            break;
+                        }
+                        item_budget -= 1;
+                        if let UiCanvasOp::Label { text, .. } = op {
+                            f(text);
                         }
                     }
                 }
-                if let Some(cap) = caption {
-                    f(cap);
-                }
+                Self::Unknown => {}
             }
-            Self::Image { mime, alt, .. } => {
-                f(mime);
-                if let Some(alt) = alt {
-                    f(alt);
-                }
-            }
-            Self::Progress { message, .. } => {
-                f(message);
-            }
-            Self::Unknown => {}
         }
     }
 }

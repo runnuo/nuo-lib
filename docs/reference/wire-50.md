@@ -1,8 +1,8 @@
 # Wire 50 Onboarding Guide
 
-> This page documents a legacy protocol version. For current onboarding steps, see the [Wire 52 Onboarding Guide](wire-52.md).
+> This page documents a legacy protocol version. For current onboarding steps, see the [Wire 54 Onboarding Guide](wire-54.md).
 
-The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes message structures and version requirements. The [server verification guide](../../../nuo-server/docs/reference/wire-protocol.md) provides a standalone WebSocket client example. CLI and Desktop each maintain their own interoperability tests.
+The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes message structures and version requirements. The [server verification guide](../../../nuo-server-local/docs/reference/wire-protocol.md) provides a standalone WebSocket client example. CLI and Desktop each maintain their own interoperability tests.
 
 ## Upgrade boundary
 

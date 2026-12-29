@@ -65,9 +65,12 @@ pub use nuo_protocol::{
     untrusted as untrusted_content, vfs,
 };
 pub use nuo_ui_view::{
-    StackDirection, ToolDisplaySpec, UI_VIEW_SCHEMA_VERSION, UiIntent, UiKeyValue, UiListItem,
-    UiNode, UiTab, UiTerminalLine, UiTone, UiTreeNode, UiView, prettify_tool_name,
-    sanitize_single_line,
+    StackDirection, ToolDisplaySpec, UI_VIEW_MAX_CANVAS_AREA, UI_VIEW_MAX_CANVAS_EXTENT,
+    UI_VIEW_MAX_CANVAS_LABELS, UI_VIEW_MAX_CANVAS_OPS, UI_VIEW_MAX_CANVAS_POINTS,
+    UI_VIEW_MAX_FONT_SIZE, UI_VIEW_MAX_STROKE_WIDTH, UI_VIEW_MIN_FONT_SIZE, UI_VIEW_SCHEMA_VERSION,
+    UiCanvas, UiCanvasOp, UiColor, UiIntent, UiKeyValue, UiListItem, UiNode, UiPoint, UiStroke,
+    UiSurfaceRole, UiTab, UiTerminalLine, UiTextAlign, UiTone, UiTreeNode, UiView,
+    prettify_tool_name, sanitize_single_line,
 };
 
 pub use args::ToolArgs;

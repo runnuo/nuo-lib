@@ -63,7 +63,7 @@ On Unix with sibling development repositories and `cargo-nextest`, run the test 
 
 ```sh
 export NUO_TEST_RAG_EXT="$EXT"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored all --no-tests fail \
   -E 'test(=data_plugins::rag::installed_librarian_combines_glossary_and_authorized_manual)')
 ```

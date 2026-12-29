@@ -11,7 +11,9 @@
 //! This crate is pure data: it depends only on `serde` and knows nothing about
 //! clients, terminal capabilities, themes, or rendering.
 
+mod canvas;
 mod contract;
+pub use canvas::{UiCanvas, UiCanvasOp, UiColor, UiPoint, UiStroke, UiSurfaceRole, UiTextAlign};
 pub use contract::{ToolUi, valid_contract, valid_extension_id};
 mod display;
 mod fixtures;
@@ -28,8 +30,11 @@ pub use primitives::{
     UiTerminalLine, UiTone, UiTreeNode,
 };
 pub use validate::{
-    UI_VIEW_DEGRADED_BYTES, UI_VIEW_MAX_DEPTH, UI_VIEW_MAX_IMAGE_DATA_BYTES, UI_VIEW_MAX_NODES,
-    UI_VIEW_MAX_TEXT_BYTES, UiViewViolation, bounded_fallback,
+    CanvasViolation, UI_VIEW_DEGRADED_BYTES, UI_VIEW_MAX_CANVAS_AREA, UI_VIEW_MAX_CANVAS_EXTENT,
+    UI_VIEW_MAX_CANVAS_LABELS, UI_VIEW_MAX_CANVAS_OPS, UI_VIEW_MAX_CANVAS_POINTS,
+    UI_VIEW_MAX_DEPTH, UI_VIEW_MAX_FONT_SIZE, UI_VIEW_MAX_IMAGE_DATA_BYTES, UI_VIEW_MAX_ITEMS,
+    UI_VIEW_MAX_NODES, UI_VIEW_MAX_STROKE_WIDTH, UI_VIEW_MAX_TABLE_COLUMNS, UI_VIEW_MAX_TEXT_BYTES,
+    UI_VIEW_MIN_FONT_SIZE, UiViewViolation, bounded_fallback,
 };
 pub use view::{UI_VIEW_SCHEMA_VERSION, UiView};
 

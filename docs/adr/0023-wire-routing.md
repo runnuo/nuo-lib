@@ -29,4 +29,4 @@ negative_knowledge: true
 
 Each subscription adds one forwarding task, and routing table size scales linearly with active subscriptions. After disconnect, clients re-handshake and resubscribe without resuming prior generations. Retrying side-effecting operations still requires checking outcomes first.
 
-[Onboarding and verification](../reference/wire-52.md) includes standalone client and isolated daemon tests. Dependency boundaries in this repository are verified by the [local architecture check](../../scripts/check_architecture.py).
+[Onboarding and verification](../reference/wire-54.md) includes standalone client and isolated daemon tests. Dependency boundaries in this repository are verified by the [local architecture check](../../scripts/check_architecture.py).

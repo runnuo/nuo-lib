@@ -71,6 +71,10 @@ pub enum Topic {
     Identity,
     /// How conflicting instructions resolve. The second frame block.
     Precedence,
+    /// The selected agent's full role contract.
+    AgentInstructions,
+    /// Active speaker and participants for a shared conversation.
+    Room,
     /// Which tool to reach for, and when.
     ToolDiscipline,
     /// How to explore an unfamiliar workspace with the admitted tools.
@@ -108,6 +112,8 @@ impl Topic {
     pub const ALL: &'static [Topic] = &[
         Topic::Identity,
         Topic::Precedence,
+        Topic::AgentInstructions,
+        Topic::Room,
         Topic::ToolDiscipline,
         Topic::ExplorationProtocol,
         Topic::Secrets,
@@ -128,6 +134,8 @@ impl Topic {
         match self {
             Self::Identity => "identity",
             Self::Precedence => "precedence",
+            Self::AgentInstructions => "agent_instructions",
+            Self::Room => "room",
             Self::ToolDiscipline => "tool_discipline",
             Self::ExplorationProtocol => "exploration_protocol",
             Self::Secrets => "secrets",
@@ -157,12 +165,11 @@ impl Topic {
 
     /// Where the block sits relative to the stability bands.
     ///
-    /// Identity and the conflict-resolution contract are not "the most stable
-    /// body blocks"; they are what the request *is*, so they lead in topic order
-    /// regardless of how volatile their own bytes are.
+    /// Identity, conflict resolution and the selected role define the request.
+    /// They lead in topic order before any body blocks.
     pub fn position(self) -> Position {
         match self {
-            Self::Identity | Self::Precedence => Position::Frame,
+            Self::Identity | Self::Precedence | Self::AgentInstructions => Position::Frame,
             _ => Position::Body,
         }
     }
@@ -241,11 +248,15 @@ mod tests {
     }
 
     #[test]
-    fn identity_and_precedence_are_the_frame() {
+    fn identity_precedence_and_role_instructions_are_the_frame() {
         assert_eq!(Topic::Identity.position(), Position::Frame);
         assert_eq!(Topic::Precedence.position(), Position::Frame);
         for topic in Topic::ALL {
-            if matches!(topic, Topic::Identity | Topic::Precedence) {
+            if matches!(
+                topic,
+                Topic::Identity | Topic::Precedence | Topic::AgentInstructions
+            ) {
+                assert_eq!(topic.position(), Position::Frame);
                 continue;
             }
             assert_eq!(topic.position(), Position::Body, "{}", topic.label());

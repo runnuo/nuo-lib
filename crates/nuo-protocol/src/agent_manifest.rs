@@ -491,15 +491,15 @@ impl AgentDefinitionManifest {
         self.permissions.requires_admission()
     }
 
-    /// Build the [`AgentIdentity`] from resolved prompt text or name/description.
+    /// Preserve both the public identity and the resolved instructions.
     #[must_use]
     pub fn identity_with_instructions(&self, resolved_instructions: Option<&str>) -> AgentIdentity {
-        if let Some(inst) = resolved_instructions.filter(|s| !s.trim().is_empty()) {
-            AgentIdentity::from_directive(inst.to_string())
-        } else if let Some(desc) = self.description.as_deref().filter(|s| !s.trim().is_empty()) {
-            AgentIdentity::new(self.name.clone(), desc.to_string())
-        } else {
-            AgentIdentity::new(self.name.clone(), "")
+        AgentIdentity {
+            name: self.name.clone(),
+            mission: self.description.clone().unwrap_or_default(),
+            directive: resolved_instructions
+                .filter(|s| !s.trim().is_empty())
+                .map(str::to_owned),
         }
     }
 }
@@ -675,6 +675,26 @@ tools = ["lookup"]
             let mut m: AgentDefinitionManifest = toml::from_str(&base.replace(old, value)).unwrap();
             assert!(m.validate("sec-auditor").is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn role_instructions_preserve_the_identity_and_resume_from_the_frozen_prompt() {
+        let manifest: AgentDefinitionManifest = toml::from_str(&v5_base()).unwrap();
+        let identity = manifest.identity_with_instructions(manifest.instructions.as_deref());
+        assert_eq!(identity.name, manifest.name);
+        assert_eq!(identity.mission, manifest.description.unwrap());
+        assert_eq!(identity.directive, manifest.instructions);
+        let snapshot = crate::ThreadAgentSnapshot::new(manifest.id, manifest.name, identity)
+            .with_instructions(Some("Frozen role prompt".into()));
+        let role = crate::AgentDefinition::from_manifest(&snapshot);
+        assert_eq!(
+            role.identity.directive.as_deref(),
+            Some("Frozen role prompt")
+        );
+        assert_eq!(
+            role.identity.identity_line(),
+            snapshot.identity.identity_line()
+        );
     }
 
     #[test]

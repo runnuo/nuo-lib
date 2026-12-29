@@ -85,16 +85,19 @@ impl AgentIdentity {
         }
     }
 
-    /// Render the opening system-prompt sentence. A `directive` override returns
-    /// it verbatim; otherwise `"You are {name}, {mission}."` when both are set,
-    /// `"You are {name}."` / `"You are {mission}."` when one is set, and the
-    /// empty string when neither is (tests / identity-less agents).
+    /// Standalone role text. The context assembler renders the identity and
+    /// directive as separate sources to preserve their individual budgets.
     pub fn preamble(&self) -> String {
         if let Some(directive) = &self.directive
             && !directive.is_empty()
         {
             return directive.clone();
         }
+        self.identity_line()
+    }
+
+    /// Only the concise introduction, independent of the role instructions.
+    pub fn identity_line(&self) -> String {
         match (self.name.is_empty(), self.mission.is_empty()) {
             (true, true) => String::new(),
             (false, true) => format!("You are {}.", self.name),

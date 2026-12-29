@@ -159,7 +159,11 @@ impl AgentDefinition {
     /// Rehydrate a session's frozen role without consulting an installed
     /// package or re-applying current role defaults to its grants.
     pub fn from_manifest(manifest: &ThreadAgentSnapshot) -> Self {
-        Self::with_identity(manifest.role_id.clone(), manifest.identity.clone())
+        let mut identity = manifest.identity.clone();
+        if let Some(instructions) = &manifest.instructions {
+            identity.directive = Some(instructions.clone());
+        }
+        Self::with_identity(manifest.role_id.clone(), identity)
             .with_display_name(manifest.display_label().to_string())
             .with_tools(
                 ToolSelection::from_allowlist(&manifest.tools)
@@ -343,8 +347,6 @@ impl AgentSelection {
 
     /// Built-in tools admitted for standard developer sessions.
     ///
-    /// AST queries require an installed role that explicitly selects
-    /// `code_query`. A child cannot recover a tool excluded here.
     /// Cross-session episodic dialogue memory (`recall_memory`) is excluded: the
     /// repository workspace, git history, and tests are the authoritative ground truth.
     pub const DEVELOPER_TOOLS: &'static [BuiltinTool] = &[
@@ -451,7 +453,7 @@ mod tests {
     }
 
     #[test]
-    fn developer_role_excludes_ast_code_query_and_recall_memory() {
+    fn developer_role_excludes_recall_memory() {
         let base = AgentIdentity::from_mission("coding assistant");
         let dev = AgentDefinition::from_selection(AgentSelection::Developer, &base);
         let crate::CapabilityScope::Only(names) = &dev.tools.scope else {
@@ -464,10 +466,6 @@ mod tests {
         assert!(names.contains(BuiltinTool::SpawnAgent.as_str()));
         assert!(!names.contains(BuiltinTool::RecallMemory.as_str()));
         assert!(dev.tools.scope.admits_builtin(BuiltinTool::ExecuteCommand));
-        assert!(
-            !dev.tools.scope.admits_builtin(BuiltinTool::CodeQuery),
-            "code_query requires an explicit role grant"
-        );
         assert!(
             !dev.tools.scope.admits_builtin(BuiltinTool::RecallMemory),
             "recall_memory is reserved for conversational/philosophical roles"
@@ -532,11 +530,6 @@ mod tests {
         assert_eq!(
             dev_manifest.builtin_tools(),
             AgentSelection::DEVELOPER_TOOLS
-        );
-        assert!(
-            !dev_manifest
-                .tools
-                .contains(&BuiltinTool::CodeQuery.as_str().to_string())
         );
         assert!(
             dev_manifest.identity.preamble().is_empty(),

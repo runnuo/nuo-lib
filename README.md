@@ -16,7 +16,7 @@ Shared agent business logic lives in the sibling `nuo-agent` workspace. Applicat
 
 | Layer | Crate | Responsibility |
 | --- | --- | --- |
-| Domain & wire protocol | `nuo-protocol` | Core domain models, events, policy vocabulary, model wire vocabulary (`::inference`), and optional Wire 52 codec (`wire` feature) with no dependencies on other `nuo-*` crates |
+| Domain & wire protocol | `nuo-protocol` | Core domain models, events, policy vocabulary, model wire vocabulary (`::inference`), and optional Wire 54 codec (`wire` feature) with no dependencies on other `nuo-*` crates |
 | Tool SDK | `nuo-tool-sdk` | `Tool` trait, argument derive macro (`#[derive(ToolArgs)]`, provided by companion `nuo-tool-macros`), JSON Schema validation, stdio v2 protocol, optional `plugin-runtime`, and tool registry |
 | Model wire | `nuo-model-wire` | Request encoding, response parsing, and HTTP streaming transport for OpenAI, Anthropic, and Google |
 | App SDK | `nuo-app-sdk` | [Application events, actions, and WASM export contract](docs/reference/app-v2.md) |
@@ -24,13 +24,13 @@ Shared agent business logic lives in the sibling `nuo-agent` workspace. Applicat
 | File walking | `nuo-file-walk` | Directory traversal, ignore rules, and path pattern matching |
 | OS primitives | `nuo-host` | Lightweight OS primitives for paths, processes, IPC, locks, and secure files, read-only instance discovery, and optional WebSocket dialing (`websocket` / `clipboard` / `image` / `fs-watcher` enabled on demand via features) |
 
-For onboarding new frontends, see [Wire 52](docs/reference/wire-52.md). Client connections and scheduling are maintained by each application; see [ADR-0022](docs/adr/0022-wire-consumers.md) and [ADR-0023](docs/adr/0023-wire-routing.md).
+For onboarding new frontends, see [Wire 54](docs/reference/wire-54.md). Client connections and scheduling are maintained by each application; see [ADR-0022](docs/adr/0022-wire-consumers.md) and [ADR-0023](docs/adr/0023-wire-routing.md).
 
 ### Compile-time support
 
 `nuo-tool-macros` provides a standalone proc-macro crate for the Tool SDK. Tool execution decisions belong to the executing host, and project asset catalogs and admission belong to the server. The protocol only expresses state and requests shared across boundaries.
 
-Host repositories: `../nuo-server` (headless daemon), `../nuo-cli` (terminal client), `../nuo-desktop` (desktop host). Each plugin lives in its own repository; see [plugin building and verification](https://github.com/runnuo/nuo-server/blob/main/docs/dev/internals/plugins.md).
+Host repositories: `../nuo-server-local` (headless daemon), `../nuo-cli-local` (terminal client), `../nuo-desktop-local` (desktop host). Each plugin lives in its own repository; see [plugin building and verification](https://github.com/runnuo/nuo-server/blob/main/docs/dev/internals/plugins.md).
 
 When creating a new extension repository or choosing a package ID, see the [extension naming conventions](docs/reference/extension-naming.md).
 
@@ -53,6 +53,8 @@ The [async media example](examples/media/README.md) demonstrates submitting imag
 The [realtime voice example](examples/voice/README.md) uses synthetic audio to verify capture consent, bidirectional streaming, interruption, and re-authorization after disconnection.
 The [controlled operation example](examples/computer-use/README.md) demonstrates sharing only designated form controls, approving changes one by one, or taking over mid-session to finish manually.
 
+See [ADR-0041](docs/adr/0041-marketplace-package-ownership.md) for signed catalogs, dependency resolution and reviewed installation. The optional `nuo-host/marketplace` feature implements the common client path for Desktop and CLI.
+
 The [third-party plugin isolation example](examples/marketplace/README.md) demonstrates installing, approving, and upgrading a static calculation tool on Linux x86_64 while verifying that file access, network access, and spawning child processes are all denied.
 
 ## Testing
@@ -65,6 +67,6 @@ cargo test --locked --workspace
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-Runtime assembly, SQLite, plugin hosting, and Provider test fixtures are managed by `../nuo-server`. The engine accesses host capabilities through ports. For real persistence tests, see `nuo-runtime` and `nuo-persistence` in Server.
+Runtime assembly, SQLite, plugin hosting, and Provider test fixtures are managed by `../nuo-server-local`. The engine accesses host capabilities through ports. For real persistence tests, see `nuo-runtime` and `nuo-persistence` in Server.
 
 [Project governance](docs/governance.md)

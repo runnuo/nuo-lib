@@ -471,6 +471,12 @@ pub enum AgentRequest {
     /// updated [`AgentResponse::ThreadContext`] so the permissions manager
     /// modal reflects the now-empty list.
     ClearAllPermissions,
+    /// Change one skill in the live registry and return a fresh ThreadContext.
+    /// Never changes source policy, trust or persistent configuration.
+    ToggleSkill {
+        name: String,
+        enabled: bool,
+    },
     /// Enable or disable a tool for the current session. Disabled tools are
     /// hidden from the model (their schemas are not sent) and rejected if the
     /// model still tries to call them. The harness replies with an updated

@@ -9,7 +9,7 @@
 
 ## Re-run locally
 
-Run from the `nuo-lib` root directory with sibling development workspaces and [Server suite dependencies](../../conformance/README.md#verified-workspace-combination). All six research cases run against a temporary instance, a loopback model, and synthetic materials. The audit workflow uses a separate [offline web tool](../../../nuo-server/tests/e2e/schedules/reader.rs), never accesses the public internet, and needs no real model keys:
+Run from the `nuo-lib` root directory with sibling development workspaces and [Server suite dependencies](../../conformance/README.md#verified-workspace-combination). All six research cases run against a temporary instance, a loopback model, and synthetic materials. The audit workflow uses a separate [offline web tool](../../../nuo-server-local/tests/e2e/schedules/reader.rs), never accesses the public internet, and needs no real model keys:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -67,7 +67,7 @@ scouts = [
 ]
 ```
 
-Run `nuo-server schedule show research` first to confirm `paused`, the roles, and the budget, then set `enabled = true`. Five attempts cover two initial scouts, two reviews, and one synthesis. Re-check `team.board` and `nuo-server schedule inbox`. The correction applies only to the default format and cannot resolve the legacy-format removal month. See [team investigation rules](../../../nuo-server/docs/how-to/scout-teams.md).
+Run `nuo-server schedule show research` first to confirm `paused`, the roles, and the budget, then set `enabled = true`. Five attempts cover two initial scouts, two reviews, and one synthesis. Re-check `team.board` and `nuo-server schedule inbox`. The correction applies only to the default format and cannot resolve the legacy-format removal month. See [team investigation rules](../../../nuo-server-local/docs/how-to/scout-teams.md).
 
 ## Verify both primary sources
 
@@ -103,4 +103,4 @@ Wait for the cycle to settle before inspecting the report. Use a fresh event ID 
 - `conflict` preserves both disagreeing primary texts. Missing tool calls, unverifiable quotes, mismatched sources, or a rejected review yield `unverified`. `--verified-only` export fails if the requested range contains no verified conclusions.
 - If the previous cycle was verified, the question and sources are unchanged, and both pieces of evidence are under 300 seconds old at the start of the new cycle, the workflow first re-reads both pages directly. If both digests are unchanged, it reuses the conclusion once—preserving `evidence_cycle` and `observed_at` without calling the model again. Any page change, question change, or expired reuse window triggers a fresh investigation.
 
-See the [workflow guide](../../../nuo-server/docs/how-to/apps.md#check-the-original-evidence-cycle) for additional controls and history-export rules.
+See the [workflow guide](../../../nuo-server-local/docs/how-to/apps.md#check-the-original-evidence-cycle) for additional controls and history-export rules.

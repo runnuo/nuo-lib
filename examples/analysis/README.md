@@ -65,7 +65,7 @@ On Unix, verify the full end-to-end flow using sibling development repositories,
 
 ```sh
 export NUO_TEST_ANALYSIS_EXT="$work/column-analysis"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored all --no-tests fail \
   -E 'test(=data_plugins::analysis::installed_analyst_computes_mean_from_authorized_summary)')
 ```

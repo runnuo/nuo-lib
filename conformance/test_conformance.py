@@ -71,6 +71,22 @@ class Catalog(unittest.TestCase):
 
 
 class Evidence(unittest.TestCase):
+    def test_workspace_uses_local_hosts_without_redirecting_shared_libraries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp) / "workspace"
+            workspace.mkdir()
+            with patch("conformance.runner.ROOT", workspace / "nuo-lib"):
+                for host in ("nuo-cli", "nuo-server", "nuo-desktop"):
+                    (Path(tmp) / "main" / host).mkdir(parents=True)
+                    self.assertEqual(workspace_path(host), workspace / host)
+                    (workspace / host).mkdir()
+                    self.assertEqual(workspace_path(host), workspace / host)
+                    local = workspace / f"{host}-local"
+                    local.mkdir()
+                    self.assertEqual(workspace_path(host), local)
+                (workspace / "nuo-agent-local").mkdir()
+                self.assertEqual(workspace_path("nuo-agent"), workspace / "nuo-agent")
+
     def test_dependency_evidence_keeps_revisions_but_excludes_urls(self):
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as directory:

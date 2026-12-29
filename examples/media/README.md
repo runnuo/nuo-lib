@@ -78,19 +78,19 @@ The daemon resumes polling already-submitted IDs without resubmitting them. If t
 ## Permissions and limits
 
 - Only local owner IPC can manage media jobs. The server checks the installed plugin digest, explicitly declared model, and owner-authorized API root endpoint, and never follows redirects. Once a plugin change or missing grant is detected, the job can no longer be delivered. Use `revoke` for permanent revocation so an offline remove-and-restore cycle on the grant file cannot silently re-expose a job.
-- Each prompt is limited to 8,192 UTF-8 bytes. Command-line arguments may appear in shell history or process listings; for sensitive prompts, see [submitting from stdin](../../../nuo-cli/docs/reference/commands.md#generating-images-and-videos). While queued, prompts are kept in a private local directory; before dispatch, the server removes plaintext from the job record and keeps only a fingerprint for deduplication.
+- Each prompt is limited to 8,192 UTF-8 bytes. Command-line arguments may appear in shell history or process listings; for sensitive prompts, see [submitting from stdin](../../../nuo-cli-local/docs/reference/commands.md#generating-images-and-videos). While queued, prompts are kept in a private local directory; before dispatch, the server removes plaintext from the job record and keeps only a fingerprint for deduplication.
 - Up to 64 active jobs are allowed. Queued/running jobs expire after 24 hours, and published artifacts are retained for an additional 24 hours. Each artifact is capped at 16 MiB. Expired jobs transition to `expired`. Upstream rejections, malformed responses, or corrupted files transition to `failed`. Job IDs are retained and cannot be reused with different arguments.
-- The [provider interface](../../../nuo-server/docs/how-to/provider-plugins.md#asynchronous-image-and-video-jobs) supports only anonymous HTTP services targeting HTTPS or loopback IP HTTP endpoints. The server validates media containers, while actual playback compatibility must be verified separately.
+- The [provider interface](../../../nuo-server-local/docs/how-to/provider-plugins.md#asynchronous-image-and-video-jobs) supports only anonymous HTTP services targeting HTTPS or loopback IP HTTP endpoints. The server validates media containers, while actual playback compatibility must be verified separately.
 
 ## Run standalone installation tests
 
-Requires sibling `nuo-cli`, `nuo-agent`, and `nuo-server` workspaces. The tests below use an isolated loopback service with fixed image and video fixtures and do not require running the demo service above or installing FFmpeg:
+Requires sibling `nuo-cli-local`, `nuo-agent`, and `nuo-server-local` workspaces. The tests below use an isolated loopback service with fixed image and video fixtures and do not require running the demo service above or installing FFmpeg:
 
 ```sh
 export NUO_TEST_MEDIA_EXT="$(mktemp -d)/studio-media"
 python3 -B examples/media/stage.py "$NUO_TEST_MEDIA_EXT"
 (
-  cd ../nuo-server
+  cd ../nuo-server-local
   cargo nextest run --locked -p nuo-server --test e2e --profile e2e \
     --run-ignored only --no-tests fail --no-fail-fast -E 'test(/^media::/)'
 )

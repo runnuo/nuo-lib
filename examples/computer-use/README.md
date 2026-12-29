@@ -4,7 +4,7 @@ The [Studio Computer](provider.toml) [demo service](demo_service.py) proposes ch
 
 ## Start the demo service
 
-The steps below target Linux. Start both terminals in the `nuo-lib` directory using Wire 52 builds of `nuo` and `nuo-server` from the same build, with both on `PATH`. In the first terminal, create a temporary Python 3.11+ virtual environment and leave the service running:
+The steps below target Linux. Start both terminals in the `nuo-lib` directory using Wire 54 builds of `nuo` and `nuo-server` from the same build, with both on `PATH`. In the first terminal, create a temporary Python 3.11+ virtual environment and leave the service running:
 
 ```sh
 demo=$(mktemp -d)
@@ -74,11 +74,11 @@ Takeover disconnects the provider and invalidates any pending approval so only t
 - To verify revocation, remove this temporary instance's `computer.toml` from another terminal while waiting on an approval and confirm that the session terminates. Sharing again requires re-granting authorization. Revocation cannot retract fields that were already sent.
 - When finished, press Ctrl+C in the first terminal and run `kill -TERM "$server_pid"` in the second terminal to stop the demo daemon.
 
-See [CLI options](../../../nuo-cli/docs/reference/commands.md#controlled-computer-use), [Wire 52 integration](../../docs/reference/wire-52.md), and [provider interface](../../../nuo-server/docs/how-to/provider-plugins.md#controlled-computer-use).
+See [CLI options](../../../nuo-cli-local/docs/reference/commands.md#controlled-computer-use), [Wire 54 integration](../../docs/reference/wire-54.md), and [provider interface](../../../nuo-server-local/docs/how-to/provider-plugins.md#controlled-computer-use).
 
 ## Standalone plugin acceptance
 
-The command below uses a real daemon and an in-test loopback service. It requires sibling workspaces `nuo-server`, `nuo-agent`, and `nuo-cli`, and does not require running the Python demo service above:
+The command below uses a real daemon and an in-test loopback service. It requires sibling workspaces `nuo-server-local`, `nuo-agent`, and `nuo-cli-local`, and does not require running the Python demo service above:
 
 ```sh
 python3 -B -m conformance --suite protocol --suite server --suite cli --require computer-use=L3

@@ -65,7 +65,7 @@ The [SDK tests](../../crates/nuo-tool-sdk/tests/handbook_search.rs) exercise the
 ```sh
 cargo test --locked -p nuo-tool-sdk --test handbook_search
 export NUO_TEST_LOCAL_SEARCH_EXT="$EXT"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail \
   -E 'test(/^data_plugins::local_search::/)')
 ```

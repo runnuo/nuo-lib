@@ -101,6 +101,21 @@ pub const CONFORMANCE_FIXTURES: &[&str] = &[
         "total": 10
       },
       {
+        "type": "canvas",
+        "id": "chart",
+        "width": 320,
+        "height": 140,
+        "title": "Latency (ms)",
+        "description": "P50 and P99 trend",
+        "ops": [
+          {"op": "rect", "x": 0.0, "y": 0.0, "w": 320.0, "h": 140.0, "radius": 8.0, "fill": {"kind": "surface", "role": "panel"}},
+          {"op": "line", "x1": 24.0, "y1": 110.0, "x2": 296.0, "y2": 110.0, "stroke": {"color": {"kind": "surface", "role": "border"}, "width": 1.0}},
+          {"op": "polyline", "points": [{"x": 24.0, "y": 90.0}, {"x": 160.0, "y": 54.0}, {"x": 296.0, "y": 38.0}], "stroke": {"color": {"kind": "tone", "tone": "accent"}, "width": 2.0}},
+          {"op": "circle", "cx": 296.0, "cy": 38.0, "r": 4.0, "fill": {"kind": "tone", "tone": "success"}},
+          {"op": "label", "x": 16.0, "y": 14.0, "text": "P99 38ms", "size": 12.0, "color": {"kind": "tone", "tone": "default"}, "mono": true}
+        ]
+      },
+      {
         "type": "tabs",
         "id": "tabs",
         "tabs": [{"id": "tab1", "title": "One", "content": {"type": "text", "id": "tt", "content": "inside"}}]

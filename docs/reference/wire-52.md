@@ -1,6 +1,8 @@
 # Wire 52 Onboarding Guide
 
-The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes frame formats and message structures. The [server onboarding guide](../../../nuo-server/docs/reference/wire-protocol.md) provides a standalone WebSocket verification procedure. Controlled forms and voice each use dedicated local owner IPC connections.
+> This page describes a previous version. See the [Wire 54 guide](wire-54.md) for current clients.
+
+The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes frame formats and message structures. The [server onboarding guide](../../../nuo-server-local/docs/reference/wire-protocol.md) provides a standalone WebSocket verification procedure. Controlled forms and voice each use dedicated local owner IPC connections.
 
 ## Upgrading from Wire 51
 
@@ -122,7 +124,7 @@ The user may send `finish`. On normal completion—including when the provider f
 {"type":"Computer","request":{"action":"finish"}}
 ```
 
-See the [form contract](../../crates/nuo-protocol/src/computer.rs), the [standalone example](../../examples/computer-use/README.md), and the [provider interface](../../../nuo-server/docs/how-to/provider-plugins.md#controlled-computer-use).
+See the [form contract](../../crates/nuo-protocol/src/computer.rs), the [standalone example](../../examples/computer-use/README.md), and the [provider interface](../../../nuo-server-local/docs/how-to/provider-plugins.md#controlled-computer-use).
 
 ## Bidirectional voice
 
@@ -162,7 +164,7 @@ For example, after finishing playback of the first frame, the client sends:
 - On user interruption, immediately stop capture and playback, discard unplayed buffered audio, and send `interrupt`. To cancel the entire session, send `cancel`. Both end the voice session on the current connection with terminal events `interrupted` and `cancelled`, respectively. Release devices without waiting for server confirmation.
 - On error, revoked authorization, timeout, or disconnect, release capture and playback resources and discard all in-flight frames. The next session requires fresh consent and format negotiation. Never automatically replay audio.
 
-See the [voice contract](../../crates/nuo-protocol/src/voice.rs) for message definitions and validators. Use the [loopback example](../../examples/voice/README.md) to test capture and playback flows. For messages between server and upstream, see the [streaming voice provider interface](../../../nuo-server/docs/how-to/provider-plugins.md#streaming-voice).
+See the [voice contract](../../crates/nuo-protocol/src/voice.rs) for message definitions and validators. Use the [loopback example](../../examples/voice/README.md) to test capture and playback flows. For messages between server and upstream, see the [streaming voice provider interface](../../../nuo-server-local/docs/how-to/provider-plugins.md#streaming-voice).
 
 ## Threads and monitoring
 

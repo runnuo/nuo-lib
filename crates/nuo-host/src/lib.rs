@@ -30,6 +30,8 @@ pub mod ipc;
 pub mod isolated_tool;
 pub mod knowledge;
 pub mod lock;
+#[cfg(feature = "marketplace")]
+pub mod marketplace;
 pub mod paths;
 pub mod process;
 pub mod secure_file;

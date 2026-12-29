@@ -109,7 +109,7 @@ fn replays_unsigned_assistant_turn_tool_results_with_skip_thought_signature_vali
     };
     let kept_call = nuo_protocol::ToolCall {
         id: "toolu_vrtx_01KeptSignature".to_string(),
-        name: "code_query".to_string(),
+        name: "search_text".to_string(),
         arguments: "{}".to_string(),
     };
     // Turn 1 keeps its signature material; turn 2 lost provider_meta.

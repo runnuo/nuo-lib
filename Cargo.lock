@@ -1566,7 +1566,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-conformance"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "nuo-app-sdk",
  "nuo-protocol",
@@ -1577,7 +1577,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-file-walk"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "ignore",
  "tempfile",
@@ -1585,7 +1585,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-host"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "arboard",
  "base64",
@@ -1595,6 +1595,8 @@ dependencies = [
  "netune",
  "notify",
  "nuo-protocol",
+ "ring",
+ "semver",
  "serde",
  "serde_json",
  "sha2",
@@ -1602,13 +1604,14 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+ "url",
  "uuid",
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "nuo-model-wire"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "bytes",
@@ -1632,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-protocol"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "base64",
@@ -1658,7 +1661,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-provider-sdk"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -1666,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-tool-macros"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1676,7 +1679,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-tool-sdk"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "futures",
@@ -1700,7 +1703,7 @@ dependencies = [
 
 [[package]]
 name = "nuo-ui-view"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "serde",
  "serde_json",

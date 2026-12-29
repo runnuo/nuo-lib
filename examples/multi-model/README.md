@@ -4,20 +4,20 @@
 
 ## Try it on loopback services first
 
-Run from the `nuo-lib` root directory. Requires sibling checkouts of `nuo-server`, `nuo-cli`, and `nuo-agent`, plus configured local build dependencies. The staging script writes the workflow package only into a new directory:
+Run from the `nuo-lib` root directory. Requires sibling checkouts of `nuo-server-local`, `nuo-cli-local`, and `nuo-agent`, plus configured local build dependencies. The staging script writes the workflow package only into a new directory:
 
 ```sh
 export NUO_TEST_MULTI_MODEL_EXT="$(mktemp -d)/dual-review"
 python3 -B examples/multi-model/stage.py "$NUO_TEST_MULTI_MODEL_EXT"
 (
-  cd ../nuo-server
+  cd ../nuo-server-local
   cargo nextest run --locked -p nuo-server --test e2e --profile e2e \
     --run-ignored only --no-tests fail --no-fail-fast \
     -E 'test(schedules::app::multi_model::)'
 )
 ```
 
-The [three process tests](../../../nuo-server/tests/e2e/schedules/app/multi_model.rs) install the package into an isolated instance with a parent session, two model services, and a separate default service. Tests use mock keys and synthetic pricing, with each successful reply reporting 5 input tokens and 1 output token:
+The [three process tests](../../../nuo-server-local/tests/e2e/schedules/app/multi_model.rs) install the package into an isolated instance with a parent session, two model services, and a separate default service. Tests use mock keys and synthetic pricing, with each successful reply reporting 5 input tokens and 1 output token:
 
 | Case | Primary connection calls | Review connection calls | Workflow charge |
 | --- | ---: | ---: | --- |

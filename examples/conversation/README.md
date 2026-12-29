@@ -102,7 +102,7 @@ wait "$server_pid"
 
 ## Re-run automated acceptance
 
-Return to the `nuo-lib` root directory to run the conformance suite. Requires sibling checkouts of `nuo-agent`, `nuo-server`, and `nuo-cli` along with the [conformance toolchain requirements](../../conformance/README.md). The [process tests](../../../nuo-server/tests/e2e/conversation.rs) launch an isolated instance and their own loopback service, so you do not need to start the Python service manually. Acceptance covers the host conversation flow and does not evaluate commercial model quality.
+Return to the `nuo-lib` root directory to run the conformance suite. Requires sibling checkouts of `nuo-agent`, `nuo-server-local`, and `nuo-cli-local` along with the [conformance toolchain requirements](../../conformance/README.md). The [process tests](../../../nuo-server-local/tests/e2e/conversation.rs) launch an isolated instance and their own loopback service, so you do not need to start the Python service manually. Acceptance covers the host conversation flow and does not evaluate commercial model quality.
 
 ```sh
 python3 -B -m conformance --suite protocol --suite server --require conversation=L3

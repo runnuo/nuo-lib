@@ -4,13 +4,13 @@
 
 ## Run automated acceptance directly
 
-Run from the `nuo-lib` directory. Requires sibling checkouts of `nuo-agent`, `nuo-server`, and `nuo-cli`, along with the [conformance toolchain](../../conformance/README.md). This instance currently requires Linux x86_64, a C toolchain supporting `cc -static`, Bubblewrap, unprivileged user namespaces, and seccomp. Development verification used Bubblewrap 0.11.2. L3 cannot be reached without these isolation prerequisites:
+Run from the `nuo-lib` directory. Requires sibling checkouts of `nuo-agent`, `nuo-server-local`, and `nuo-cli-local`, along with the [conformance toolchain](../../conformance/README.md). This instance currently requires Linux x86_64, a C toolchain supporting `cc -static`, Bubblewrap, unprivileged user namespaces, and seccomp. Development verification used Bubblewrap 0.11.2. L3 cannot be reached without these isolation prerequisites:
 
 ```sh
 python3 -B -m conformance --suite protocol --suite server --require marketplace=L3
 ```
 
-The [four process tests](../../../nuo-server/tests/e2e/marketplace.rs) install the tool, configure a `^1` version constraint for a test role, and invoke the tool through a loopback model. After a restart, it still computes `6 × 7 = 42`. The remaining tests cover initial approval, revocation before invocation, binary replacement, revocation after tampering, rejecting incompatible upgrades while keeping the previous version, and re-approval after compatible upgrades. No model keys are required.
+The [four process tests](../../../nuo-server-local/tests/e2e/marketplace.rs) install the tool, configure a `^1` version constraint for a test role, and invoke the tool through a loopback model. After a restart, it still computes `6 × 7 = 42`. The remaining tests cover initial approval, revocation before invocation, binary replacement, revocation after tampering, rejecting incompatible upgrades while keeping the previous version, and re-approval after compatible upgrades. No model keys are required.
 
 ## Manually inspect installation and authorization
 
@@ -63,4 +63,4 @@ kill -TERM "$server_pid"
 
 This example verifies installing, executing, and upgrading a local third-party static tool. The tool receives only explicit arguments and returns bounded text. Arguments may still contain sensitive data, and both tool descriptions and outputs must be treated as external input. This sample parses only the compact JSON required for testing; general plugins should use a full JSON parser.
 
-Plain `stdio` tools still run under the host account. This verification does not cover plain `stdio` tools, online marketplaces, signatures, or publisher identity authentication. See [server isolation rules](../../../nuo-server/docs/how-to/isolated-tools.md) and the [manifest contract](../../crates/nuo-protocol/src/plugin/isolated.rs).
+Plain `stdio` tools still run under the host account. This verification does not cover plain `stdio` tools, online marketplaces, signatures, or publisher identity authentication. See [server isolation rules](../../../nuo-server-local/docs/how-to/isolated-tools.md) and the [manifest contract](../../crates/nuo-protocol/src/plugin/isolated.rs).

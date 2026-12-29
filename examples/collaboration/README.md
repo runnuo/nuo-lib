@@ -28,10 +28,10 @@ instances with a loopback model. No provider credentials are needed.
 python3 -B -m conformance --suite contracts --suite agent --suite server --require collaboration=L3
 ```
 
-The [handoff tests](../../../nuo-server/tests/e2e/collaboration/review.rs)
+The [handoff tests](../../../nuo-server-local/tests/e2e/collaboration/review.rs)
 inspect the actual model requests and tool receipts. They also try a call
 without a delegation grant and revoke a tool after the planner receives its
-schema. The [queue tests](../../../nuo-server/tests/e2e/collaboration/queue.rs)
+schema. The [queue tests](../../../nuo-server-local/tests/e2e/collaboration/queue.rs)
 keep the only child slot busy, then revoke the reviewer or change its files.
 Neither case should send the reviewer a request. Re-approval allows a fresh
 request without replaying the denied one.

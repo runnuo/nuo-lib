@@ -127,7 +127,7 @@ impl TrustDomain {
             Self::UserAssets => "~/.config/nuo-server/agent.toml",
             Self::ExWorkspace => ".nuo/config.toml",
             Self::Mcp => ".nuo/mcp.json",
-            Self::Skills => ".nuo/skills/",
+            Self::Skills => ".nuo/skills/ and .agents/skills/",
             Self::Hooks => ".nuo/hooks/",
             Self::Instructions => "Project instructions",
         }

@@ -19,7 +19,7 @@ Use the [sibling development checkouts](../../conformance/README.md), Rust with 
 pkg="$(mktemp -d)/release-watch"
 python3 -B examples/autonomy/stage.py "$pkg"
 export NUO_TEST_AUTONOMY_EXT="$pkg"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail -E 'test(/^schedules::autonomy::/)')
 ```
 

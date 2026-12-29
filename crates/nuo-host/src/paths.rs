@@ -563,6 +563,24 @@ impl Dirs {
         self.data_dir.join("skills")
     }
 
+    /// Home used for interoperable skill directories. Explicit Nuo instances
+    /// and isolated test profiles must never reach into the real user's home.
+    pub fn shared_skills_home(&self) -> Option<PathBuf> {
+        if let Some(home) = nuo_home() {
+            return Some(home);
+        }
+        #[cfg(any(test, feature = "test-path-override"))]
+        if DEFAULT.get().is_none() || TEST_OVERRIDE.read().ok()?.is_some() {
+            return Some(self.data_dir.clone());
+        }
+        home_dir().filter(|home| home.is_absolute())
+    }
+
+    /// Managed skill receipts are private state, outside every skill tree.
+    pub fn skill_receipts_dir(&self) -> PathBuf {
+        self.state_dir.join("skill-receipts")
+    }
+
     /// Cached remote skills (`$XDG_CACHE_HOME/nuo-server/skills/remote`). Safe to
     /// delete; repopulated on next `fetch_remote_repo`.
     pub fn remote_skills_cache(&self) -> PathBuf {

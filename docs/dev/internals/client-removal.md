@@ -1,6 +1,6 @@
 # Responsibility split after removing `nuo-client`
 
-2026-12-20 · Implemented; the following is a historical handoff record. For current ownership, compatibility, and test entry points, see [ADR-0022](../../adr/0022-wire-consumers.md), [ADR-0023](../../adr/0023-wire-routing.md), and [Wire 52](../../reference/wire-52.md). The old crate has been deleted; the legacy commands below are preserved only to explain the migration baseline.
+2026-12-20 · Implemented; the following is a historical handoff record. For current ownership, compatibility, and test entry points, see [ADR-0022](../../adr/0022-wire-consumers.md), [ADR-0023](../../adr/0023-wire-routing.md), and [Wire 54](../../reference/wire-54.md). The old crate has been deleted; the legacy commands below are preserved only to explain the migration baseline.
 
 ## Migration goal
 
@@ -18,7 +18,7 @@ Paths are relative to the pre-migration shared workspace root.
 | Remote targets | `POSTURE_OVERRIDE` was process-global state. Pass interaction posture as a per-connection `Hello` parameter so two connections in the same process do not interfere. |
 | [Client discovery](../../../crates/nuo-host/src/discovery.rs) and server discovery | At handoff, the two files were byte-for-byte identical. Clients only need reading; publishing, leases, and conditional cleanup belong to the server. |
 | CLI | Re-exported via `pub use nuo_client::transport`; callers heavily used `client::` and `transport::` aliases. Check interactive sessions, non-interactive execution, status monitoring, and diagnostics. |
-| [Desktop](../../../../nuo-desktop/src/backend/mod.rs) | Directly destructured `ServerLink`, using `ClientTarget`, `ClientOutbound`, subscription events, and control replies. Keep local and remote connections without making Desktop depend on CLI. |
+| [Desktop](../../../../nuo-desktop-local/src/backend/mod.rs) | Directly destructured `ServerLink`, using `ClientTarget`, `ClientOutbound`, subscription events, and control replies. Keep local and remote connections without making Desktop depend on CLI. |
 | Server admin commands | Operated on running instances via discovery and `control_with_reply`. After migration, continue using owner local IPC and forbid directly mutating a running instance's plugin state. |
 
 ## Evaluation gates

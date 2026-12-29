@@ -248,11 +248,6 @@ fn debug_profile_admits_read_and_command_but_excludes_writes_and_recursion() {
     assert!(
         SubAgentProfile::DEBUG
             .tool_policy
-            .admits(&make("code_query"))
-    );
-    assert!(
-        SubAgentProfile::DEBUG
-            .tool_policy
             .admits(&make("execute_command"))
     );
     assert!(
@@ -342,7 +337,6 @@ fn role_task_intersects_model_role_host_and_runtime_grants() {
             "find_files",
             "execute_command",
             "todo",
-            "code_query",
         ]));
     let template = SpawnTemplate::from_definition(role);
     let selected = template.resolve_tools(
@@ -356,7 +350,6 @@ fn role_task_intersects_model_role_host_and_runtime_grants() {
             "find_files",
             "execute_command",
             "todo",
-            "code_query",
         ]),
     );
     assert_eq!(

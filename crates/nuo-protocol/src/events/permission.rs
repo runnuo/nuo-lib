@@ -114,18 +114,55 @@ pub struct SkillInfo {
     pub tags: Vec<String>,
     #[serde(default)]
     pub quarantined: bool,
+    /// Only this live session's override is preventing use.
+    pub session_disabled: bool,
+    /// Source policy, independent of the effective enabled state.
+    pub allow_implicit_invocation: bool,
 }
 
-/// One MCP server, shown in the modal's MCP pane. The connection tri-state
-/// (connected / disabled / failed) is unpacked from
-/// the server connection status so the DTO stays decoupled from the
-/// enum, and `tool_names` carries the per-server tool list that the hint bar
-/// collapses to a mere count.
+/// Owner-only plain text. Never included in broadcast snapshots.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkillPreview {
+    pub name: String,
+    pub body: String,
+    pub truncated: bool,
+}
+
+impl std::fmt::Debug for SkillPreview {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SkillPreview")
+            .field("truncated", &self.truncated)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A connector can publish one outcome at a time. A failure is a closed
+/// category because transport diagnostics can contain credentials.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
+#[serde(rename_all = "snake_case")]
+pub enum McpConnectionFailure {
+    #[error("MCP server is quarantined or changed. Review its trust settings.")]
+    TrustRequired,
+    #[error("connection timed out")]
+    Timeout,
+    #[error("connection failed")]
+    Unavailable,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum McpServerState {
+    Connecting,
+    Connected,
+    Disabled,
+    Failed(McpConnectionFailure),
+}
+
+/// The tool names are those admitted to this thread. Use the publisher in
+/// ToolInfo.source to associate their descriptions and session settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct McpServerInfo {
     pub name: String,
-    pub connected: bool,
-    pub disabled: bool,
-    pub failure: Option<String>,
+    pub state: McpServerState,
     pub tool_names: Vec<String>,
 }

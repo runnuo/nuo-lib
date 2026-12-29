@@ -4,13 +4,13 @@ The [guide role](agents/guide/agent.toml) uses a user-configured `handbook` serv
 
 ## Automated verification
 
-Run from the `nuo-lib` root directory. The process test requires Unix, Python 3.11+, the repository-specified Rust toolchain, `cargo-nextest`, and sibling development checkouts of `nuo-server`, `nuo-agent`, and `nuo-cli`. The loopback model needs no external keys:
+Run from the `nuo-lib` root directory. The process test requires Unix, Python 3.11+, the repository-specified Rust toolchain, `cargo-nextest`, and sibling development checkouts of `nuo-server-local`, `nuo-agent`, and `nuo-cli-local`. The loopback model needs no external keys:
 
 ```sh
 work=$(mktemp -d)
 export NUO_TEST_MCP_EXT="$work/mcp-handbook"
 python3 -B examples/mcp/stage.py "$NUO_TEST_MCP_EXT"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail \
   -E 'test(=mcp::installed_guide_observes_scoped_resources_and_prompts)')
 ```

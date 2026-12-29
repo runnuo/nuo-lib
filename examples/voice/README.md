@@ -4,7 +4,7 @@
 
 ## Start the loopback service
 
-The commands below target Linux and run from the `nuo-lib` directory. Use Wire 52 builds of `nuo` and `nuo-server` from the same build, with both on `PATH`. In the first terminal, launch the demo service inside a temporary Python 3.11+ virtual environment (not needed if you only run plugin acceptance):
+The commands below target Linux and run from the `nuo-lib` directory. Use Wire 54 builds of `nuo` and `nuo-server` from the same build, with both on `PATH`. In the first terminal, launch the demo service inside a temporary Python 3.11+ virtual environment (not needed if you only run plugin acceptance):
 
 ```sh
 demo=$(mktemp -d)
@@ -61,11 +61,11 @@ head -c 1920 "$input" | cmp - "$NUO_HOME/short.pcm"
 - Delete this instance's `voice.toml` to test revocation. The daemon rechecks grants and the installed plugin revision before forwarding frames and periodically during an active session, closing both sides upon revocation. Starting a new session requires re-authorization, fresh consent, and format negotiation; undelivered audio from the prior session is never replayed.
 - Stop the service in the first terminal or terminate the daemon to test disconnection. Restart both services and run again with a new output path. When finished, press Ctrl+C in the first terminal and run `kill -TERM "$server_pid"` in the second terminal to stop this instance.
 
-See [CLI options](../../../nuo-cli/docs/reference/commands.md#streaming-voice), [Wire 52 integration](../../docs/reference/wire-52.md), and [provider messages and limits](../../../nuo-server/docs/how-to/provider-plugins.md#streaming-voice).
+See [CLI options](../../../nuo-cli-local/docs/reference/commands.md#streaming-voice), [Wire 54 integration](../../docs/reference/wire-54.md), and [provider messages and limits](../../../nuo-server-local/docs/how-to/provider-plugins.md#streaming-voice).
 
 ## Re-run standalone plugin acceptance
 
-The command below uses a real daemon and an in-test loopback service. It requires sibling checkouts of `nuo-server`, `nuo-agent`, and `nuo-cli`, and does not require the Python demo service above:
+The command below uses a real daemon and an in-test loopback service. It requires sibling checkouts of `nuo-server-local`, `nuo-agent`, and `nuo-cli-local`, and does not require the Python demo service above:
 
 ```sh
 python3 -B -m conformance --suite protocol --suite server --suite cli --require voice=L3

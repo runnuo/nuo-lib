@@ -42,3 +42,6 @@ See [ADR-0029](0029-local-retrieval-contract.md) for the local retrieval contrac
 | [ADR-0036](0036-extension-member-binding.md) | Bind extension members at activation | Accepted | 2026-12-25 |
 | [ADR-0037](0037-delegated-tools-and-workflow-data.md) | Delegated read tools and structured workflow results | Accepted | 2026-12-26 |
 | [ADR-0038](0038-durable-workflow-decisions.md) | Durable workflow decisions and effect receipts | Accepted | 2026-12-26 |
+| [ADR-0039](0039-bounded-canvas-and-declarative-stage-contract.md) | Bounded Canvas primitive, complete container budgets, and declarative stage contract | Accepted | 2026-12-29 |
+| [ADR-0040](0040-canvas-tool-and-designer-role.md) | Canvas tool extension (`canvas`) and declarative designer role (`designer`) | Accepted | 2026-12-29 |
+| [ADR-0041](0041-marketplace-package-ownership.md) | Marketplace package ownership and reviewed installation | Accepted | 2026-12-29 |

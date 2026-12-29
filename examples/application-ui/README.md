@@ -66,7 +66,7 @@ Keep the environment variable set above and run in a Unix environment configured
 The tests create their own temporary instance and do not require the manual installation steps above:
 
 ```sh
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail -E 'test(schedules::app::form::)')
 ```
 

@@ -19,7 +19,7 @@ From `nuo-lib`, use [sibling development workspaces](../../conformance/README.md
 pkg="$(mktemp -d)/inventory-relay"
 python3 -B examples/events/stage.py "$pkg"
 export NUO_TEST_EVENTS_EXT="$pkg"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail -E 'test(/^schedules::events::/)')
 ```
 
@@ -110,4 +110,4 @@ The repeated ID returns `accepted=false` with the latest token. The new ID reque
 - `schedule ack` advances the owner's read position for real retained alerts. It cannot hide newer alerts, advance a follower's cursor or undo an earlier claim.
 - Subscriptions require tracking, the same session and live grants along the chain. If the selected findings change during a check, the host discards its stale result. Already dispatched work can still incur charges.
 
-See [change inputs](../../docs/reference/app-v2.md#optional-change-input) and the [server guide](../../../nuo-server/docs/how-to/scout-events.md) for the host contract.
+See [change inputs](../../docs/reference/app-v2.md#optional-change-input) and the [server guide](../../../nuo-server-local/docs/how-to/scout-events.md) for the host contract.

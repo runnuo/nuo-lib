@@ -1,5 +1,5 @@
 //! Pure bottom-layer domain types, session events, model wire vocabulary,
-//! and optional Wire 52 transport framing (`wire` feature) for Nuo.
+//! and optional Wire 54 transport framing (`wire` feature) for Nuo.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 use serde::{Deserialize, Serialize};
@@ -205,14 +205,15 @@ pub mod events;
 pub use events::{
     AgentEvent, AgentNotice, AgentOp, AgentRequest, AgentResponse, CatalogSyncFailure,
     ConnectStatus, ConnectionTemplateSpec, ContextTokenSnapshot, ContextTokenSource, EventClass,
-    HarnessSnapshot, ImagePause, LoopStatus, McpServerInfo, ModelInfo, NoticeSeverity,
-    NoticeSource, PermissionDecision, PermissionRequest, PermissionRuleInfo, PluginConfigUpdate,
-    PluginSecretUpdate, PrepareStage, ProviderModelInfo, ProviderPickerRow, ProviderPickerSnapshot,
-    QueueMode, QueuedMessage, RetryPoint, RoundEvent, RoundInterrupt, RoundInterruptReason,
-    RoundScope, RoundSummary, SkillInfo, StateDelta, StdinReply, StdinRequest, SubagentEvent,
-    ThreadContextSnapshot, ThreadDetail, ThreadOrigin, ThreadOverview, ThreadPhase,
-    ThreadPhaseUpdate, ThreadSnapshot, ToolInfo, TrustDecision, TurnContext, UserQuestion,
-    UserQuestionOption, UserQuestionReply, UserQuestionRequest,
+    HarnessSnapshot, ImagePause, LoopStatus, McpConnectionFailure, McpServerInfo, McpServerState,
+    ModelInfo, NoticeSeverity, NoticeSource, PermissionDecision, PermissionRequest,
+    PermissionRuleInfo, PluginConfigUpdate, PluginSecretUpdate, PrepareStage, ProviderModelInfo,
+    ProviderPickerRow, ProviderPickerSnapshot, QueueMode, QueuedMessage, RetryPoint, RoundEvent,
+    RoundInterrupt, RoundInterruptReason, RoundScope, RoundSummary, SkillInfo, SkillPreview,
+    StateDelta, StdinReply, StdinRequest, SubagentEvent, ThreadContextSnapshot, ThreadDetail,
+    ThreadOrigin, ThreadOverview, ThreadPhase, ThreadPhaseUpdate, ThreadSnapshot, ToolInfo,
+    TrustDecision, TurnContext, UserQuestion, UserQuestionOption, UserQuestionReply,
+    UserQuestionRequest,
 };
 pub mod agent_definition;
 pub mod agent_relation;
@@ -367,6 +368,11 @@ pub use provider_plugin::{
 pub mod agent_manifest;
 pub mod extension;
 pub mod extension_contract;
+pub mod package;
+pub use package::{
+    BundleReceipt, BundleRequest, PackageBundle, PackageKind, PackageMembers, SkillInstallTarget,
+    SkillPackagePlan, SkillPackageRequest,
+};
 pub mod plugin;
 pub use agent_manifest::{
     AGENT_DEFINITION_SCHEMA_VERSION, AgentCapabilities, AgentDefinitionManifest, AgentDependencies,
@@ -487,7 +493,9 @@ pub use plugin::{
 /// audio session per connection, independent of chat transcripts.
 /// 52: Dedicated owner IPC for scoped computer observations, one-use
 /// approvals and a terminal transfer to manual control.
-pub const PROTOCOL_VERSION: u32 = 52;
+/// 53: Session skill policy and toggles, private previews and typed MCP status.
+/// 54: owner-reviewed skill packages, bundle receipts and conditional plugin changes.
+pub const PROTOCOL_VERSION: u32 = 54;
 
 /// Initial options and postures when creating a thread.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -572,6 +580,20 @@ pub enum ThreadTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "verb", rename_all = "snake_case")]
 pub enum ControlRequest {
+    /// Local owner only. Package management is separate from session skill selection.
+    ManageSkillPackage {
+        request: SkillPackageRequest,
+    },
+    /// Keep a local record of the reviewed package set. Never grants capabilities.
+    ManageBundle {
+        request: BundleRequest,
+    },
+    /// Private reply for a subscribed local owner. The server resolves the
+    /// name from the live session and returns a JSON-encoded [SkillPreview].
+    PreviewSkill {
+        thread_id: String,
+        name: String,
+    },
     /// Local owner administration. Reject before dispatch on other transports.
     ManageKnowledge {
         request: Box<knowledge::Request>,
@@ -597,6 +619,15 @@ pub enum ControlRequest {
     },
     InvokeExtension {
         invocation: plugin::bundle::Invocation,
+    },
+    /// Compare and apply a reviewed native plugin under the owner lifecycle lock.
+    ApplyReviewedPlugin {
+        kind: PluginKind,
+        id: String,
+        source: Option<String>,
+        digest: String,
+        previous_digest: Option<String>,
+        previous_admission: Option<PluginAdmission>,
     },
     InstallPlugin {
         source: String,

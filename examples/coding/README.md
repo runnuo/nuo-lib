@@ -11,7 +11,7 @@ cargo test --locked -p nuo-tool-sdk --test checked_edit
 work=$(mktemp -d)
 export NUO_TEST_CODING_EXT="$work/checked-coding"
 python3 -B examples/coding/stage.py "$NUO_TEST_CODING_EXT"
-(cd ../nuo-server && cargo nextest run --locked -p nuo-server --test e2e \
+(cd ../nuo-server-local && cargo nextest run --locked -p nuo-server --test e2e \
   --profile e2e --run-ignored only --no-tests fail \
   -E 'test(=coding::installed_coder_tests_rolls_back_and_respects_workspace)')
 ```

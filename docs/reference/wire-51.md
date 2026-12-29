@@ -1,8 +1,8 @@
 # Wire 51 Onboarding Guide
 
-> This page documents a legacy protocol version. For current onboarding steps and controlled form messages, see the [Wire 52 Onboarding Guide](wire-52.md).
+> This page documents a legacy protocol version. For current onboarding steps and controlled form messages, see the [Wire 54 Onboarding Guide](wire-54.md).
 
-The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes frame formats and message structures. The [server onboarding guide](../../../nuo-server/docs/reference/wire-protocol.md) explains how to verify general operations with a standalone WebSocket client. Voice sessions use dedicated local owner IPC connections.
+The [protocol definition](../../crates/nuo-protocol/src/wire.rs) describes frame formats and message structures. The [server onboarding guide](../../../nuo-server-local/docs/reference/wire-protocol.md) explains how to verify general operations with a standalone WebSocket client. Voice sessions use dedicated local owner IPC connections.
 
 ## Upgrading from Wire 50
 
@@ -61,7 +61,7 @@ For example, after finishing playback of the first frame, the client sends:
 - On user interruption, immediately stop capture and playback, discard unplayed buffered audio, and send `interrupt`. To cancel the entire session, send `cancel`. Both end the voice session on the current connection with terminal events `interrupted` and `cancelled`, respectively. Release devices without waiting for server confirmation.
 - On error, revoked authorization, timeout, or disconnect, release capture and playback resources and discard all in-flight frames. The next session requires fresh consent and format negotiation. Never automatically replay audio.
 
-See the [voice contract](../../crates/nuo-protocol/src/voice.rs) for message definitions and validators. Use the [loopback example](../../examples/voice/README.md) to test capture and playback flows. For messages between server and upstream, see the [streaming voice provider interface](../../../nuo-server/docs/how-to/provider-plugins.md#streaming-voice).
+See the [voice contract](../../crates/nuo-protocol/src/voice.rs) for message definitions and validators. Use the [loopback example](../../examples/voice/README.md) to test capture and playback flows. For messages between server and upstream, see the [streaming voice provider interface](../../../nuo-server-local/docs/how-to/provider-plugins.md#streaming-voice).
 
 ## Threads and monitoring
 

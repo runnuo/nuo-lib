@@ -132,6 +132,11 @@ pub fn is_name_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '-' | '_' | '.')
 }
 
+/// Whether a qualified mention can represent this entire name.
+pub fn can_mention_skill(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(is_name_char)
+}
+
 /// The literal namespace spellings accepted after `@` for each namespace, in
 /// canonical-then-plural order. The single definition of the namespace
 /// vocabulary: the scanner, the completion query filter, and any future

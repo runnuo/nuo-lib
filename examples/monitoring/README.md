@@ -4,7 +4,7 @@
 
 ## Run local acceptance first
 
-Run from the `nuo-lib` root directory. Requires sibling checkouts of `nuo-server`, `nuo-cli`, and `nuo-agent`, plus the [Server suite build dependencies](../../conformance/README.md). The tests use a temporary instance and a loopback model, requiring no real model keys:
+Run from the `nuo-lib` root directory. Requires sibling checkouts of `nuo-server-local`, `nuo-cli-local`, and `nuo-agent`, plus the [Server suite build dependencies](../../conformance/README.md). The tests use a temporary instance and a loopback model, requiring no real model keys:
 
 ```sh
 python3 -B -m conformance --suite server --require monitoring=L3
@@ -63,7 +63,7 @@ recheck_after_secs = 30
 
 First run `nuo-server schedule show release-check` to confirm `state` is `paused` and that the session and roles are correct. Changing `enabled` to `true` starts the first cycle. Subsequent cycles fall due every 60 seconds, and evidence older than 30 seconds can be rechecked by the reviewer in later cycles. Rechecking the same static note validates only the existing material and does not prove that an external release changed.
 
-Each cycle allows at most 4 task attempts—two for the initial scouts and at least one reserved for writing the report. The schedule allows at most 7 attempts in total and will not start a new cycle when fewer than 3 attempts remain. Cancelled, failed, and interrupted attempts also count against the budget, and a single attempt may issue multiple model requests. See [patrol clock and cost rules](../../../nuo-server/docs/how-to/scout-patrols.md).
+Each cycle allows at most 4 task attempts—two for the initial scouts and at least one reserved for writing the report. The schedule allows at most 7 attempts in total and will not start a new cycle when fewer than 3 attempts remain. Cancelled, failed, and interrupted attempts also count against the budget, and a single attempt may issue multiple model requests. See [patrol clock and cost rules](../../../nuo-server-local/docs/how-to/scout-patrols.md).
 
 ```sh
 nuo-server schedule show release-check

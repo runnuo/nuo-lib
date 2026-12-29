@@ -91,7 +91,6 @@ pub const READ_ONLY_TOOLS: &[BuiltinTool] = &[
     BuiltinTool::Read,
     BuiltinTool::FindFiles,
     BuiltinTool::SearchText,
-    BuiltinTool::CodeQuery,
     BuiltinTool::ReadUrl,
     BuiltinTool::SearchWeb,
 ];
@@ -103,7 +102,6 @@ pub const DEBUG_TOOLS: &[BuiltinTool] = &[
     BuiltinTool::Read,
     BuiltinTool::FindFiles,
     BuiltinTool::SearchText,
-    BuiltinTool::CodeQuery,
     BuiltinTool::ReadUrl,
     BuiltinTool::SearchWeb,
     // Execution observation for builds, tests, gdb, sanitizers.

@@ -12,6 +12,7 @@ negative_knowledge: true
 
 - Status: Accepted
 - [ADR-0030](0030-server-and-client-plugins.md) retires the CLI presenter exception. Both clients consume the semantic tree directly.
+- [ADR-0039](0039-bounded-canvas-and-declarative-stage-contract.md) adds cumulative leaf-item, table-column, cumulative-image, and `UiNode::Canvas` budgets.
 - Date: 2026-12-28
 - Builds on: [ADR-0021](0021-declarative-plugin-ui-view-protocol.md), [ADR-0024](0024-library-boundary.md)
 
